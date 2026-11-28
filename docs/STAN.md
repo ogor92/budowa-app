@@ -21,6 +21,7 @@ Ostatnia aktualizacja: 28.11.2026 (wersja 0.5.0)
 - 28.11: projekt zmieniony na **Dom w anyżku 7 (E)** (`data/projekt-dom-w-anyzku-7e.json`, karta: 9,00 × 12,00 m, Pu 147,02 m², kalenica wzdłuż 12 m). Migracja bazy v4 przenosi dane ze starego id. Zestawienie materiałów Archon (133 poz., `data/zestawienie-dom-w-anyzku-7e.json`) wczytywane do kosztorysu jednym przyciskiem; ceny dopasowane z Baukit dla 13 pozycji, reszta „brak ceny”. Typ bloczka H+H 24 (62,5×25, 6,4 szt./m²) domyślny.
 
 ## Następny krok
+- **Prośba Roberta (28.11, 14:25): program ma sam wyrysować rzut z podanego podkładu (karta PDF).** Plan: przycisk „Rozpoznaj rzut” – zaznaczasz prostokątem parter na podkładzie i podajesz wymiary zewnętrzne (9,00 × 12,00 m) → analiza obrazu w programie (bez AI): progowanie ciemnych pikseli ścian, wykrycie odcinków poziomych/pionowych i grubości (44/24/12 cm), przerwy w ścianach zewn. = okna/drzwi, zamknięte obszary = pokoje, nazwy dopasowane po powierzchni do listy z karty. Wynik jako szkic do poprawienia w edytorze. Potem planer instalacji (makieta).
 - Etap 5: planer instalacji (gniazdka, obwody, woda, odpływy) na rzucie 2D – najpierw makieta.
 - Rzut: podkładem może być karta projektu PDF (Robert ją ma) – skala „Z wymiaru” 900 / 1200 cm.
 - Ilości z PDF projektu Dom w anyżku 10 (wymiary ścian nie są na stronie Archonu).
