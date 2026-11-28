@@ -53,7 +53,7 @@ export interface PozycjaKosztorysu {
   cenaJednGrosze: number; // brutto 23%
   zapas: number; // 0.03 = 3%
   etap: Etap;
-  zrodloIlosci: 'reczna' | 'kalkulator';
+  zrodloIlosci: 'reczna' | 'kalkulator' | 'projekt';
   zrodloCeny: string;
   dataCeny: string; // ISO yyyy-mm-dd
   calcRunId?: number;
@@ -133,4 +133,24 @@ db.version(2).stores({
 // v3: rzut 2D.
 db.version(3).stores({
   rzuty: 'id, projektId',
+});
+
+// v4: zmiana projektu z „Dom w anyżku 10” (test) na „Dom w anyżku 7 (E)” – przenieś dane pod nowe id.
+const STARE = 'dom-w-anyzku-10', NOWE = 'dom-w-anyzku-7e';
+db.version(4).stores({}).upgrade(async (tx) => {
+  for (const t of ['pozycje', 'kalkulacje', 'wydatki', 'transze']) {
+    await tx.table(t).where('projektId').equals(STARE).modify({ projektId: NOWE });
+  }
+  // Tabele, w których id zawiera id projektu: przepisz rekordy.
+  for (const t of ['planEtapow', 'rzuty']) {
+    const stare = await tx.table(t).where('projektId').equals(STARE).toArray();
+    if (!stare.length) continue;
+    await tx.table(t).bulkDelete(stare.map((r) => r.id));
+    await tx.table(t).bulkPut(stare.map((r) => ({ ...r, id: String(r.id).replace(STARE, NOWE), projektId: NOWE })));
+  }
+  const p = await tx.table('projekty').get(STARE);
+  if (p) {
+    await tx.table('projekty').delete(STARE);
+    await tx.table('projekty').put({ ...p, id: NOWE, nazwa: 'Dom w anyżku 7 (E)' });
+  }
 });

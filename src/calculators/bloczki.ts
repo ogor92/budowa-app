@@ -17,6 +17,8 @@ export interface TypBloczka {
 }
 
 export const TYPY_BLOCZKOW: TypBloczka[] = [
+  // H+H TLMB 625×240×250 z projektu Dom w anyżku 7 (E): 1 / (0,625 × 0,25) = 6,4 szt./m². Cena przeliczona z ceny gazobetonu 59×24 za m² ściany.
+  { id: 'hh24', nazwa: 'H+H 24 cm (62,5×25)', sztNaM2: 6.4, cenaGrosze: Math.round((1620 * 7.06) / 6.4), zrodloCeny: 'Baukit, cena 59×24 przeliczona na m² ściany', dataCeny: '2026-10-01' },
   { id: 'gb24', nazwa: 'Gazobeton 24 cm (59×24)', sztNaM2: 7.06, cenaGrosze: 1620, zrodloCeny: 'Baukit (mediana sklepów)', dataCeny: '2026-10-01' },
   { id: 'cer25', nazwa: 'Pustak ceramiczny 25 P+W', sztNaM2: 10.72, cenaGrosze: 1021, zrodloCeny: 'Baukit (mediana sklepów)', dataCeny: '2026-10-01' },
   { id: 'sil24', nazwa: 'Silikat 24 cm', sztNaM2: 15.02, cenaGrosze: 947, zrodloCeny: 'Baukit (mediana sklepów)', dataCeny: '2026-10-01' },

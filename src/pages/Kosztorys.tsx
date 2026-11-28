@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Etap, type PozycjaKosztorysu } from '../db/schema';
 import { PROJEKT } from '../projekt';
 import { fmtPl, fmtZl, parsePl, toGrosze } from '../lib/num';
-import { brakCeny, ETAPY, grupuj, JEDNOSTKI, miesiacRok, sumy, wartoscPozycji } from '../lib/kosztorys';
+import { brakCeny, ETAPY, grupuj, ILE_W_ZESTAWIENIU, JEDNOSTKI, miesiacRok, pozycjeZProjektu, sumy, wartoscPozycji } from '../lib/kosztorys';
 import { kosztorysXlsx } from '../lib/eksportExcel';
 import { zapiszPlik } from '../lib/zapisz';
 import { Wydruk } from '../ui/Wydruk';
@@ -23,6 +23,19 @@ export function Kosztorys({ idz, poZapisie }: { idz: Idz; poZapisie: () => void 
   let lp = 0;
 
   const pokaz = (t: string) => { setKomunikat(t); window.setTimeout(() => setKomunikat(null), 5000); };
+  const zProjektu = pozycje.filter((p) => p.zrodloIlosci === 'projekt');
+
+  async function wczytajZestawienie() {
+    const nowe = pozycjeZProjektu(PROJEKT.id, new Date().toISOString());
+    await db.pozycje.bulkAdd(nowe);
+    poZapisie();
+    pokaz(`Dodano ${nowe.length} pozycji z zestawienia projektu. Ceny ma ${nowe.filter((x) => !brakCeny(x)).length} z nich – resztę uzupełnisz z ofert.`);
+  }
+  async function usunZestawienie() {
+    await db.pozycje.bulkDelete(zProjektu.map((p) => p.id!));
+    poZapisie();
+    pokaz('Usunięto pozycje z zestawienia projektu.');
+  }
 
   async function zmien(p: PozycjaKosztorysu, pole: 'ilosc' | 'cena', tekst: string) {
     if (pole === 'cena' && tekst.trim() === '') return;
@@ -56,6 +69,7 @@ export function Kosztorys({ idz, poZapisie }: { idz: Idz; poZapisie: () => void 
           </div>
           {pozycje.length > 0 && (
             <div className="row">
+              {zProjektu.length ? <button type="button" className="btn ghost" onClick={usunZestawienie}>Usuń zestawienie z projektu</button> : <button type="button" className="btn" onClick={wczytajZestawienie}>Wczytaj zestawienie z projektu</button>}
               <button type="button" className={`btn${eksportuje ? ' busy' : ''}`} disabled={eksportuje} onClick={excel}>{eksportuje && <span className="spinner" aria-hidden="true" />}Excel</button>
               <button type="button" className="btn" onClick={() => window.print()}>Drukuj / PDF</button>
             </div>
@@ -65,8 +79,8 @@ export function Kosztorys({ idz, poZapisie }: { idz: Idz; poZapisie: () => void 
         {pozycje.length === 0 ? (
           <section className="card empty">
             <h2>Kosztorys jest pusty</h2>
-            <p className="lead">Policz ilości w kalkulatorze albo dodaj pozycję ręcznie poniżej.</p>
-            <button type="button" className="btn" onClick={() => idz('kalkulatory')}>Otwórz kalkulatory</button>
+            <p className="lead">Wczytaj {ILE_W_ZESTAWIENIU} pozycji z zestawienia materiałów projektu {PROJEKT.nazwa} albo policz ilości w kalkulatorach.</p>
+            <div className="row"><button type="button" className="btn primary" onClick={wczytajZestawienie}>Wczytaj zestawienie z projektu</button><button type="button" className="btn" onClick={() => idz('kalkulatory')}>Otwórz kalkulatory</button></div>
           </section>
         ) : (
           <section className="card" style={{ padding: 0, overflowX: 'auto' }}>
@@ -90,7 +104,7 @@ export function Kosztorys({ idz, poZapisie }: { idz: Idz; poZapisie: () => void 
                         <td>
                           <div>{p.nazwa}</div>
                           <div className="cell-sub">
-                            {p.zrodloIlosci === 'kalkulator' ? 'kalkulator' : 'wpisane ręcznie'} · {bez ? <span className="warn-text">brak ceny – wpisz</span> : `${p.zrodloCeny}${p.dataCeny ? `, ${miesiacRok(p.dataCeny)}` : ''}`}
+                            {p.zrodloIlosci === 'kalkulator' ? 'kalkulator' : p.zrodloIlosci === 'projekt' ? 'z projektu' : 'wpisane ręcznie'} · {bez ? <span className="warn-text">brak ceny – wpisz</span> : `${p.zrodloCeny}${p.dataCeny ? `, ${miesiacRok(p.dataCeny)}` : ''}`}
                             {stara && !bez && <span className="warn-text"> · stara cena</span>}
                           </div>
                         </td>

@@ -16,7 +16,6 @@ export function Pulpit({ idz }: { idz: Idz }) {
   const budzet = projekt?.budzetGrosze ?? 0;
   const suma = pozycje.reduce((s, p) => s + Math.round(p.ilosc * p.cenaJednGrosze), 0);
   const p = PROJEKT.powierzchnie;
-  const ssz = PROJEKT.szacunekArchonNetto.stanSurowyZamkniety;
   const pusty = pozycje.length === 0;
 
   return (
@@ -38,10 +37,10 @@ export function Pulpit({ idz }: { idz: Idz }) {
               </>
             ) : pusty ? (
               <>
-                <h2 className="card-title">Policz bloczki na ściany zewnętrzne</h2>
-                <p className="lead">Projekt ma ściany z gazobetonu H+H 24 cm. Wpisz długość ścian i otwory, a wynik trafi do kosztorysu jako pierwsza pozycja.</p>
+                <h2 className="card-title">Zacznij kosztorys</h2>
+                <p className="lead">Wczytaj zestawienie materiałów z projektu Archon do kosztorysu albo policz ilości w kalkulatorach.</p>
                 <div className="grow" />
-                <div className="row"><button type="button" className="btn primary" onClick={() => idz('kalkulatory', 'bloczki')}>Otwórz kalkulator</button></div>
+                <div className="row"><button type="button" className="btn primary" onClick={() => idz('kosztorys')}>Otwórz kosztorys</button></div>
               </>
             ) : (
               <>
@@ -76,9 +75,9 @@ export function Pulpit({ idz }: { idz: Idz }) {
             <span className="muted" style={{ fontSize: 12 }}>parter {fmtPl(p.parterM2, 2)} · poddasze {fmtPl(p.poddaszeM2, 2)}</span>
           </section>
           <section className="card stat span4">
-            <span className="muted" style={{ fontSize: 13 }}>Stan surowy zamknięty, netto</span>
-            <span className="stat-value">{Math.round(ssz[0] / 1000)}–{Math.round(ssz[1] / 1000)} tys.</span>
-            <span className="muted" style={{ fontSize: 12 }}>szacunek Archon, III kw. 2026</span>
+            <span className="muted" style={{ fontSize: 13 }}>Wymiary budynku</span>
+            <span className="stat-value">{fmtPl(PROJEKT.wymiaryM.szerokosc, 2)} × {fmtPl(PROJEKT.wymiaryM.dlugosc, 2)} m</span>
+            <span className="muted" style={{ fontSize: 12 }}>zabudowa {fmtPl(p.zabudowyM2, 2)} m² · dach {fmtPl(p.dachuM2, 2)} m²</span>
           </section>
           <section className="card stat span4">
             <span className="muted" style={{ fontSize: 13 }}>Kosztorys</span>

@@ -1,0 +1,1335 @@
+{
+ "zrodlo": "Zestawienie materiałów budowlanych „Dom w anyżku 7 (E)”, ARCHON+ (PDF od Roberta, 28.11.2026)",
+ "pozycje": [
+  {
+   "lp": 1,
+   "nazwa": "Bale iglaste obrzynane wymiarowe nasycone kl.II gr.50-75mm",
+   "jednostka": "m³",
+   "ilosc": 2.43,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 2,
+   "nazwa": "Balustrady stalowe balkonowe",
+   "jednostka": "kg",
+   "ilosc": 118.8,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 3,
+   "nazwa": "Balustrady z drewna bukowego",
+   "jednostka": "m",
+   "ilosc": 6.79,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 4,
+   "nazwa": "Beton zwykły z kruszywa naturalnego C12/15 (B-15)",
+   "jednostka": "m³",
+   "ilosc": 8.92,
+   "etap": "fundamenty",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 5,
+   "nazwa": "Beton zwykły z kruszywa naturalnego C20/25 (B-25)",
+   "jednostka": "m³",
+   "ilosc": 48.58,
+   "etap": "stan-surowy",
+   "cenaGrosze": 41500,
+   "zrodloCeny": "Baukit, środek przedziału 380–450 zł/m³",
+   "dataCeny": "2025-07-01"
+  },
+  {
+   "lp": 6,
+   "nazwa": "Beton zwykły z kruszywa naturalnego C8/10 (B-10)",
+   "jednostka": "m³",
+   "ilosc": 3.33,
+   "etap": "fundamenty",
+   "cenaGrosze": 33000,
+   "zrodloCeny": "Baukit, środek przedziału 300–360 zł/m³",
+   "dataCeny": "2025-07-01"
+  },
+  {
+   "lp": 7,
+   "nazwa": "Blacha powlekana płaska",
+   "jednostka": "m²",
+   "ilosc": 5.41,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 8,
+   "nazwa": "Cegła budowlana pełna 25x12x6,5cm",
+   "jednostka": "szt.",
+   "ilosc": 512.32,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 9,
+   "nazwa": "Cement portlandzki zwykły 35 bez dodatków",
+   "jednostka": "t",
+   "ilosc": 0.08,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 10,
+   "nazwa": "Ćwierćwałki",
+   "jednostka": "m",
+   "ilosc": 116.97,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 11,
+   "nazwa": "Dachówka ceramiczna, standardowa (12,50 szt./m2)",
+   "jednostka": "szt.",
+   "ilosc": 2317.75,
+   "etap": "dach",
+   "cenaGrosze": 848,
+   "zrodloCeny": "Baukit (mediana sklepów), 106,05 zł/m² ÷ 12,5 szt./m²",
+   "dataCeny": "2026-10-01"
+  },
+  {
+   "lp": 12,
+   "nazwa": "Dachówka ceramiczna, szczytowa lewa i prawa, (3szt./mb)",
+   "jednostka": "szt.",
+   "ilosc": 84.0,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 13,
+   "nazwa": "Dachówka wsporcza pod stopień",
+   "jednostka": "szt.",
+   "ilosc": 4.0,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 14,
+   "nazwa": "Denko rynnowe z PVC \"Gamrat\" - rozmiar 125 mm",
+   "jednostka": "szt.",
+   "ilosc": 4.0,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 15,
+   "nazwa": "Deski iglaste obrzynane kl.III 25mm",
+   "jednostka": "m³",
+   "ilosc": 2.33,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 16,
+   "nazwa": "Deski iglaste obrzynane kl.III 38mm",
+   "jednostka": "m³",
+   "ilosc": 0.71,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 17,
+   "nazwa": "Drewno na stemple",
+   "jednostka": "m³",
+   "ilosc": 0.44,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 18,
+   "nazwa": "Drut stalowy miękki",
+   "jednostka": "kg",
+   "ilosc": 16.13,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 19,
+   "nazwa": "Drzwi balkonowe z PCW",
+   "jednostka": "m²",
+   "ilosc": 27.6,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 20,
+   "nazwa": "Drzwi przesuwne z ościeżnicą",
+   "jednostka": "kpl.",
+   "ilosc": 1.0,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 21,
+   "nazwa": "Drzwi wejściowe zewnętrzne, antywłamaniowe, z drewna sosnowego jedno- i dwudzielne, fabrycznie wykończone, pełne, szerokości skrzydła 80-100 cm",
+   "jednostka": "szt.",
+   "ilosc": 1.0,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 22,
+   "nazwa": "Dyble stalowe",
+   "jednostka": "szt.",
+   "ilosc": 437.28,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 23,
+   "nazwa": "Farba emulsyjna Polinit",
+   "jednostka": "l",
+   "ilosc": 226.42,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 24,
+   "nazwa": "Farba olejna do gruntowania",
+   "jednostka": "l",
+   "ilosc": 0.53,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 25,
+   "nazwa": "Farba olejna nawierzchniowa",
+   "jednostka": "l",
+   "ilosc": 0.53,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 26,
+   "nazwa": "Folia polietylenowa izolacyjna Stopair Isover",
+   "jednostka": "m²",
+   "ilosc": 109.68,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 27,
+   "nazwa": "Folia polietylenowa izolacyjna wytłaczana \"kubełkowa\"",
+   "jednostka": "m²",
+   "ilosc": 43.23,
+   "etap": "fundamenty",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 28,
+   "nazwa": "Folia polietylenowa izolacyjna, grub. 0,3 mm",
+   "jednostka": "m²",
+   "ilosc": 399.82,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 29,
+   "nazwa": "Gaz propan, butan",
+   "jednostka": "kg",
+   "ilosc": 2.92,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 30,
+   "nazwa": "Gąsior grzbietowy z klamrą do dachówki ceramicznej",
+   "jednostka": "szt.",
+   "ilosc": 40.2,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 31,
+   "nazwa": "Gips budowlany szpachlowy",
+   "jednostka": "t",
+   "ilosc": 0.39,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 32,
+   "nazwa": "Gwoździe budowlane ocynkowane",
+   "jednostka": "kg",
+   "ilosc": 0.8,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 33,
+   "nazwa": "Gwoździe budowlane",
+   "jednostka": "kg",
+   "ilosc": 97.41,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 34,
+   "nazwa": "H+H Bloczek TLMB PP4-0,50 o wym. 625x115x250 mm (dł. x szer. x wys.), klasa gęstości 500",
+   "jednostka": "szt.",
+   "ilosc": 777.09,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 35,
+   "nazwa": "H+H Bloczek TLMB PP4-0,50 o wym. 625x240x250 mm (dł. x szer. x wys.), klasa gęstości 500",
+   "jednostka": "szt.",
+   "ilosc": 899.26,
+   "etap": "stan-surowy",
+   "cenaGrosze": 1787,
+   "zrodloCeny": "Baukit (mediana sklepów), cena 59×24 przeliczona na m² ściany",
+   "dataCeny": "2026-10-01"
+  },
+  {
+   "lp": 36,
+   "nazwa": "H+H Klej biały do elementów z betonu komórkowego, opak. 25 kg",
+   "jednostka": "kg",
+   "ilosc": 795.34,
+   "etap": "dach",
+   "cenaGrosze": 89,
+   "zrodloCeny": "Baukit (mediana sklepów)",
+   "dataCeny": "2026-10-01"
+  },
+  {
+   "lp": 37,
+   "nazwa": "Klamry ciesielskie",
+   "jednostka": "kg",
+   "ilosc": 128.61,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 38,
+   "nazwa": "Klej agresywny do PVC",
+   "jednostka": "kg",
+   "ilosc": 0.08,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 39,
+   "nazwa": "Klej kostny",
+   "jednostka": "kg",
+   "ilosc": 0.57,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 40,
+   "nazwa": "Klej winylowy Ponilent N",
+   "jednostka": "kg",
+   "ilosc": 15.23,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 41,
+   "nazwa": "Kolano z PVC \"Gamrat\" fi 110 mm",
+   "jednostka": "szt.",
+   "ilosc": 6.0,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 42,
+   "nazwa": "Kołki do wstrzeliwania",
+   "jednostka": "szt.",
+   "ilosc": 47.58,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 43,
+   "nazwa": "Kołnierze okien dachowych do pokryć falistych 78x118cm VELUX",
+   "jednostka": "szt.",
+   "ilosc": 2.0,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 44,
+   "nazwa": "Komin jednociągowy fi 20cm SCHIEDEL Rondo Plus dł. 9m",
+   "jednostka": "kpl.",
+   "ilosc": 1.0,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 45,
+   "nazwa": "Komin QUADRO PRO 12 pakiet dł. 9,00m",
+   "jednostka": "szt.",
+   "ilosc": 1.0,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 46,
+   "nazwa": "Kotwy",
+   "jednostka": "szt.",
+   "ilosc": 305.95,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 47,
+   "nazwa": "Krawędziaki iglaste wymiarowe nasycone kl.II",
+   "jednostka": "m³",
+   "ilosc": 6.06,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 48,
+   "nazwa": "Kształtowniki profilowane C-50x0,60",
+   "jednostka": "m",
+   "ilosc": 18.57,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 49,
+   "nazwa": "Kształtowniki profilowane C-75x0,60",
+   "jednostka": "m",
+   "ilosc": 5.45,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 50,
+   "nazwa": "Kształtowniki profilowane CD-60/27",
+   "jednostka": "m",
+   "ilosc": 189.45,
+   "etap": "wykonczenie",
+   "cenaGrosze": 320,
+   "zrodloCeny": "Baukit (mediana sklepów)",
+   "dataCeny": "2026-10-01"
+  },
+  {
+   "lp": 51,
+   "nazwa": "Kształtowniki profilowane U- 50x0,60",
+   "jednostka": "m",
+   "ilosc": 6.88,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 52,
+   "nazwa": "Kształtowniki profilowane U-75x0,60",
+   "jednostka": "m",
+   "ilosc": 2.02,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 53,
+   "nazwa": "Kształtowniki profilowane UD-28/27",
+   "jednostka": "m",
+   "ilosc": 39.88,
+   "etap": "wykonczenie",
+   "cenaGrosze": 230,
+   "zrodloCeny": "Baukit (mediana sklepów)",
+   "dataCeny": "2026-10-01"
+  },
+  {
+   "lp": 54,
+   "nazwa": "Lakier chemoutwardzalny do drewna",
+   "jednostka": "l",
+   "ilosc": 17.33,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 55,
+   "nazwa": "Łaty iglaste wymiarowe 50x45mm",
+   "jednostka": "m³",
+   "ilosc": 1.32,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 56,
+   "nazwa": "Łaty iglaste wymiarowe 75x22mm",
+   "jednostka": "m³",
+   "ilosc": 0.41,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 57,
+   "nazwa": "Łaty iglaste wymiarowe kl.I",
+   "jednostka": "m³",
+   "ilosc": 0.24,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 58,
+   "nazwa": "Ławka kominiarska 1,00m ze wspornikami i kołyskami",
+   "jednostka": "kpl.",
+   "ilosc": 2.0,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 59,
+   "nazwa": "Łączniki wbijane z trzpieniem stalowym do mocowania styropianu i wełny do podłoży pełnych dł. 220 mm - 300 mm",
+   "jednostka": "szt.",
+   "ilosc": 793.69,
+   "etap": "stan-surowy",
+   "cenaGrosze": 191,
+   "zrodloCeny": "Baukit (mediana sklepów)",
+   "dataCeny": "2026-10-01"
+  },
+  {
+   "lp": 60,
+   "nazwa": "Łączniki wzdłużne lw 60/110",
+   "jednostka": "szt.",
+   "ilosc": 37.89,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 61,
+   "nazwa": "Masa asfaltowa",
+   "jednostka": "kg",
+   "ilosc": 11.12,
+   "etap": "fundamenty",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 62,
+   "nazwa": "Masa dyspersyjna asfaltowo-kauczukowa",
+   "jednostka": "kg",
+   "ilosc": 182.9,
+   "etap": "fundamenty",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 63,
+   "nazwa": "Masa podkładowa pod tynki mineralne ATLAS CERPLAST",
+   "jednostka": "kg",
+   "ilosc": 66.77,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 64,
+   "nazwa": "Membrana dachowa Isover",
+   "jednostka": "m²",
+   "ilosc": 241.05,
+   "etap": "dach",
+   "cenaGrosze": 374,
+   "zrodloCeny": "Baukit (mediana sklepów)",
+   "dataCeny": "2026-10-01"
+  },
+  {
+   "lp": 65,
+   "nazwa": "Nadproża H+H P4,4-6,0 L-1500/115/125",
+   "jednostka": "szt.",
+   "ilosc": 6.0,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 66,
+   "nazwa": "Nadproża H+H P4,4-6,0 L-2500/115/125",
+   "jednostka": "szt.",
+   "ilosc": 2.0,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 67,
+   "nazwa": "Obejma rury spustowej z PVC \"Gamrat\" fi 110 mm",
+   "jednostka": "szt.",
+   "ilosc": 5.4,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 68,
+   "nazwa": "Obrzeże trawnikowe, betonowe 75-100x30x8 cm, szare",
+   "jednostka": "m",
+   "ilosc": 46.92,
+   "etap": "fundamenty",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 69,
+   "nazwa": "Okapy z blachy powlekanej",
+   "jednostka": "m",
+   "ilosc": 28.41,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 70,
+   "nazwa": "Okna dachowe z szybą zespoloną, sosnowe o wym.78x118cm VELUX",
+   "jednostka": "szt.",
+   "ilosc": 2.0,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 71,
+   "nazwa": "Okna z PCW",
+   "jednostka": "m²",
+   "ilosc": 16.1,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 72,
+   "nazwa": "Ościeżnice drewniane drzwi wewnętrznych",
+   "jednostka": "szt.",
+   "ilosc": 11.0,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 73,
+   "nazwa": "Papa asfaltowa na tekturze izolacyjna",
+   "jednostka": "m²",
+   "ilosc": 9.45,
+   "etap": "fundamenty",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 74,
+   "nazwa": "Papa polimerowo-asfaltowa zgrzewalna na osnowie z włókniny poliestrowej",
+   "jednostka": "m²",
+   "ilosc": 33.63,
+   "etap": "fundamenty",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 75,
+   "nazwa": "Papier ścierny",
+   "jednostka": "m²",
+   "ilosc": 2.27,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 76,
+   "nazwa": "Parapet drewniany grubości 30-40 mm, szer. 35-45 cm z drewna sosnowego",
+   "jednostka": "m²",
+   "ilosc": 1.32,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 77,
+   "nazwa": "Pianka poliuretanowa",
+   "jednostka": "l",
+   "ilosc": 16.05,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 78,
+   "nazwa": "Piasek",
+   "jednostka": "m³",
+   "ilosc": 0.45,
+   "etap": "fundamenty",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 79,
+   "nazwa": "Płyta gipsowo-kartonowa ognioodporna grub. 15,0 mm RIGIPS PRO Fire+ typ DF (GKF)",
+   "jednostka": "m²",
+   "ilosc": 104.7,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 80,
+   "nazwa": "Płyta gipsowo-kartonowa, wodo- i ogniochronna grub. 12,5 mm(GKFI)",
+   "jednostka": "m²",
+   "ilosc": 14.9,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 81,
+   "nazwa": "Płyta styropianowa - TERMONIUM dach-podłoga (budownictwo energooszczędne i pasywne), 0,031 W/(m*K)",
+   "jednostka": "m³",
+   "ilosc": 12.78,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 82,
+   "nazwa": "Płyta styropianowa - TERMONIUM PLUS fasada (budownictwo energooszczędne i pasywne), 0,031 W/(m*K)",
+   "jednostka": "m³",
+   "ilosc": 43.22,
+   "etap": "stan-surowy",
+   "cenaGrosze": 27933,
+   "zrodloCeny": "Baukit (mediana sklepów), grafit 41,90 zł/m² przy 15 cm",
+   "dataCeny": "2026-10-01"
+  },
+  {
+   "lp": 83,
+   "nazwa": "Płyta styropianowa - TERMONIUM PLUS fundament (budownictwo energooszczędne i pasywne), 0,031 W/(m*K)",
+   "jednostka": "m³",
+   "ilosc": 9.07,
+   "etap": "fundamenty",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 84,
+   "nazwa": "Płyta styropianowa OPTIMUM - SUPERAKUSTIC podłoga (budownictwo standardowe i energooszczędne)",
+   "jednostka": "m³",
+   "ilosc": 8.16,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 85,
+   "nazwa": "Płyta z wełny mineralnej do izolacji ścian działowych, warstwowych murowanych i osłonowych w budownictwie szkieletowym o konstrukcji drewnianej lub metalowej, o grubości 150 mm PROFIT MATA",
+   "jednostka": "m²",
+   "ilosc": 208.59,
+   "etap": "wykonczenie",
+   "cenaGrosze": 2404,
+   "zrodloCeny": "Baukit (mediana sklepów)",
+   "dataCeny": "2026-10-01"
+  },
+  {
+   "lp": 86,
+   "nazwa": "Płyta z wełny mineralnej do izolacji ścian zewnętrznych ocieplanych metodą lekką mokrą z okładziną elewacyjną z mas tynkarskich, o grubości: 100 mm",
+   "jednostka": "m²",
+   "ilosc": 4.42,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 87,
+   "nazwa": "Płytki podłogowe ceramiczne 30x30cm",
+   "jednostka": "m²",
+   "ilosc": 185.74,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 88,
+   "nazwa": "Płytki ścienne ceramiczne 20x20cm",
+   "jednostka": "m²",
+   "ilosc": 54.73,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 89,
+   "nazwa": "Płyty bud.OSB3 o krawędz.prostych gr.25mm",
+   "jednostka": "m²",
+   "ilosc": 52.35,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 90,
+   "nazwa": "Pospółka uziarnienie 0-31,5 mm",
+   "jednostka": "m³",
+   "ilosc": 18.71,
+   "etap": "fundamenty",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 91,
+   "nazwa": "Pręty mocujące",
+   "jednostka": "szt.",
+   "ilosc": 151.56,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 92,
+   "nazwa": "Pręty zbrojeniowe żebrowane 10mm B500SP",
+   "jednostka": "t",
+   "ilosc": 1.17,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 93,
+   "nazwa": "Pręty zbrojeniowe żebrowane 12mm B500SP",
+   "jednostka": "t",
+   "ilosc": 1.3,
+   "etap": "stan-surowy",
+   "cenaGrosze": 419000,
+   "zrodloCeny": "Baukit (mediana sklepów), 4,19 zł/kg",
+   "dataCeny": "2026-10-01"
+  },
+  {
+   "lp": 94,
+   "nazwa": "Pręty zbrojeniowe żebrowane 16mm B500SP",
+   "jednostka": "t",
+   "ilosc": 0.05,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 95,
+   "nazwa": "Pręty zbrojeniowe żebrowane 6mm B500SP",
+   "jednostka": "t",
+   "ilosc": 0.24,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 96,
+   "nazwa": "Pręty zbrojeniowe żebrowane 8mm B500SP",
+   "jednostka": "t",
+   "ilosc": 0.6,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 97,
+   "nazwa": "Rura spustowa z polichlorku winylu o średnicy 110 mm, \"Gamrat\"",
+   "jednostka": "m",
+   "ilosc": 10.91,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 98,
+   "nazwa": "Rynna dachowa z polichlorku winylu o średnicy 125 mm, \"Gamrat\"",
+   "jednostka": "m",
+   "ilosc": 27.34,
+   "etap": "dach",
+   "cenaGrosze": 1466,
+   "zrodloCeny": "Baukit (mediana sklepów)",
+   "dataCeny": "2026-10-01"
+  },
+  {
+   "lp": 99,
+   "nazwa": "Rynnowy lej spustowy z PVC \"Gamrat\" - rozmiar 125 mm",
+   "jednostka": "szt.",
+   "ilosc": 2.0,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 100,
+   "nazwa": "Schody strychowe",
+   "jednostka": "szt.",
+   "ilosc": 1.0,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 101,
+   "nazwa": "Siatka o oczku 10x10cm - pręty zgrzewane z drutu d=3mm",
+   "jednostka": "m²",
+   "ilosc": 162.07,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 102,
+   "nazwa": "Siatka z włókna szklanego",
+   "jednostka": "m²",
+   "ilosc": 260.1,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 103,
+   "nazwa": "Siatka zbrojąca VERTER AKE 145A",
+   "jednostka": "m²",
+   "ilosc": 10.17,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 104,
+   "nazwa": "Skrzydło płycinowe drzwi wewnętrznych z drewna sosnowego, fabrycznie wykończone do oszklenia, szer. 70 cm",
+   "jednostka": "szt.",
+   "ilosc": 2.0,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 105,
+   "nazwa": "Skrzydło płycinowe drzwi wewnętrznych z drewna sosnowego, fabrycznie wykończone do oszklenia, szer. 80 cm",
+   "jednostka": "szt.",
+   "ilosc": 9.0,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 106,
+   "nazwa": "Stopnie schodowe z drewna bukowego",
+   "jednostka": "m²",
+   "ilosc": 9.77,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 107,
+   "nazwa": "Szpachlówka celulozowa",
+   "jednostka": "l",
+   "ilosc": 2.37,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 108,
+   "nazwa": "Środek gruntujący ATLAS UNI-GRUNT",
+   "jednostka": "l",
+   "ilosc": 161.9,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 109,
+   "nazwa": "Środek impregnacyjno-grzybobójczy i ognioochronny FOBOS M-4",
+   "jednostka": "kg",
+   "ilosc": 96.34,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 110,
+   "nazwa": "Taśma spoinowa",
+   "jednostka": "m",
+   "ilosc": 127.68,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 111,
+   "nazwa": "Tynk maszynowy cementowo-wapienny, lekki Weber opak. 25 kg",
+   "jednostka": "kg",
+   "ilosc": 11875.36,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 112,
+   "nazwa": "Uchwyt rynnowy z PVC \"Gamrat\" - rozmiar 125 mm",
+   "jednostka": "szt.",
+   "ilosc": 53.6,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 113,
+   "nazwa": "Uszczelki",
+   "jednostka": "m",
+   "ilosc": 27.6,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 114,
+   "nazwa": "Utwardzacz do lakieru",
+   "jednostka": "l",
+   "ilosc": 1.78,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 115,
+   "nazwa": "Wapno gaszone (ciasto wapienne)",
+   "jednostka": "m³",
+   "ilosc": 0.03,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 116,
+   "nazwa": "Wieszak w 60/100",
+   "jednostka": "szt.",
+   "ilosc": 151.56,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 117,
+   "nazwa": "Wkręty do blach samogwintujące",
+   "jednostka": "szt.",
+   "ilosc": 4826.79,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 118,
+   "nazwa": "Wyłaz dachowy Standard 86x86",
+   "jednostka": "szt.",
+   "ilosc": 1.0,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 119,
+   "nazwa": "Zamknięcie kalenicy końcowe (płytka) do dachówki ceramicznej",
+   "jednostka": "szt.",
+   "ilosc": 1.0,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 120,
+   "nazwa": "Zamknięcie kalenicy początkowe (płytka) do dachówki ceramicznej",
+   "jednostka": "szt.",
+   "ilosc": 1.0,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 121,
+   "nazwa": "Zaprawa budowlana zwykła cementowa M-12",
+   "jednostka": "m³",
+   "ilosc": 10.83,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 122,
+   "nazwa": "Zaprawa budowlana zwykła cementowa M-7",
+   "jednostka": "m³",
+   "ilosc": 0.53,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 123,
+   "nazwa": "Zaprawa klejąca ATLAS ROKER W-20",
+   "jednostka": "kg",
+   "ilosc": 25.98,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 124,
+   "nazwa": "Zaprawa klejąca ATLAS STOPTER K-10",
+   "jednostka": "kg",
+   "ilosc": 1297.72,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 125,
+   "nazwa": "Zaprawa klejowa ATLAS",
+   "jednostka": "kg",
+   "ilosc": 1353.92,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 126,
+   "nazwa": "Zaprawa montażowa Schiedel",
+   "jednostka": "kg",
+   "ilosc": 86.65,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 127,
+   "nazwa": "Zaprawa spoinująca",
+   "jednostka": "kg",
+   "ilosc": 83.16,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 128,
+   "nazwa": "Zaprawa tynkarska ATLAS CERMIT SN 20",
+   "jednostka": "kg",
+   "ilosc": 667.71,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 129,
+   "nazwa": "Zaprawa tynkarska ATLAS ROKER W-20",
+   "jednostka": "kg",
+   "ilosc": 53.76,
+   "etap": "wykonczenie",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 130,
+   "nazwa": "Zaprawa tynkarska ATLAS STOPTER K-20",
+   "jednostka": "kg",
+   "ilosc": 916.64,
+   "etap": "stan-surowy",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 131,
+   "nazwa": "Złączka rury spustowej z PVC \"Gamrat\" fi 110 mm",
+   "jednostka": "szt.",
+   "ilosc": 2.59,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 132,
+   "nazwa": "Złączka rynnowa z PVC \"Gamrat\" - rozmiar 125 mm",
+   "jednostka": "szt.",
+   "ilosc": 6.7,
+   "etap": "dach",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  },
+  {
+   "lp": 133,
+   "nazwa": "Żwir do betonów zwykłych, wielofrakcyjny, uziarnienie 4-31,5 mm",
+   "jednostka": "m³",
+   "ilosc": 5.85,
+   "etap": "fundamenty",
+   "cenaGrosze": null,
+   "zrodloCeny": null,
+   "dataCeny": null
+  }
+ ]
+}

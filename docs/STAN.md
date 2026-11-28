@@ -1,6 +1,6 @@
 # Stan projektu
 
-Ostatnia aktualizacja: 28.11.2026 (wersja 0.4.0)
+Ostatnia aktualizacja: 28.11.2026 (wersja 0.5.0)
 
 ## Zrobione
 - Szkielet PWA (React + TS + Vite, vite-plugin-pwa, ikony, manifest).
@@ -18,9 +18,11 @@ Ostatnia aktualizacja: 28.11.2026 (wersja 0.4.0)
 
 - Rzut domu 2D (db v3 `rzuty`, `src/pages/Rzut.tsx`, geometria `src/lib/rzut.ts`): parter/poddasze, podkład obraz lub PDF (pdf.js), skala ze znanego wymiaru albo z powierzchni pokoju z tabeli, ściany 3 typów (rysowanie łańcuchem, 0/90°, siatka 10 cm, przyciąganie do końców, długość z klawiatury), okna i drzwi (przeciąganie wzdłuż ściany), pokoje z polem, Pu na poddaszu (kolankowa, kąt, kalenica – zgodne z kalkulatorem), przeciąganie końców ścian, cofanie Ctrl+Z, zestawienie → „Policz bloczki z rzutu”, kopiowanie ścian zewn. z parteru na poddasze.
 
+- 28.11: projekt zmieniony na **Dom w anyżku 7 (E)** (`data/projekt-dom-w-anyzku-7e.json`, karta: 9,00 × 12,00 m, Pu 147,02 m², kalenica wzdłuż 12 m). Migracja bazy v4 przenosi dane ze starego id. Zestawienie materiałów Archon (133 poz., `data/zestawienie-dom-w-anyzku-7e.json`) wczytywane do kosztorysu jednym przyciskiem; ceny dopasowane z Baukit dla 13 pozycji, reszta „brak ceny”. Typ bloczka H+H 24 (62,5×25, 6,4 szt./m²) domyślny.
+
 ## Następny krok
 - Etap 5: planer instalacji (gniazdka, obwody, woda, odpływy) na rzucie 2D – najpierw makieta.
-- Rzut: Robert ma tylko obrazki rzutów ze strony Archonu (bez PDF) – do obrysowania jako podkład.
+- Rzut: podkładem może być karta projektu PDF (Robert ją ma) – skala „Z wymiaru” 900 / 1200 cm.
 - Ilości z PDF projektu Dom w anyżku 10 (wymiary ścian nie są na stronie Archonu).
 
 ## Uwagi

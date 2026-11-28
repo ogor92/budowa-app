@@ -1,6 +1,6 @@
 {
   "name": "budowa-app",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Program do planowania i prowadzenia budowy domu (PWA)",
   "scripts": {
     "dev": "vite",
@@ -41,6 +41,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "fake-indexeddb": "^6.2.8",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
     "vite-plugin-pwa": "^2.0.0",

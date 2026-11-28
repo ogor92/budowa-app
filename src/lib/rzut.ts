@@ -178,6 +178,6 @@ export const skalaZPowierzchni = (mNaPx: number, zmierzone: number, rzeczywiste:
 
 export const nowyId = () => Math.random().toString(36).slice(2, 10);
 
-export function pustyRzut(projektId: string, k: Rzut['kondygnacja']): Rzut {
-  return { id: `${projektId}:${k}`, projektId, kondygnacja: k, sciany: [], otwory: [], pokoje: [], wysokosc: k === 'parter' ? 2.8 : 2.6, ...(k === 'poddasze' ? { kolankowa: 1.41, kat: 40, kalenica: 'pozioma' as const } : {}) };
+export function pustyRzut(projektId: string, k: Rzut['kondygnacja'], kalenica: 'pozioma' | 'pionowa' = 'pozioma'): Rzut {
+  return { id: `${projektId}:${k}`, projektId, kondygnacja: k, sciany: [], otwory: [], pokoje: [], wysokosc: k === 'parter' ? 2.8 : 2.6, ...(k === 'poddasze' ? { kolankowa: 1.41, kat: 40, kalenica } : {}) };
 }

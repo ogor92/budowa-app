@@ -38,7 +38,7 @@ export function Wydruk({ pozycje }: { pozycje: PozycjaKosztorysu[] }) {
                   <td>{lp}</td>
                   <td>
                     <div>{p.nazwa}</div>
-                    <div className="pr-sub">{p.zrodloIlosci === 'kalkulator' ? 'kalkulator' : 'wpisane ręcznie'} · {bez ? 'brak ceny' : `${p.zrodloCeny}${p.dataCeny ? `, ${miesiacRok(p.dataCeny)}` : ''}`}</div>
+                    <div className="pr-sub">{p.zrodloIlosci === 'kalkulator' ? 'kalkulator' : p.zrodloIlosci === 'projekt' ? 'z projektu' : 'wpisane ręcznie'} · {bez ? 'brak ceny' : `${p.zrodloCeny}${p.dataCeny ? `, ${miesiacRok(p.dataCeny)}` : ''}`}</div>
                   </td>
                   <td className="r mono">{fmtPl(p.ilosc, p.ilosc % 1 ? 2 : 0)}</td>
                   <td>{p.jednostka}</td>

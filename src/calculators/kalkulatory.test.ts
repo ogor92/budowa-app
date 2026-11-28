@@ -33,9 +33,14 @@ describe('bloczki (definicja)', () => {
   it('otwory równe ścianie → błąd', () => {
     expect(bloczki.licz(wej(bloczki, { dlugosc: 10, wysokosc: 2, otwory: 20 })).bledy.otwory).toBeTruthy();
   });
-  it('721 szt. i 16 worków jak w kalkulatorze bazowym', () => {
-    expect(mat(bloczki, wej(bloczki), 'bloczek')).toBe(721);
-    expect(mat(bloczki, wej(bloczki), 'zaprawa')).toBe(16);
+  it('721 szt. i 16 worków jak w kalkulatorze bazowym (gazobeton 59×24)', () => {
+    expect(mat(bloczki, wej(bloczki, { typ: 'gb24' }), 'bloczek')).toBe(721);
+    expect(mat(bloczki, wej(bloczki, { typ: 'gb24' }), 'zaprawa')).toBe(16);
+  });
+  it('H+H 62,5×25 (projekt 7E): 6,4 szt./m², ta sama cena za m² ściany', () => {
+    expect(mat(bloczki, wej(bloczki), 'bloczek')).toBe(654); // 99,1 × 6,4 × 1,03 = 653,3
+    const r = bloczki.licz(wej(bloczki)).materialy[0];
+    expect(r.cenaGrosze).toBe(1787);
   });
 });
 

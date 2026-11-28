@@ -68,7 +68,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   /* ── wczytanie i zapis ── */
   useEffect(() => {
     let ok = true;
-    db.rzuty.get(`${PROJEKT.id}:${kondygnacja}`).then((r) => { if (ok) { zapisany.current = null; setRz(r ?? pustyRzut(PROJEKT.id, kondygnacja)); historia.current = []; przyszlosc.current = []; setWybor(null); setLancuch([]); } });
+    db.rzuty.get(`${PROJEKT.id}:${kondygnacja}`).then((r) => { if (ok) { zapisany.current = null; setRz(r ?? pustyRzut(PROJEKT.id, kondygnacja, PROJEKT.kalenica === 'pionowa' ? 'pionowa' : 'pozioma')); historia.current = []; przyszlosc.current = []; setWybor(null); setLancuch([]); } });
     return () => { ok = false; };
   }, [kondygnacja]);
 
@@ -94,8 +94,9 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
     const el = plotno.current; if (!el) return;
     const ro = new ResizeObserver(() => setRozmiar({ w: el.clientWidth, h: el.clientHeight }));
     ro.observe(el);
+    setRozmiar({ w: el.clientWidth, h: el.clientHeight });
     return () => ro.disconnect();
-  }, []);
+  }, [rz === null]);
 
   /* ── przeliczenia widoku ── */
   const ek = (p: Punkt) => ({ x: p.x * widok.zoom + widok.x, y: p.y * widok.zoom + widok.y });
@@ -116,6 +117,8 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
     setWidok({ zoom, x: (rozmiar.w - (maxX - minX) * zoom) / 2 - minX * zoom, y: (rozmiar.h - (maxY - minY) * zoom) / 2 - minY * zoom });
   }, [rz, rozmiar]);
   const dopasowano = useRef(false);
+  const [doDopasowania, setDoDopasowania] = useState(false);
+  useEffect(() => { if (doDopasowania) { setDoDopasowania(false); dopasuj(); } }, [doDopasowania, dopasuj]);
   useEffect(() => { if (rz && !dopasowano.current && rozmiar.w > 100) { dopasowano.current = true; dopasuj(); } }, [rz, rozmiar, dopasuj]);
   useEffect(() => { dopasowano.current = false; }, [kondygnacja]);
 
@@ -168,7 +171,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
     setSkalaWartosc('');
     zakonczLancuch();
     setNarz('zaznacz');
-    setTimeout(dopasuj, 50);
+    setDoDopasowania(true);
   }
 
   function klik(q0: Punkt) {
@@ -320,7 +323,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
       const img = await new Promise<HTMLImageElement>((ok, err) => { const i = new Image(); i.onload = () => ok(i); i.onerror = err; i.src = obraz; });
       const p: Podklad = { obraz, szerPx: img.naturalWidth, wysPx: img.naturalHeight, mNaPx: 15 / img.naturalWidth, x: 0, y: 0, krycie: 0.5, widoczny: true, nazwa };
       zmien((r) => ({ ...r, podklad: p }));
-      setTimeout(() => { dopasowano.current = false; dopasuj(); }, 50);
+      setDoDopasowania(true);
       setNarz('skala'); setLancuch([]);
     } catch (e) {
       setBlad(`Nie udało się wczytać pliku: ${String(e)}`);
@@ -444,7 +447,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
                 {poddasze && <button type="button" className="btn link" onClick={async () => {
                   const parter = await db.rzuty.get(`${PROJEKT.id}:parter`);
                   const zewn = (parter?.sciany ?? []).filter((x) => x.typ === 'zewn').map((x) => ({ ...x, id: nowyId() }));
-                  if (zewn.length) { zmien((r) => ({ ...r, sciany: [...r.sciany, ...zewn] })); setTimeout(() => { dopasowano.current = false; dopasuj(); }, 50); }
+                  if (zewn.length) { zmien((r) => ({ ...r, sciany: [...r.sciany, ...zewn] })); setDoDopasowania(true); }
                   else setBlad('Na parterze nie ma jeszcze ścian zewnętrznych.');
                 }}>Skopiuj ściany zewnętrzne z parteru</button>}
               </div>
@@ -468,8 +471,8 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
           <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <span className="eyebrow accent">Skala podkładu</span>
             <div className="seg" role="group" aria-label="Sposób">
-              <button type="button" aria-pressed={skalaTryb === 'powierzchnia'} onClick={() => { setSkalaTryb('powierzchnia'); setLancuch([]); }}>Z powierzchni pokoju</button>
-              <button type="button" aria-pressed={skalaTryb === 'dlugosc'} onClick={() => { setSkalaTryb('dlugosc'); setLancuch([]); }}>Ze znanego wymiaru</button>
+              <button type="button" aria-pressed={skalaTryb === 'powierzchnia'} onClick={() => { setSkalaTryb('powierzchnia'); setLancuch([]); }}>Z pokoju</button>
+              <button type="button" aria-pressed={skalaTryb === 'dlugosc'} onClick={() => { setSkalaTryb('dlugosc'); setLancuch([]); }}>Z wymiaru</button>
             </div>
             <p className="muted" style={{ fontSize: 13, lineHeight: '20px' }}>{skalaTryb === 'powierzchnia' ? 'Obrysuj prostokątem prostokątny pokój na podkładzie (np. kuchnię) i wpisz jego powierzchnię z tabeli w projekcie.' : 'Kliknij dwa końce wymiaru opisanego na podkładzie i wpisz jego długość.'}</p>
             <label className="field">
@@ -582,7 +585,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
           </dl>
           <span className="muted" style={{ fontSize: 12, lineHeight: '18px' }}>Długości ścian w osi. Do kalkulatora idą ściany zewnętrzne i otwory w nich.</span>
           <button type="button" className="btn primary big" disabled={zest.scianyM.zewn <= 0} onClick={() => {
-            ustawWartosciKalkulatora('bloczki', { dlugosc: fz(zest.scianyM.zewn), wysokosc: fz(rz.wysokosc), otwory: fz(zest.otworyZewnM2), typ: 'gb24' });
+            ustawWartosciKalkulatora('bloczki', { dlugosc: fz(zest.scianyM.zewn), wysokosc: fz(rz.wysokosc), otwory: fz(zest.otworyZewnM2), typ: 'hh24' });
             idz('kalkulatory', 'bloczki');
           }}>Policz bloczki z rzutu</button>
         </section>

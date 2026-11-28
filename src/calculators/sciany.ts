@@ -8,7 +8,7 @@ const polaBloczki: Kalkulator['pola'] = [
   { id: 'dlugosc', etykieta: 'Długość ścian', sekcja: 'wymiary', typ: 'liczba', jednostka: 'm', domyslna: 42 },
   { id: 'wysokosc', etykieta: 'Wysokość ścian', sekcja: 'wymiary', typ: 'liczba', jednostka: 'm', domyslna: 2.8 },
   { id: 'otwory', etykieta: 'Okna i drzwi razem', sekcja: 'wymiary', typ: 'liczba', jednostka: 'm²', domyslna: 18.5, zero: true },
-  { id: 'typ', etykieta: 'Rodzaj bloczka', sekcja: 'material', typ: 'wybor', domyslna: 'gb24', opcje: TYPY_BLOCZKOW.map((t) => ({ id: t.id, etykieta: t.nazwa })) },
+  { id: 'typ', etykieta: 'Rodzaj bloczka', sekcja: 'material', typ: 'wybor', domyslna: 'hh24', opcje: TYPY_BLOCZKOW.map((t) => ({ id: t.id, etykieta: t.nazwa })) },
   { id: 'zapas', etykieta: 'Zapas na straty', sekcja: 'zaawansowane', typ: 'wybor', wyglad: 'przyciski', domyslna: '3', opcje: [{ id: '3', etykieta: '3%' }, { id: '5', etykieta: '5%' }] },
 ];
 

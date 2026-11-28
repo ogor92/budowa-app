@@ -13,7 +13,7 @@ export const nazwaEtapu = (e: Etap) => ETAPY.find((x) => x.id === e)?.nazwa ?? e
 export const JEDNOSTKI = ['szt.', 'm', 'm²', 'm³', 'kg', 't', 'worek', 'paczka', 'rolka', 'karton', 'wiadro', 'kpl.', 'l'];
 
 export const wartoscPozycji = (p: Pick<PozycjaKosztorysu, 'ilosc' | 'cenaJednGrosze'>) => Math.round(p.ilosc * p.cenaJednGrosze);
-export const brakCeny = (p: PozycjaKosztorysu) => p.cenaJednGrosze === 0 && p.zrodloCeny === 'brak ceny';
+export const brakCeny = (p: Pick<PozycjaKosztorysu, 'cenaJednGrosze' | 'zrodloCeny'>) => p.cenaJednGrosze === 0 && p.zrodloCeny === 'brak ceny';
 
 export interface GrupaEtapu { etap: Etap; nazwa: string; pozycje: PozycjaKosztorysu[]; suma: number }
 
@@ -34,3 +34,15 @@ export function sumy(pozycje: PozycjaKosztorysu[]) {
 
 /** „10.2026” z daty ISO. */
 export const miesiacRok = (iso: string) => (iso && iso.length >= 7 ? `${iso.slice(5, 7)}.${iso.slice(0, 4)}` : '');
+
+import zestawienie from '../../data/zestawienie-dom-w-anyzku-7e.json';
+import type { Etap as EtapT } from '../db/schema';
+
+/** Pozycje zestawienia materiałów z projektu, gotowe do kosztorysu (bez cen = „brak ceny”). */
+export function pozycjeZProjektu(projektId: string, teraz: string): Omit<PozycjaKosztorysu, 'id'>[] {
+  return zestawienie.pozycje.map((z) => ({
+    projektId, nazwa: z.nazwa, ilosc: z.ilosc, jednostka: z.jednostka, cenaJednGrosze: z.cenaGrosze ?? 0, zapas: 0,
+    etap: z.etap as EtapT, zrodloIlosci: 'projekt' as const, zrodloCeny: z.zrodloCeny ?? 'brak ceny', dataCeny: z.dataCeny ?? '', dodano: teraz,
+  }));
+}
+export const ILE_W_ZESTAWIENIU = zestawienie.pozycje.length;

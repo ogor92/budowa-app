@@ -1,0 +1,111 @@
+{
+ "id": "dom-w-anyzku-7e",
+ "nazwa": "Dom w anyżku 7 (E)",
+ "zrodlo": "Karta projektu ARCHON+ (PDF od Roberta, 28.11.2026)",
+ "odczytano": "2026-11-28",
+ "wymiaryM": {
+  "szerokosc": 9.0,
+  "dlugosc": 12.0
+ },
+ "powierzchnie": {
+  "uzytkowaM2": 147.02,
+  "nettoBezKotlowniM2": 147.02,
+  "kotlowniaM2": 6.33,
+  "zabudowyM2": 108.42,
+  "podlogM2": 164.74,
+  "kubaturaM3": 749.3,
+  "dachuM2": 183.67,
+  "wysokoscBudynkuM": 8.83,
+  "parterM2": 78.41,
+  "poddaszeM2": 74.94
+ },
+ "minDzialkaM": "20,00 × 17,00 (po adaptacji 14,50 × 20,00)",
+ "konstrukcja": {
+  "sciany": "bloczek H+H 24 cm + styropian 20 cm, tynk",
+  "strop": "płyta żelbetowa",
+  "sciankaKolankowaCm": 141,
+  "dach": "dwuspadowy 40°, więźba drewniana",
+  "pokrycie": "dachówka ceramiczna",
+  "ogrzewanie": "kocioł gazowy"
+ },
+ "kalenica": "pionowa",
+ "pomieszczenia": {
+  "parter": [
+   [
+    "Salon + jadalnia",
+    30.85
+   ],
+   [
+    "Kuchnia",
+    13.38
+   ],
+   [
+    "Pokój",
+    11.68
+   ],
+   [
+    "Kotłownia",
+    6.33
+   ],
+   [
+    "Wiatrołap",
+    5.29
+   ],
+   [
+    "Łazienka",
+    4.43
+   ],
+   [
+    "Korytarz",
+    3.03
+   ],
+   [
+    "Spiżarnia",
+    2.42
+   ],
+   [
+    "Pomieszczenie (opis nieczytelny na karcie)",
+    1.0
+   ]
+  ],
+  "poddasze": [
+   [
+    "Pokój",
+    11.83
+   ],
+   [
+    "Pokój",
+    11.69
+   ],
+   [
+    "Pokój",
+    11.63
+   ],
+   [
+    "Pokój",
+    10.83
+   ],
+   [
+    "Korytarz",
+    8.85
+   ],
+   [
+    "Schody",
+    5.74
+   ],
+   [
+    "Pralnia",
+    5.32
+   ],
+   [
+    "Garderoba",
+    4.79
+   ],
+   [
+    "Pralnia",
+    4.26
+   ]
+  ]
+ },
+ "uwagi": "Wymiary zewnętrzne z karty: 9,00 × 12,00 m. Kotłowni nie wlicza się do powierzchni domu. Na poddaszu w nawiasach powierzchnia podłogi."
+}
