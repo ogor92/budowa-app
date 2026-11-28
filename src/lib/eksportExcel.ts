@@ -35,7 +35,7 @@ export async function kosztorysXlsx(projekt: string, pozycje: PozycjaKosztorysu[
     for (const p of g.pozycje) {
       const r = ws.getRow(wiersz);
       r.values = [lp++, p.nazwa, p.ilosc, p.jednostka, p.cenaJednGrosze / 100, null, p.zrodloCeny, miesiacRok(p.dataCeny)];
-      r.getCell(6).value = { formula: `C${wiersz}*E${wiersz}`, result: Math.round(p.ilosc * p.cenaJednGrosze) / 100 };
+      r.getCell(6).value = { formula: `ROUND(C${wiersz}*E${wiersz},2)`, result: Math.round(p.ilosc * p.cenaJednGrosze) / 100 };
       r.getCell(5).numFmt = zl;
       r.getCell(6).numFmt = zl;
       wiersz++;

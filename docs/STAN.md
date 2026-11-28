@@ -1,14 +1,14 @@
 # Stan projektu
 
-Ostatnia aktualizacja: 28.11.2026
+Ostatnia aktualizacja: 28.11.2026 (wersja 0.2.0)
 
 ## Zrobione
 - Szkielet PWA (React + TS + Vite, vite-plugin-pwa, ikony, manifest).
 - Motyw jasny / ciemny / systemowy (`src/ui/theme.css`, przełącznik w Ustawieniach).
 - Pulpit: karta „Co dalej”, budżet (pusty), powierzchnia, szacunek Archon, licznik kosztorysu, dane projektu, szybkie kalkulatory.
-- Kalkulator „Bloczki i pustaki” z testami (`src/calculators/bloczki.ts`), VAT 23/8%, „Pokaż obliczenie”, zapas 3/5%, walidacja pól.
+- 11 kalkulatorów na wspólnym silniku (`src/calculators/`): bloczki, ścianka G-K, elewacja, dach, ocieplenie poddasza, beton, powierzchnia użytkowa, sufit, panele, płytki, farba. Ceny do wpisania przy każdym materiale. 72 testy (część zgodna z przykładami Baukit). Wzory przejrzane przez niezależnego recenzenta (poprawione: płyty G-K przy ściance > 2,6 m, chudziak +10 cm z każdej strony, wkręty przy 2 warstwach).
 - „Dodaj do kosztorysu” zapisuje bloczki i zaprawę do bazy (z komunikatem „Cofnij” przez 8 s).
-- Kosztorys: tabela pozycji, suma brutto i netto, źródło i data ceny, ostrzeżenie „stara cena” po 90 dniach, usuwanie.
+- Kosztorys: grupy wg etapów z sumami, edycja ilości i ceny w tabeli, ręczne pozycje, „brak ceny” i „stara cena” (90 dni), eksport Excel (formuły) i wydruk/PDF wg makiety. W programie Windows okno „Zapisz jako”.
 - Ustawienia: motyw, kopia zapasowa JSON.
 - CI: testy, typecheck i build przy każdym pushu; publikacja na GitHub Pages z gałęzi main.
 - Program na Windows (Tauri 2, instalator NSIS, bez uprawnień administratora). Wydanie: zmiana `version` w package.json na main → GitHub Actions buduje instalator, tworzy tag i wydanie z `latest.json`.
@@ -16,8 +16,7 @@ Ostatnia aktualizacja: 28.11.2026
 - Czcionki IBM Plex wbudowane w program (działa offline).
 
 ## Następny krok
-- Pozostałe 10 kalkulatorów (wzory w specyfikacji: Google Doc „Baukit.app – analiza i specyfikacja kopii”).
-- Kosztorys: pozycje wpisywane ręcznie, grupowanie wg etapów, eksport PDF i Excel, import kopii JSON.
+- Import kopii JSON (przywracanie), etap 3: budżet i harmonogram (rezerwa, VAT 8/23%, transze).
 - Ilości z PDF projektu Dom w anyżku 10 (wymiary ścian nie są na stronie Archonu).
 
 ## Uwagi

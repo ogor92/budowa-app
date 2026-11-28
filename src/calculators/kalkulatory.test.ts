@@ -30,6 +30,9 @@ describe('wszystkie kalkulatory', () => {
 });
 
 describe('bloczki (definicja)', () => {
+  it('otwory równe ścianie → błąd', () => {
+    expect(bloczki.licz(wej(bloczki, { dlugosc: 10, wysokosc: 2, otwory: 20 })).bledy.otwory).toBeTruthy();
+  });
   it('721 szt. i 16 worków jak w kalkulatorze bazowym', () => {
     expect(mat(bloczki, wej(bloczki), 'bloczek')).toBe(721);
     expect(mat(bloczki, wej(bloczki), 'zaprawa')).toBe(16);
@@ -50,8 +53,18 @@ describe('ścianka G-K', () => {
     expect(mat(scianka, w, 'cw')).toBe(22.5); // 9 × 2,5
     expect(mat(scianka, w, 'welna')).toBe(7.56); // (9 − 1,8) × 1,05
   });
-  it('ścianka wyższa niż płyta → 2 rzędy płyt', () => {
-    expect(mat(scianka, wej(scianka, { dlugosc: 4, wysokosc: 2.7 }), 'plyta')).toBe(16);
+  it('ścianka wyższa niż płyta → pasek docinany z jednej płyty', () => {
+    expect(mat(scianka, wej(scianka, { wysokosc: 2.7 }), 'plyta')).toBe(8); // (3 + 1) × 2 strony
+    expect(mat(scianka, wej(scianka, { dlugosc: 4, wysokosc: 2.7 }), 'plyta')).toBe(10); // (4 + 1) × 2
+    expect(mat(scianka, wej(scianka, { wysokosc: 3.0 }), 'plyta')).toBe(8); // pasek 40 cm, 6 z płyty
+    expect(mat(scianka, wej(scianka, { wysokosc: 2.6 }), 'plyta')).toBe(6);
+    expect(mat(scianka, wej(scianka, { wysokosc: 5.2 }), 'plyta')).toBe(12);
+  });
+  it('2 warstwy: więcej wkrętów', () => {
+    expect(mat(scianka, wej(scianka, { warstwy: '2' }), 'wkrety')).toBe(198 + 9 * 5 * 2);
+  });
+  it('drzwi szersze niż ścianka → błąd', () => {
+    expect(scianka.licz(wej(scianka, { dlugosc: 0.5, wysokosc: 10, drzwi: 1 })).bledy.drzwi).toBeTruthy();
   });
 });
 
@@ -112,7 +125,7 @@ describe('beton na fundamenty', () => {
   it('40 m × 0,6 × 0,3 + 12 m × 0,4 × 0,3, zapas 5%', () => {
     const w = wej(beton);
     expect(mat(beton, w, 'beton')).toBe(9.5); // 8,64 × 1,05 = 9,072
-    expect(mat(beton, w, 'chudziak')).toBe(3.5); // 28,8 × 0,1 × 1,1 = 3,168
+    expect(mat(beton, w, 'chudziak')).toBe(4); // (40 × 0,8 + 12 × 0,6) × 0,1 = 3,92
     expect(beton.licz(w).wiersze.find((x) => x.etykieta.startsWith('Gruszki'))!.wartosc).toBe('2');
     expect(beton.licz(w).materialy[0].cenaGrosze).toBe(41500);
   });

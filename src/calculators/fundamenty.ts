@@ -31,7 +31,7 @@ export const beton: Kalkulator = {
   nazwa: 'Beton na fundamenty',
   grupa: 'Fundamenty',
   opis: 'Objętość ław fundamentowych, zamówienie zaokrąglone do 0,5 m³, liczba gruszek i chudziak.',
-  wersjaWzoru: 1,
+  wersjaWzoru: 2,
   pola,
   licz(w) {
     const bledy = sprawdzLiczby(pola, w);
@@ -46,7 +46,8 @@ export const beton: Kalkulator = {
     const zamowienie = doPolowy(obj * (1 + zapas));
     const gruszki = wGore(zamowienie / 8);
     const chudziak = txt(w, 'chudziak') === 'tak';
-    const chudyObj = chudziak ? doPolowy((z * zs + we * ws) * 0.1 * 1.1) : 0;
+    // Chudziak szerszy od ławy o 10 cm z każdej strony, grubość 10 cm.
+    const chudyObj = chudziak ? doPolowy((z * (zs + 0.2) + we * (ws + 0.2)) * 0.1) : 0;
     return {
       bledy: {},
       glowny: `${fmtPl(zamowienie, 1)} m³`,
@@ -65,7 +66,7 @@ export const beton: Kalkulator = {
         `wewn.: ${fmtPl(we)} × ${fmtPl(ws)} × ${fmtPl(ww)} = ${fmtPl(objW, 3)} m³`,
         `zamówienie: ${fmtPl(obj, 3)} × ${fmtPl(1 + zapas)} = ${fmtPl(obj * (1 + zapas), 3)} → ${fmtPl(zamowienie, 1)} m³ (w górę do 0,5)`,
         `gruszki: ${fmtPl(zamowienie, 1)} / 8 m³ → ${gruszki}`,
-        ...(chudziak ? [`chudziak: (${fmtPl(z)} × ${fmtPl(zs)} + ${fmtPl(we)} × ${fmtPl(ws)}) × 0,10 × 1,10 → ${fmtPl(chudyObj, 1)} m³`] : []),
+        ...(chudziak ? [`chudziak (+10 cm z każdej strony): (${fmtPl(z)} × ${fmtPl(zs + 0.2)} + ${fmtPl(we)} × ${fmtPl(ws + 0.2)}) × 0,10 → ${fmtPl(chudyObj, 1)} m³`] : []),
       ],
       ostrzezenia: ['Zbrojenia i deskowań kalkulator nie liczy.'],
     };

@@ -4,7 +4,7 @@
  *   sztuki = ceil((długość × wysokość − otwory) × szt./m² × (1 + zapas))
  *   zaprawa cienkowarstwowa = 4 kg/m², worki 25 kg
  */
-export const WERSJA_WZORU = 1;
+export const WERSJA_WZORU = 2;
 
 export interface TypBloczka {
   id: string;
@@ -57,7 +57,7 @@ export function liczBloczki(w: WejscieBloczki): WynikBloczki {
   if (!typ) bledy.typId = 'Wybierz rodzaj bloczka.';
 
   const brutto = (w.dlugoscM > 0 ? w.dlugoscM : 0) * (w.wysokoscM > 0 ? w.wysokoscM : 0);
-  if (!bledy.otworyM2 && brutto > 0 && w.otworyM2 > brutto) bledy.otworyM2 = 'Otwory są większe niż ściana.';
+  if (!bledy.otworyM2 && brutto > 0 && w.otworyM2 >= brutto) bledy.otworyM2 = 'Otwory są większe niż ściana.';
 
   const pusty: WynikBloczki = {
     bledy, scianaNettoM2: 0, sztuki: 0, zaprawaKg: 0, worki: 0,

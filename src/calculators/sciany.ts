@@ -63,21 +63,28 @@ export const scianka: Kalkulator = {
   nazwa: 'Ścianka G-K',
   grupa: 'Ściany',
   opis: 'Płyty, profile CW i UW, wkręty i wełna na ściankę działową z płyt 120 × 260 cm.',
-  wersjaWzoru: 1,
+  wersjaWzoru: 2,
   pola: polaGK,
   licz(w) {
     const bledy = sprawdzLiczby(polaGK, w);
     if (Object.keys(bledy).length) return zBledami(bledy);
     const L = num(w, 'dlugosc'), H = num(w, 'wysokosc'), drzwi = Math.round(num(w, 'drzwi'));
     const warstwy = Number(txt(w, 'warstwy')), rozstaw = Number(txt(w, 'rozstaw')) / 100;
+    if (drzwi * 0.9 >= L) return zBledami({ drzwi: 'Drzwi nie mieszczą się w ściance.' });
     const kolumny = wGore(L / 1.2);
-    const rzedy = wGore(H / 2.6);
-    const plyty = kolumny * rzedy * warstwy * 2;
+    // Pełne rzędy płyt 260 cm + resztę wysokości docinamy z płyt (z jednej płyty kilka pasków).
+    const pelneRzedy = Math.floor(zaokr(H / 2.6, 6));
+    const reszta = zaokr(H - pelneRzedy * 2.6, 3);
+    const paskiZPlyty = reszta > 0.001 ? Math.floor(2.6 / reszta) : 0;
+    const plytyNaReszte = reszta > 0.001 ? wGore(kolumny / paskiZPlyty) : 0;
+    const plytyNaWarstwe = kolumny * pelneRzedy + plytyNaReszte;
+    const plyty = plytyNaWarstwe * warstwy * 2;
     const cw = wGore(L / rozstaw) + 1 + 2 * drzwi;
     const cwM = zaokr(cw * H);
     const uwM = zaokr(2 * L);
     const styki = Math.max(0, kolumny - 1);
-    const wkrety = (cw + styki) * (wGore(H / 0.25) + 1) * 2;
+    // Wkręty warstwy zewnętrznej co 25 cm; przy 2 warstwach dochodzi warstwa wewnętrzna co 75 cm.
+    const wkrety = (cw + styki) * (wGore(H / 0.25) + 1) * 2 + (warstwy === 2 ? (cw + styki) * (wGore(H / 0.75) + 1) * 2 : 0);
     const poleNetto = Math.max(0, L * H - drzwi * 0.9 * 2.0);
     if (poleNetto <= 0) return zBledami({ drzwi: 'Drzwi zajmują całą ściankę.' });
     const welna = zaokr(poleNetto * 1.05);
@@ -99,9 +106,10 @@ export const scianka: Kalkulator = {
         { id: 'welna', nazwa: 'Wełna akustyczna do ścianek', ilosc: welna, jednostka: 'm²', cenaGrosze: null, zrodloCeny: 'brak ceny', dataCeny: '', etap: 'wykonczenie' },
       ],
       kroki: [
-        `płyty: ${kolumny} kolumn × ${rzedy} rząd(y) × ${warstwy} warstwa × 2 strony = ${plyty}`,
+        `płyty na warstwę: ${kolumny} kolumn × ${pelneRzedy} pełny rząd${reszta > 0.001 ? ` + pasek ${fmtPl(reszta * 100, 0)} cm (${paskiZPlyty} z płyty → ${plytyNaReszte} płyt)` : ''} = ${plytyNaWarstwe}`,
+        `razem: ${plytyNaWarstwe} × ${warstwy} warstwa × 2 strony = ${plyty}`,
         `CW: ${L} / ${fmtPl(rozstaw)} m → ${wGore(L / rozstaw)} + 1${drzwi ? ` + 2 × ${drzwi} przy drzwiach` : ''} = ${cw} szt. × ${fmtPl(H)} m`,
-        `wkręty: (${cw} słupków + ${styki} styków) × ${wGore(H / 0.25) + 1} × 2 = ${wkrety}`,
+        `wkręty: (${cw} słupków + ${styki} styków) × ${wGore(H / 0.25) + 1} × 2${warstwy === 2 ? ` + warstwa wewn. co 75 cm` : ''} = ${wkrety}`,
         `wełna: (${fmtPl(L)} × ${fmtPl(H)}${drzwi ? ` − ${drzwi} × 0,9 × 2,0` : ''}) × 1,05 = ${fmtPl(welna)} m²`,
       ],
     };
