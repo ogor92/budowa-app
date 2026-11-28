@@ -1,9 +1,11 @@
 name: Wydanie programu na Windows
 
-# Nowa wersja: podbij "version" w package.json i wypchnij tag v<wersja> (np. v0.2.0).
+# Nowa wersja: podbij "version" w package.json (i src-tauri/Cargo.toml) i wypchnij na main.
+# Jeśli wydania v<wersja> jeszcze nie ma, GitHub zbuduje instalator, utworzy tag i wydanie z latest.json.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['package.json', '.github/workflows/release.yml']
   workflow_dispatch:
 
 permissions:
@@ -14,17 +16,32 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Czy ta wersja jest już wydana?
+        id: wersja
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" >/dev/null 2>&1; then echo "nowa=false" >> "$GITHUB_OUTPUT"; else echo "nowa=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.wersja.outputs.nowa == 'true'
+        uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: swatinem/rust-cache@v2
+      - if: steps.wersja.outputs.nowa == 'true'
+        uses: dtolnay/rust-toolchain@stable
+      - if: steps.wersja.outputs.nowa == 'true'
+        uses: swatinem/rust-cache@v2
         with:
           workspaces: './src-tauri -> target'
-      - run: npm ci
-      - run: npm test
-      - uses: tauri-apps/tauri-action@v0
+      - if: steps.wersja.outputs.nowa == 'true'
+        run: npm ci
+      - if: steps.wersja.outputs.nowa == 'true'
+        run: npm test
+      - if: steps.wersja.outputs.nowa == 'true'
+        uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
