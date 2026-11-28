@@ -1,6 +1,6 @@
 # Stan projektu
 
-Ostatnia aktualizacja: 28.11.2026, 16:45 (wersja 0.6.0)
+Ostatnia aktualizacja: 28.11.2026, 16:45 (wersja 0.6.1)
 
 ## Zrobione
 - Szkielet PWA (React + TS + Vite, vite-plugin-pwa, ikony, manifest).
@@ -22,6 +22,8 @@ Ostatnia aktualizacja: 28.11.2026, 16:45 (wersja 0.6.0)
 
 - 0.6.0: **Rozpoznaj rzut** (narzędzie „Rozpoznaj”, klawisz R; `src/lib/rozpoznajRzut.ts`, bez AI). Zaznaczasz prostokątem rzut na podkładzie, wymiary zewnętrzne z karty (9,00 × 12,00) → program: piksele kolorowe (rośliny, kominek, czerwone opisy) = tło, próg Otsu + drugi próg 200 (ściany szare / pod znakiem wodnym „archon”), obrys budynku z najgrubszych ścian (filtr 22/14/8 cm, wybór po proporcjach) + jasny pas ocieplenia, siatka 2 cm, odcinki ścian poziome/pionowe, typ po położeniu i grubości (zewn/nośna 24/działowa 12), dociąganie końców do osi, otwory: w ścianie zewn. każda pusta przerwa ≥ 50 cm (okna tarasowe do 6 m; łuk skrzydła → drzwi), wewnątrz 50–360 cm = drzwi. Pokoje: ściany + kreski rysunku (skrzydła i łuki drzwi domykają przejścia), meble w środku i przy ścianach pomijane (rozrost do ścian, udział ścian w obwodzie ≥ 60%), wnęki w obrysie bez ściany (wejście) = dwór. Nazwy: z warstwy tekstu PDF (napis w środku pokoju, np. „Salon + Jadalnia + Kuchnia”), bez tekstu – po powierzchni z karty (poddasze: powierzchnia podłogi z nawiasów, `podlogaPoddasza` w danych projektu). PDF renderowany w 288 dpi (było 144 – za mało na ściany 12 cm), napisy PDF zapisywane w `podklad.teksty`. Podkład sam się skaluje i ustawia pod ściany, widok przybliża się do rzutu. Wynik zastępuje ściany i pokoje (Ctrl+Z cofa).
 - Test na karcie Dom w anyżku 7 (E) (28.11, w przeglądarce): parter – 4 ściany zewn., 4 okna, wszystkie pokoje nazwane (salon+jadalnia+kuchnia+korytarz to jedna otwarta przestrzeń), poddasze – 9 pokoi z nazwami, Pu liczone. Do ręcznej poprawki: wysunięcie 80 cm przy wejściu (obrys nie jest prostokątem), kilka fałszywych „drzwi” na poddaszu (11 zamiast ~8), schody łączone ze spiżarnią.
+
+- 0.6.1: okienko na pustym rzucie nazywa się „Wgraj zrzut” (przycisk też); naprawione – przyciski w okienku nie reagowały (płótno przechwytywało kliknięcie przez setPointerCapture).
 
 ## Następny krok
 - Robert testuje „Rozpoznaj” u siebie (Rzut domu → Wczytaj podkład → karta PDF → zaznacz parter → Rozpoznaj). Potem etap 5: planer instalacji (najpierw makieta).

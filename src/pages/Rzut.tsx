@@ -212,6 +212,8 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   /* ── wskaźnik ── */
   function onDown(e: React.PointerEvent) {
     if (!rz) return;
+    // Przyciski w okienku na płótnie (np. „Wgraj zrzut”) – nie przechwytuj wskaźnika, bo kliknięcie by nie doszło.
+    if ((e.target as HTMLElement).closest('.ed-empty button')) return;
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     const q = swiat(e.clientX, e.clientY);
     if (e.button === 1 || (e.button === 0 && narz === 'zaznacz')) {
@@ -513,9 +515,9 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
           {pusto && (
             <div className="ed-empty">
               <div>
-                <h2>Zacznij od podkładu</h2>
+                <h2>Wgraj zrzut</h2>
                 <p className="lead">Wczytaj rzut z projektu: obrazek ze strony Archonu (prawy klik → „Zapisz obraz jako”) albo PDF. Potem kliknij „Rozpoznaj” – program sam narysuje ściany – albo ustaw skalę i obrysuj ręcznie.</p>
-                <div className="row"><button type="button" className="btn primary" onClick={() => plikRef.current?.click()}>Wczytaj podkład</button><button type="button" className="btn ghost" onClick={() => setNarz('sciana')}>Rysuj bez podkładu</button></div>
+                <div className="row"><button type="button" className="btn primary" onClick={() => plikRef.current?.click()}>Wgraj zrzut</button><button type="button" className="btn ghost" onClick={() => setNarz('sciana')}>Rysuj bez podkładu</button></div>
                 {poddasze && <button type="button" className="btn link" onClick={async () => {
                   const parter = await db.rzuty.get(`${PROJEKT.id}:parter`);
                   const zewn = (parter?.sciany ?? []).filter((x) => x.typ === 'zewn').map((x) => ({ ...x, id: nowyId() }));
