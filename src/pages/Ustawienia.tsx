@@ -40,7 +40,7 @@ export function Ustawienia({ poZapisie }: { poZapisie: () => void }) {
 
   return (
     <main className="main">
-      <div className="container" style={{ maxWidth: 720 }}>
+      <div className="container"><div style={{ maxWidth: 720, display: "flex", flexDirection: "column", gap: 24 }}>
         <h1>Ustawienia</h1>
         <KartaAktualizacji />
         <section className="card">
@@ -79,7 +79,7 @@ export function Ustawienia({ poZapisie }: { poZapisie: () => void }) {
             </p>
           )}
         </section>
-      </div>
+      </div></div>
     </main>
   );
 }

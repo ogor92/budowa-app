@@ -75,9 +75,9 @@ export function Pulpit({ idz }: { idz: Idz }) {
             <span className="muted" style={{ fontSize: 12 }}>parter {fmtPl(p.parterM2, 2)} · poddasze {fmtPl(p.poddaszeM2, 2)}</span>
           </section>
           <section className="card stat span4">
-            <span className="muted" style={{ fontSize: 13 }}>Wymiary budynku</span>
-            <span className="stat-value">{fmtPl(PROJEKT.wymiaryM.szerokosc, 2)} × {fmtPl(PROJEKT.wymiaryM.dlugosc, 2)} m</span>
-            <span className="muted" style={{ fontSize: 12 }}>zabudowa {fmtPl(p.zabudowyM2, 2)} m² · dach {fmtPl(p.dachuM2, 2)} m²</span>
+            <span className="muted" style={{ fontSize: 13 }}>Porównanie z Archon</span>
+            <span className="stat-value">{fmtPl(Math.round(PROJEKT.kosztyArchon.razem[0] / 100000), 0)}–{fmtPl(Math.round(PROJEKT.kosztyArchon.razem[1] / 100000), 0)} tys. zł</span>
+            <button type="button" className="btn link" style={{ alignSelf: 'flex-start', height: 18, padding: 0, fontSize: 12 }} onClick={() => idz('porownanie')}>szacunek Archon netto · porównaj z kosztorysem</button>
           </section>
           <section className="card stat span4">
             <span className="muted" style={{ fontSize: 13 }}>Kosztorys</span>
@@ -85,9 +85,10 @@ export function Pulpit({ idz }: { idz: Idz }) {
             <span className="muted" style={{ fontSize: 12 }}>{pusty ? 'dodaj pierwszą z kalkulatora' : `${pozycje.length} poz. · brutto 23%`}</span>
           </section>
 
-          <section className="card span6">
+          <section className="card span8">
             <h2>Projekt</h2>
             <dl className="facts">
+              <dt>Wymiary</dt><dd className="mono">{fmtPl(PROJEKT.wymiaryM.szerokosc, 2)} × {fmtPl(PROJEKT.wymiaryM.dlugosc, 2)} m · dach {fmtPl(p.dachuM2, 2)} m²</dd>
               <dt>Ściany</dt><dd>{PROJEKT.konstrukcja.sciany}</dd>
               <dt>Strop</dt><dd>{PROJEKT.konstrukcja.strop}</dd>
               <dt>Dach</dt><dd>{PROJEKT.konstrukcja.dach}</dd>
@@ -96,7 +97,7 @@ export function Pulpit({ idz }: { idz: Idz }) {
             </dl>
           </section>
 
-          <section className="card span6">
+          <section className="card span4">
             <h2>Szybkie kalkulatory</h2>
             <div className="tiles">
               {SZYBKIE.map(([id, nazwa]) => (

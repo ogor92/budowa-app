@@ -148,5 +148,49 @@
     5.14
    ]
   ]
+ },
+ "kosztyArchon": {
+  "zrodlo": "archon.pl – Koszty budowy Dom w anyżku 7 (E), system zlecony, netto, ceny SEKOCENBUD",
+  "okres": "III kw. 2026",
+  "odczytano": "2026-11-28",
+  "etapy": [
+   [
+    "ssz",
+    "I. Stan surowy zamknięty",
+    "fundamenty, ściany, strop, dach, okna",
+    30740000,
+    35360000
+   ],
+   [
+    "wykonczenie",
+    "II. Roboty wykończeniowe",
+    "tynki, posadzki, ocieplenie, elewacja",
+    24180000,
+    27570000
+   ],
+   [
+    "instalacje",
+    "III. Instalacje",
+    "woda, kanalizacja, c.o., gaz, prąd – szacunek wskaźnikowy",
+    8790000,
+    10070000
+   ]
+  ],
+  "razem": [
+   63710000,
+   73000000
+  ],
+  "materialy": [
+   27800000,
+   31520000
+  ],
+  "robocizna": [
+   25720000,
+   29300000
+  ],
+  "sprzet": [
+   1400000,
+   2100000
+  ]
  }
 }

@@ -6,17 +6,18 @@ import { Kosztorys } from './pages/Kosztorys';
 import { Budzet } from './pages/Budzet';
 import { RzutDomu } from './pages/Rzut';
 import { Ustawienia } from './pages/Ustawienia';
+import { Porownanie } from './pages/Porownanie';
 import { PROJEKT } from './projekt';
 import { db } from './db/schema';
 import { PrzyciskAktualizacji } from './ui/Aktualizacje';
 import { sprawdzWTle } from './lib/aktualizacje';
 
 export type Idz = (s: Strona, kalkId?: string) => void;
-export type Strona = 'pulpit' | 'rzut' | 'kalkulatory' | 'kosztorys' | 'budzet' | 'ustawienia';
+export type Strona = 'pulpit' | 'rzut' | 'kalkulatory' | 'kosztorys' | 'porownanie' | 'budzet' | 'ustawienia';
 
 function stronaZAdresu(): Strona {
   const h = window.location.hash.replace('#/', '').split('/')[0];
-  return (['pulpit', 'rzut', 'kalkulatory', 'kosztorys', 'budzet', 'ustawienia'] as const).find((s) => s === h) ?? 'pulpit';
+  return (['pulpit', 'rzut', 'kalkulatory', 'kosztorys', 'porownanie', 'budzet', 'ustawienia'] as const).find((s) => s === h) ?? 'pulpit';
 }
 const kalkZAdresu = () => window.location.hash.replace('#/', '').split('/')[1];
 
@@ -69,6 +70,7 @@ export function App() {
           <div className="nav-group eyebrow">Licz</div>
           {nav('kalkulatory', 'Kalkulatory', <IconCalc />)}
           {nav('kosztorys', 'Kosztorys', <IconList />)}
+          {nav('porownanie', 'Porównanie z Archon', <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M2.5 13.5V6M6.5 13.5V2.5M10.5 13.5V8M14 13.5H1.5" /></svg>)}
           <div className="nav-group eyebrow">Prowadź budowę</div>
           {nav('budzet', 'Budżet i harmonogram', <IconWallet />)}
           <div className="nav-spacer" />
@@ -79,6 +81,7 @@ export function App() {
         {strona === 'kosztorys' && <Kosztorys idz={idz} poZapisie={oznaczZapis} />}
         {strona === 'rzut' && <RzutDomu kondygnacja={kalk === 'poddasze' ? 'poddasze' : 'parter'} idz={idz} poZapisie={oznaczZapis} />}
         {strona === 'budzet' && <Budzet widok={kalk === 'harmonogram' ? 'harmonogram' : 'budzet'} idz={idz} poZapisie={oznaczZapis} />}
+        {strona === 'porownanie' && <Porownanie idz={idz} />}
         {strona === 'ustawienia' && <Ustawienia poZapisie={oznaczZapis} />}
       </div>
     </div>
