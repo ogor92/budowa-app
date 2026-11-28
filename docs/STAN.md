@@ -1,6 +1,6 @@
 # Stan projektu
 
-Ostatnia aktualizacja: 28.11.2026 (wersja 0.2.0)
+Ostatnia aktualizacja: 28.11.2026 (wersja 0.2.1)
 
 ## Zrobione
 - Szkielet PWA (React + TS + Vite, vite-plugin-pwa, ikony, manifest).
@@ -20,6 +20,7 @@ Ostatnia aktualizacja: 28.11.2026 (wersja 0.2.0)
 - Ilości z PDF projektu Dom w anyżku 10 (wymiary ścian nie są na stronie Archonu).
 
 ## Uwagi
+- 28.11 test na PC Roberta (Claude, computer use): kalkulatory, dodawanie do kosztorysu, Excel (okno Zapisz jako, plik otwiera się w Excelu, sumy się zgadzają) i Drukuj/PDF działają. Poprawione w 0.2.1: nagłówek/stopka przeglądarki na wydruku, ciągła linia przy sumie, daty cen w Excelu jako daty. Domyślna drukarka u Roberta to Brother QL-800 (etykiety) – do PDF wybrać „Save as PDF”.
 - Klucz podpisu aktualizacji: sekret `TAURI_SIGNING_PRIVATE_KEY` w repo (Settings → Secrets → Actions). Klucz publiczny w `src-tauri/tauri.conf.json`. Utrata klucza = trzeba wygenerować nowy i raz zainstalować program ręcznie.
 - Jak wydać nową wersję: podbić `version` w package.json (i w src-tauri/Cargo.toml), commit, push na main. (Sesje Claude nie mogą wypychać tagów – tag tworzy workflow.)
 - Ceny startowe z Baukit (paź 2026) – do zastąpienia ofertami hurtowni.

@@ -209,7 +209,8 @@ a.btn { text-decoration: none; }
 
 /* Wydruk (A4) – wg makiety */
 .print-only { display: none; }
-@page { size: A4; margin: 15mm; }
+/* margin 0 ukrywa nagłówek i stopkę przeglądarki (data, adres); marginesy daje padding strony. */
+@page { size: A4; margin: 0; }
 @media print {
   html, body, #root { height: auto; background: #FFFFFF !important; }
   .app > *:not(.body), .nav, .calc-list, .toast { display: none !important; }
@@ -218,7 +219,7 @@ a.btn { text-decoration: none; }
   .main > *:not(.print-only) { display: none !important; }
   .print-only { display: block; }
 }
-.print-page { color: #1C1E21; font-size: 11px; line-height: 16px; font-family: var(--font); }
+.print-page { padding: 15mm; box-decoration-break: clone; -webkit-box-decoration-break: clone; color: #1C1E21; font-size: 11px; line-height: 16px; font-family: var(--font); }
 .print-page .mono { font-family: var(--mono); }
 .pr-head { display: flex; justify-content: space-between; align-items: flex-end; padding-bottom: 16px; border-bottom: 2px solid #2B59C3; margin-bottom: 24px; }
 .pr-title { display: flex; flex-direction: column; gap: 4px; }
@@ -240,8 +241,8 @@ a.btn { text-decoration: none; }
 .pr-item { break-inside: avoid; }
 .pr-sub { font-size: 9px; color: #5F636B; }
 .pr-sum-wrap { display: flex; justify-content: flex-end; margin-top: 24px; break-inside: avoid; }
-.pr-sum { width: 280px; margin: 0; padding-right: 8px; display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; column-gap: 16px; }
+.pr-sum { width: 280px; margin: 0; padding-right: 8px; display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; column-gap: 0; }
 .pr-sum dt { color: #5F636B; }
-.pr-sum dd { margin: 0; text-align: right; }
+.pr-sum dd { margin: 0; padding-left: 16px; text-align: right; }
 .pr-sum .pr-total { padding-top: 8px; border-top: 1px solid #1C1E21; font-size: 13px; font-weight: 600; color: #1C1E21; }
 .pr-foot { margin-top: 32px; padding-top: 12px; border-top: 1px solid #E2E0DA; color: #5F636B; font-size: 9px; }
