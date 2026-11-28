@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { IconCalc, IconCheck, IconChevron, IconHome, IconList, IconSearch, IconSettings, IconSpark } from './ui/icons';
 import { Pulpit } from './pages/Pulpit';
-import { KalkulatorBloczki } from './pages/KalkulatorBloczki';
+import { Kalkulator } from './pages/Kalkulator';
 import { Kosztorys } from './pages/Kosztorys';
 import { Ustawienia } from './pages/Ustawienia';
 import { PROJEKT } from './projekt';
@@ -9,19 +9,22 @@ import { db } from './db/schema';
 import { PrzyciskAktualizacji } from './ui/Aktualizacje';
 import { sprawdzWTle } from './lib/aktualizacje';
 
+export type Idz = (s: Strona, kalkId?: string) => void;
 export type Strona = 'pulpit' | 'kalkulatory' | 'kosztorys' | 'ustawienia';
 
 function stronaZAdresu(): Strona {
-  const h = window.location.hash.replace('#/', '');
+  const h = window.location.hash.replace('#/', '').split('/')[0];
   return (['pulpit', 'kalkulatory', 'kosztorys', 'ustawienia'] as const).find((s) => s === h) ?? 'pulpit';
 }
+const kalkZAdresu = () => window.location.hash.replace('#/', '').split('/')[1];
 
 export function App() {
   const [strona, setStrona] = useState<Strona>(stronaZAdresu);
+  const [kalk, setKalk] = useState<string | undefined>(kalkZAdresu);
   const [zapisano, setZapisano] = useState<string>(() => new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }));
 
   useEffect(() => {
-    const onHash = () => setStrona(stronaZAdresu());
+    const onHash = () => { setStrona(stronaZAdresu()); setKalk(kalkZAdresu()); };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
@@ -34,7 +37,7 @@ export function App() {
 
   useEffect(() => { sprawdzWTle(); }, []);
 
-  const idz = (s: Strona) => { window.location.hash = `/${s}`; };
+  const idz = (s: Strona, kalkId?: string) => { window.location.hash = kalkId ? `/${s}/${kalkId}` : `/${s}`; };
   const oznaczZapis = () => setZapisano(new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }));
 
   const nav = (s: Strona, label: string, icon: React.ReactNode) => (
@@ -66,7 +69,7 @@ export function App() {
           {nav('ustawienia', 'Ustawienia', <IconSettings />)}
         </nav>
         {strona === 'pulpit' && <Pulpit idz={idz} />}
-        {strona === 'kalkulatory' && <KalkulatorBloczki poZapisie={oznaczZapis} />}
+        {strona === 'kalkulatory' && <Kalkulator key={kalk ?? 'bloczki'} id={kalk} idzDo={(id) => idz('kalkulatory', id)} poZapisie={oznaczZapis} />}
         {strona === 'kosztorys' && <Kosztorys idz={idz} poZapisie={oznaczZapis} />}
         {strona === 'ustawienia' && <Ustawienia />}
       </div>

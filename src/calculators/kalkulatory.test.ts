@@ -1,0 +1,190 @@
+import { describe, expect, it } from 'vitest';
+import { KALKULATORY } from './index';
+import { bloczki, elewacja, scianka } from './sciany';
+import { dach, poddasze } from './dach';
+import { beton, doPolowy } from './fundamenty';
+import { dobierzPuszki, farba, fugaKgNaM2, panele, pasyPU, plytki, powierzchniaUzytkowa, sufit } from './wykonczenie';
+import type { Kalkulator, Wejscie } from './types';
+
+/** Wartości domyślne z nadpisaniami. */
+function wej(k: Kalkulator, nad: Wejscie = {}): Wejscie {
+  const w: Wejscie = Object.fromEntries(k.pola.map((p) => [p.id, p.domyslna]));
+  return { ...w, ...nad };
+}
+const mat = (k: Kalkulator, w: Wejscie, id: string) => k.licz(w).materialy.find((m) => m.id === id)?.ilosc;
+
+describe('wszystkie kalkulatory', () => {
+  it.each(KALKULATORY.map((k) => [k.nazwa, k] as const))('%s: domyślne wartości liczą się bez błędów', (_n, k) => {
+    const r = k.licz(wej(k));
+    expect(r.bledy).toEqual({});
+    expect(r.glowny).not.toBe('–');
+  });
+  it.each(KALKULATORY.map((k) => [k.nazwa, k] as const))('%s: zero w pierwszym polu → błąd', (_n, k) => {
+    const pierwsze = k.pola.find((p) => p.typ === 'liczba' && !p.zero)!;
+    expect(Object.keys(k.licz(wej(k, { [pierwsze.id]: 0 })).bledy)).toContain(pierwsze.id);
+  });
+  it.each(KALKULATORY.map((k) => [k.nazwa, k] as const))('%s: pusta (NaN) wartość → błąd', (_n, k) => {
+    const pierwsze = k.pola.find((p) => p.typ === 'liczba')!;
+    expect(k.licz(wej(k, { [pierwsze.id]: NaN })).bledy[pierwsze.id]).toBeTruthy();
+  });
+});
+
+describe('bloczki (definicja)', () => {
+  it('721 szt. i 16 worków jak w kalkulatorze bazowym', () => {
+    expect(mat(bloczki, wej(bloczki), 'bloczek')).toBe(721);
+    expect(mat(bloczki, wej(bloczki), 'zaprawa')).toBe(16);
+  });
+});
+
+describe('ścianka G-K', () => {
+  it('3,6 × 2,5 m, CW co 60, 1 warstwa', () => {
+    const w = wej(scianka);
+    expect(mat(scianka, w, 'plyta')).toBe(6); // 3 kolumny × 1 rząd × 2 strony
+    expect(mat(scianka, w, 'cw')).toBe(17.5); // 7 słupków × 2,5 m
+    expect(mat(scianka, w, 'uw')).toBe(7.2);
+    expect(mat(scianka, w, 'wkrety')).toBe(198); // (7 + 2) × 11 × 2
+    expect(mat(scianka, w, 'welna')).toBe(9.45);
+  });
+  it('drzwi dodają 2 słupki i zmniejszają wełnę', () => {
+    const w = wej(scianka, { drzwi: 1 });
+    expect(mat(scianka, w, 'cw')).toBe(22.5); // 9 × 2,5
+    expect(mat(scianka, w, 'welna')).toBe(7.56); // (9 − 1,8) × 1,05
+  });
+  it('ścianka wyższa niż płyta → 2 rzędy płyt', () => {
+    expect(mat(scianka, wej(scianka, { dlugosc: 4, wysokosc: 2.7 }), 'plyta')).toBe(16);
+  });
+});
+
+describe('docieplenie elewacji', () => {
+  it('12 × 10 × 6 m, otwory 30 m², EPS 15 cm', () => {
+    const w = wej(elewacja);
+    expect(mat(elewacja, w, 'eps')).toBe(123); // 234 × 1,05 × 0,15 / 0,3 = 122,85
+    expect(mat(elewacja, w, 'klej-eps')).toBe(43); // 1053 kg
+    expect(mat(elewacja, w, 'siatka')).toBe(257.4);
+    expect(mat(elewacja, w, 'laczniki')).toBe(1404);
+    expect(mat(elewacja, w, 'tynk')).toBe(24); // 585 kg
+    expect(elewacja.licz(w).materialy.find((m) => m.id === 'eps')!.cenaGrosze).toBe(7388); // 2 m² × 36,94
+  });
+  it('łącznik: 180 mm do 12 cm, powyżej EPS + 6 cm', () => {
+    expect(elewacja.licz(wej(elewacja, { grubosc: '12' })).materialy.find((m) => m.id === 'laczniki')!.nazwa).toContain('180 mm');
+    expect(elewacja.licz(wej(elewacja, { grubosc: '20' })).materialy.find((m) => m.id === 'laczniki')!.nazwa).toContain('260 mm');
+  });
+});
+
+describe('powierzchnia dachu', () => {
+  it('dwuspadowy 12 × 10 m, 40°', () => {
+    const r = dach.licz(wej(dach));
+    expect(r.glowny).toBe('156,65 m²');
+    expect(mat(dach, wej(dach), 'pokrycie')).toBe(164.48);
+    expect(mat(dach, wej(dach), 'membrana')).toBe(3);
+    expect(mat(dach, wej(dach), 'rynna')).toBe(24);
+  });
+  it('czterospadowy: okap 2(L+W), naddatek 12%', () => {
+    const w = wej(dach, { typ: 'cztero' });
+    expect(mat(dach, w, 'rynna')).toBe(44);
+    expect(mat(dach, w, 'pokrycie')).toBe(175.45); // 156,65 × 1,12
+  });
+  it('kąt 80° → błąd', () => {
+    expect(dach.licz(wej(dach, { kat: 80 })).bledy.kat).toBeTruthy();
+  });
+});
+
+describe('ocieplenie poddasza', () => {
+  it('10 m × (2 × 3 + 3): 15 + 10 cm, U = 0,137', () => {
+    const r = poddasze.licz(wej(poddasze));
+    expect(mat(poddasze, wej(poddasze), 'welna1')).toBe(21); // 94,5 / 4,5
+    expect(mat(poddasze, wej(poddasze), 'welna2')).toBe(16); // 94,5 / 6 = 15,75
+    expect(mat(poddasze, wej(poddasze), 'folia')).toBe(99);
+    expect(r.wiersze.find((x) => x.etykieta === 'Współczynnik U')!.wartosc).toBe('0,137 W/(m²·K)');
+    expect(r.ostrzezenia).toEqual([]);
+  });
+  it('sama warstwa 15 cm → ostrzeżenie U > 0,15', () => {
+    expect(poddasze.licz(wej(poddasze, { w2: '0' })).ostrzezenia!.length).toBe(1);
+  });
+});
+
+describe('beton na fundamenty', () => {
+  it('zaokrąglenie do 0,5 m³', () => {
+    expect(doPolowy(9.072)).toBe(9.5);
+    expect(doPolowy(9.0)).toBe(9);
+    expect(doPolowy(9.01)).toBe(9.5);
+  });
+  it('40 m × 0,6 × 0,3 + 12 m × 0,4 × 0,3, zapas 5%', () => {
+    const w = wej(beton);
+    expect(mat(beton, w, 'beton')).toBe(9.5); // 8,64 × 1,05 = 9,072
+    expect(mat(beton, w, 'chudziak')).toBe(3.5); // 28,8 × 0,1 × 1,1 = 3,168
+    expect(beton.licz(w).wiersze.find((x) => x.etykieta.startsWith('Gruszki'))!.wartosc).toBe('2');
+    expect(beton.licz(w).materialy[0].cenaGrosze).toBe(41500);
+  });
+});
+
+describe('powierzchnia użytkowa', () => {
+  it('pasy dla ścianki 1 m i kąta 45°', () => {
+    const p = pasyPU(3.97, 1, 45, 2);
+    expect(p.zero).toBeCloseTo(0.8, 6);
+    expect(p.polowa).toBeCloseTo(1.6, 6);
+    expect(p.pelna).toBeCloseTo(1.57, 6);
+  });
+  it('pokój 5 × 4 m, skosy po obu stronach', () => {
+    expect(powierzchniaUzytkowa.licz(wej(powierzchniaUzytkowa)).glowny).toBe('11,78 m²'); // 4,97 × 2,37
+  });
+  it('skos po jednej stronie', () => {
+    expect(powierzchniaUzytkowa.licz(wej(powierzchniaUzytkowa, { skosy: 'jedna' })).glowny).toBe('15,75 m²'); // 4,97 × 3,17
+  });
+  it('ścianka kolankowa ≥ 2,20 m → 100%', () => {
+    const r = powierzchniaUzytkowa.licz(wej(powierzchniaUzytkowa, { kolankowa: 2.5 }));
+    expect(r.glowny).toBe('19,73 m²');
+  });
+});
+
+describe('sufit podwieszany', () => {
+  it('4 × 5 m – zgodnie z przykładem Baukit: 18 CD, 30 wieszaków, 7 płyt', () => {
+    const w = wej(sufit);
+    expect(mat(sufit, w, 'cd')).toBe(18);
+    expect(mat(sufit, w, 'wieszak')).toBe(30);
+    expect(mat(sufit, w, 'plyta')).toBe(7);
+    expect(mat(sufit, w, 'ud')).toBe(6);
+    expect(mat(sufit, w, 'lacznik')).toBe(55);
+  });
+});
+
+describe('panele', () => {
+  it('5 × 4 m, paczka 2,22 – jak Baukit: 10 paczek, 8 listew', () => {
+    const w = wej(panele);
+    expect(mat(panele, w, 'panele')).toBe(10);
+    expect(mat(panele, w, 'listwa')).toBe(8);
+    expect(mat(panele, w, 'podklad')).toBe(21);
+  });
+  it('mały pokój (< 10 m²) ma odpad 10%', () => {
+    expect(panele.licz(wej(panele, { dlugosc: 3, szerokosc: 3 })).glownyOpis).toContain('10%');
+  });
+});
+
+describe('płytki', () => {
+  it('łazienka 2,5 × 2 m, ściany do 2 m – jak Baukit: 4 + 13 kartonów, 4 worki kleju', () => {
+    const r = plytki.licz(wej(plytki));
+    expect(r.glownyOpis).toContain('podłoga 4 + ściany 13');
+    expect(mat(plytki, wej(plytki), 'klej')).toBe(4);
+  });
+  it('fuga 60 × 60, 2 × 9 mm', () => {
+    expect(fugaKgNaM2(600, 600, 2, 9)).toBeCloseTo(0.096, 6);
+  });
+  it('tylko podłoga (wysokość 0)', () => {
+    expect(plytki.licz(wej(plytki, { wysokosc: 0 })).glownyOpis).toBe('podłoga 4, odpad 10%');
+  });
+});
+
+describe('farba', () => {
+  it('dobór puszek', () => {
+    expect(dobierzPuszki(13.8)).toEqual([1, 1, 0]);
+    expect(dobierzPuszki(10)).toEqual([1, 0, 0]);
+    expect(dobierzPuszki(11)).toEqual([1, 0, 1]);
+    expect(dobierzPuszki(2)).toEqual([0, 0, 1]);
+    expect(dobierzPuszki(7)).toEqual([0, 1, 1]);
+  });
+  it('pokój 4 × 3 × 2,6 m z sufitem, 2 warstwy', () => {
+    const r = farba.licz(wej(farba));
+    expect(r.glowny).toBe('10,0 l'); // 45,4 × 2 / 10 × 1,1 = 9,99 l
+    expect(r.glownyOpis).toBe('farba lateksowa: 1 × 10 l');
+  });
+});

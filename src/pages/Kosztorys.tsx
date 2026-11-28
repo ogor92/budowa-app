@@ -2,11 +2,11 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { PROJEKT } from '../projekt';
 import { fmtPl, fmtZl, nettoFrom23 } from '../lib/num';
-import type { Strona } from '../App';
+import type { Idz } from '../App';
 
 const DNI_STARA_CENA = 90;
 
-export function Kosztorys({ idz, poZapisie }: { idz: (s: Strona) => void; poZapisie: () => void }) {
+export function Kosztorys({ idz, poZapisie }: { idz: Idz; poZapisie: () => void }) {
   const pozycje = useLiveQuery(() => db.pozycje.where('projektId').equals(PROJEKT.id).toArray(), []);
   if (!pozycje) return <main className="main" />;
   const suma = pozycje.reduce((s, p) => s + Math.round(p.ilosc * p.cenaJednGrosze), 0);

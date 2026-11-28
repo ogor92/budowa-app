@@ -2,11 +2,11 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { PROJEKT } from '../projekt';
 import { fmtPl, fmtZl } from '../lib/num';
-import type { Strona } from '../App';
+import type { Idz } from '../App';
 
-const KALKULATORY = ['Bloczki i pustaki', 'Beton na fundamenty', 'Powierzchnia dachu', 'Ocieplenie poddasza', 'Docieplenie elewacji', 'Płytki'];
+const SZYBKIE: [string, string][] = [['bloczki', 'Bloczki i pustaki'], ['beton', 'Beton na fundamenty'], ['dach', 'Powierzchnia dachu'], ['poddasze', 'Ocieplenie poddasza'], ['elewacja', 'Docieplenie elewacji'], ['plytki', 'Płytki']];
 
-export function Pulpit({ idz }: { idz: (s: Strona) => void }) {
+export function Pulpit({ idz }: { idz: Idz }) {
   const pozycje = useLiveQuery(() => db.pozycje.where('projektId').equals(PROJEKT.id).toArray(), []) ?? [];
   const suma = pozycje.reduce((s, p) => s + Math.round(p.ilosc * p.cenaJednGrosze), 0);
   const p = PROJEKT.powierzchnie;
@@ -29,7 +29,7 @@ export function Pulpit({ idz }: { idz: (s: Strona) => void }) {
                 <h2 className="card-title">Policz bloczki na ściany zewnętrzne</h2>
                 <p className="lead">Projekt ma ściany z gazobetonu H+H 24 cm. Wpisz długość ścian i otwory, a wynik trafi do kosztorysu jako pierwsza pozycja.</p>
                 <div className="grow" />
-                <div className="row"><button type="button" className="btn primary" onClick={() => idz('kalkulatory')}>Otwórz kalkulator</button></div>
+                <div className="row"><button type="button" className="btn primary" onClick={() => idz('kalkulatory', 'bloczki')}>Otwórz kalkulator</button></div>
               </>
             ) : (
               <>
@@ -79,8 +79,8 @@ export function Pulpit({ idz }: { idz: (s: Strona) => void }) {
           <section className="card span6">
             <h2>Szybkie kalkulatory</h2>
             <div className="tiles">
-              {KALKULATORY.map((k, i) => (
-                <button key={k} type="button" className="tile" disabled={i > 0} title={i > 0 ? 'Wkrótce' : undefined} onClick={() => idz('kalkulatory')}>{k}</button>
+              {SZYBKIE.map(([id, nazwa]) => (
+                <button key={id} type="button" className="tile" onClick={() => idz('kalkulatory', id)}>{nazwa}</button>
               ))}
             </div>
           </section>
