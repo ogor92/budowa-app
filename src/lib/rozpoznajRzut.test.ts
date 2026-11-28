@@ -97,6 +97,16 @@ describe.each([['czarne ściany', false], ['szare ściany z ociepleniem', true]]
 });
 
 describe('rozpoznawanie rzutu: brzegi', () => {
+  it('wymiary poza 3–40 m (np. 900 zamiast 9) – ostrzeżenie bez liczenia', () => {
+    const r = rozpoznajRzut(rysunek(), { wymiary: [900, 1200] });
+    expect(r.sciany).toEqual([]);
+    expect(r.ostrzezenia[0]).toMatch(/w metrach/);
+  });
+  it('obcy napis (np. PARTER) nie wyłącza nazw po powierzchni', () => {
+    const r = rozpoznajRzut(rysunek(), { wymiary: [9, 12], pokojeKarta: karta, napisy: [{ t: 'PARTER', x: 10, y: 10 }, { t: 'Kuchnia', x: (6.5 + OFF) * PX, y: (10 + OFF) * PX }] });
+    const n = r.pokoje.map((p) => p.nazwa).sort();
+    expect(n).toEqual(['Gabinet', 'Kuchnia', 'Pokój', 'Salon'].sort());
+  });
   it('puste zaznaczenie daje ostrzeżenie zamiast błędu', () => {
     const r = rozpoznajRzut({ w: 100, h: 100, lum: new Uint8Array(10000).fill(255) }, { wymiary: [9, 12] });
     expect(r.sciany).toEqual([]);

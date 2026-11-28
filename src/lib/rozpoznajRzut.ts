@@ -309,7 +309,13 @@ export function nazwyZNapisow(pokoje: Punkt[][], napisy: { t: string; x: number;
  * Próbuje dwóch progów: automatycznego (czarne ściany) i jasnego 200 (ściany zakreskowane lub szare)
  * i wybiera wynik, który lepiej pasuje: 4 ściany zewnętrzne, zgodne proporcje, więcej pomieszczeń.
  */
+/** Rozsądne wymiary budynku (m) – poza nimi siatka 2 cm byłaby ogromna (np. 900 wpisane zamiast 9,00). */
+export const WYMIAR_MIN = 3, WYMIAR_MAX = 40;
+
 export function rozpoznajRzut(obraz: ObrazSzary, opcje: OpcjeRozpoznania): WynikRozpoznania {
+  if (opcje.wymiary.some((v) => !(v >= WYMIAR_MIN && v <= WYMIAR_MAX))) {
+    return { sciany: [], otwory: [], pokoje: [], obrys: { x0: 0, y0: 0, x1: obraz.w, y1: obraz.h }, szerM: opcje.wymiary[0], wysM: opcje.wymiary[1], ostrzezenia: [`Wymiary budynku wpisz w metrach, od ${WYMIAR_MIN} do ${WYMIAR_MAX} m (np. 9,00 i 12,00).`] };
+  }
   const otsu = progOtsu(obraz.lum);
   const proby = [otsu, ...(otsu < 190 ? [200] : [])].map((p) => rozpoznajZProgiem(obraz, opcje, p));
   const ocena = (r: WynikRozpoznania) => (r.sciany.filter((s) => s.typ === 'zewn').length === 4 ? 10 : 0) - 3 * r.ostrzezenia.length + Math.min(r.pokoje.length, 15) * 0.5 + Math.min(r.sciany.length, 40) * 0.1;
@@ -501,11 +507,22 @@ function rozpoznajZProgiem(obraz: ObrazSzary, opcje: OpcjeRozpoznania, prog: num
   // Nazwy: najpierw napisy z PDF leżące w pokoju, potem dopasowanie po powierzchni do karty.
   const naM = (n: Napis): Napis => ({ t: n.t, x: ((n.x - grupa!.x0) / bw) * szerM, y: ((n.y - grupa!.y0) / bh) * wysM });
   const zNapisow = nazwyZNapisow(wielokaty, (opcje.napisy ?? []).map(naM), opcje.pokojeKarta);
-  const zPola = dopasujNazwy(wielokaty.map(poleWielokata), opcje.pokojeKarta ?? []);
-  const nazwy = wielokaty.map((_, i) => zNapisow[i] ?? (opcje.napisy?.length ? null : zPola[i]));
+  // Pokoje bez napisu: dopasowanie po powierzchni do pozycji z karty, których nie użyły już napisy.
+  const kartaWolna = [...(opcje.pokojeKarta ?? [])];
+  for (const n of zNapisow) {
+    if (!n) continue;
+    const i = kartaWolna.findIndex(([k]) => normuj(k.split(/\s+/)[0]) === normuj(n.split(' + ')[0]));
+    if (i >= 0) kartaWolna.splice(i, 1);
+  }
+  const bezNapisu = wielokaty.map((_, i) => i).filter((i) => !zNapisow[i]);
+  const zPola = dopasujNazwy(bezNapisu.map((i) => poleWielokata(wielokaty[i])), kartaWolna);
+  const nazwy = wielokaty.map((_, i) => zNapisow[i] ?? zPola[bezNapisu.indexOf(i)] ?? null);
   let nrPokoju = 0;
   const pokoje: Pokoj[] = wielokaty.map((punkty, i) => ({ id: nowyId(), nazwa: nazwy[i] ?? `Pomieszczenie ${++nrPokoju}`, punkty }));
 
+  const najwKarta = Math.max(0, ...(opcje.pokojeKarta ?? []).map(([, a]) => a));
+  const sklejone = pokoje.filter((p) => najwKarta > 0 && poleWielokata(p.punkty) > 1.3 * najwKarta);
+  if (sklejone.length) ostrzezenia.push(`${sklejone.map((p) => p.nazwa).join(', ')} – większe niż jakiekolwiek pomieszczenie z karty. Pewnie kilka pomieszczeń bez ścian między nimi (otwarta strefa) – w razie potrzeby podziel ręcznie.`);
   if (!sciany.some((s) => s.typ === 'zewn')) ostrzezenia.push('Nie rozpoznałem ścian zewnętrznych – narysuj je ręcznie.');
   if (opcje.pokojeKarta?.length && nazwy.filter(Boolean).length < Math.min(pokoje.length, opcje.pokojeKarta.length) / 2) ostrzezenia.push('Większości pomieszczeń nie udało się dopasować do tabeli z karty – nazwy wpisz ręcznie.');
 

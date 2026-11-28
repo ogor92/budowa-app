@@ -9,7 +9,7 @@ import {
 import { ustawWartosciKalkulatora } from './Kalkulator';
 import { utworzKopie } from '../lib/kopia';
 import { zapiszPlik } from '../lib/zapisz';
-import { jasnoscZRgba, podkladPoRozpoznaniu, rozpoznajRzut } from '../lib/rozpoznajRzut';
+import { jasnoscZRgba, podkladPoRozpoznaniu, rozpoznajRzut, WYMIAR_MAX, WYMIAR_MIN } from '../lib/rozpoznajRzut';
 import type { Idz } from '../App';
 
 type Narzedzie = 'zaznacz' | 'sciana' | 'okno' | 'drzwi' | 'pokoj' | 'wymiar' | 'skala' | 'rozpoznaj';
@@ -70,6 +70,8 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   const [wczytuje, setWczytuje] = useState(false);
   /** Początek zaznaczania prostokąta przeciąganiem (Rozpoznaj, Skala). */
   const zaznStart = useRef<{ cx: number; cy: number; q: Punkt } | null>(null);
+  /** Id rzutu na ekranie – żeby wynik „Rozpoznaj” nie trafił do innej kondygnacji. */
+  const aktualnyId = useRef('');
   /** Nowy zrzut wybrany, gdy na kondygnacji jest już rzut – czeka na decyzję (zapisać poprzedni?). */
   const [nowyPlik, setNowyPlik] = useState<File | null>(null);
   const [zapisujeKopie, setZapisujeKopie] = useState(false);
@@ -333,9 +335,10 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   async function rozpoznaj(pkt?: [Punkt, Punkt]) {
     const p = rz?.podklad;
     const zazn = pkt ?? (lancuch.length >= 2 ? [lancuch[0], lancuch[1]] as [Punkt, Punkt] : null);
-    if (!p || !zazn || rozpoznaje) return;
+    if (!p || !zazn || rozpoznaje || !rz) return;
+    const idStart = rz.id;
     const wym = rozWym.map(parsePl);
-    if (!(wym[0] > 0 && wym[1] > 0)) return;
+    if (wym.some((v) => !(v >= WYMIAR_MIN && v <= WYMIAR_MAX))) { setBlad(`Wymiary budynku wpisz w metrach, od ${WYMIAR_MIN} do ${WYMIAR_MAX} m (np. 9,00 i 12,00).`); return; }
     setRozpoznaje(true); setBlad(''); setRaport(null);
     try {
       await new Promise((ok) => setTimeout(ok, 30)); // pokaż kręciołek przed liczeniem
@@ -357,6 +360,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
       const karta = ((kondygnacja === 'poddasze' ? PROJEKT.podlogaPoddasza?.pomieszczenia : undefined) ?? PROJEKT.pomieszczenia[kondygnacja] ?? []).map((k) => [String(k[0]), Number(k[1])] as [string, number]);
       const napisy = (p.teksty ?? []).map((n) => ({ t: n.t, x: (n.x - x0) * f, y: (n.y - y0) * f })).filter((n) => n.x >= 0 && n.y >= 0 && n.x < c.width && n.y < c.height);
       const w = rozpoznajRzut({ w: c.width, h: c.height, lum }, { wymiary: [wym[0], wym[1]], pokojeKarta: karta, napisy });
+      if (aktualnyId.current !== idStart) return;
       if (!w.sciany.length) { setRaport({ sciany: 0, okna: 0, drzwi: 0, pokoje: 0, nazwane: 0, ostrzezenia: w.ostrzezenia }); return; }
       // Podkład przycinamy do zaznaczenia: dalej widać tylko ten rzut, nie całą kartę.
       const cw = document.createElement('canvas'); cw.width = x1 - x0; cw.height = y1 - y0;
@@ -366,7 +370,9 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
         ...p, obraz: cw.toDataURL('image/jpeg', 0.9), szerPx: cw.width, wysPx: cw.height,
         teksty: p.teksty?.map((n) => ({ ...n, x: n.x - x0, y: n.y - y0 })).filter((n) => n.x >= 0 && n.y >= 0 && n.x < cw.width && n.y < cw.height),
       };
-      zmien((r) => ({ ...r, sciany: w.sciany, otwory: w.otwory, pokoje: w.pokoje, podklad: podkladPoRozpoznaniu(przyciety, { x: 0, y: 0 }, f, w) }));
+      // W trakcie liczenia można było przełączyć kondygnację – wtedy nie zapisuj wyniku do innego rzutu.
+      if (aktualnyId.current !== idStart) return;
+      zmien((r) => (r.id !== idStart ? r : { ...r, sciany: w.sciany, otwory: w.otwory, pokoje: w.pokoje, podklad: podkladPoRozpoznaniu(przyciety, { x: 0, y: 0 }, f, w) }));
       setRaport({
         sciany: w.sciany.length, okna: w.otwory.filter((o) => o.typ === 'okno').length, drzwi: w.otwory.filter((o) => o.typ === 'drzwi').length,
         pokoje: w.pokoje.length, nazwane: w.pokoje.filter((x) => !/^Pomieszczenie \d+$/.test(x.nazwa)).length, ostrzezenia: w.ostrzezenia,
@@ -420,7 +426,8 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
         const strona = await pdf.getPage(1);
         // 288 dpi (skala 4, maks. 5000 px): ściany działowe 12 cm mają wtedy ok. 7 px – potrzebne do „Rozpoznaj”.
         const v1 = strona.getViewport({ scale: 1 });
-        const vp = strona.getViewport({ scale: Math.min(4, 5000 / Math.max(v1.width, v1.height)) });
+        // Limit też liczby pikseli (Safari na iPadzie: płótno do 16,7 Mpx).
+        const vp = strona.getViewport({ scale: Math.min(4, 5000 / Math.max(v1.width, v1.height), Math.sqrt(16e6 / (v1.width * v1.height))) });
         const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
         await strona.render({ canvas: c, canvasContext: c.getContext('2d')!, viewport: vp }).promise;
         obraz = c.toDataURL('image/jpeg', 0.9);
@@ -461,6 +468,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
 
   if (!rz) return <main className="editor" />;
 
+  aktualnyId.current = rz.id;
   const zest = zestawienie(rz);
   const wybranaSciana = wybor?.rodzaj === 'sciana' ? rz.sciany.find((s) => s.id === wybor.id) : undefined;
   const wybranyOtwor = wybor?.rodzaj === 'otwor' ? rz.otwory.find((o) => o.id === wybor.id) : undefined;
@@ -504,7 +512,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
         </div>
 
         <div ref={plotno} className="ed-canvas" style={{ cursor: przec?.rodzaj === 'przesun' ? 'grabbing' : narz === 'zaznacz' ? 'default' : 'crosshair' }}
-          onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={() => setKursor(null)} onWheel={onWheel}
+          onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { zaznStart.current = null; setPrzec(null); }} onPointerLeave={() => setKursor(null)} onWheel={onWheel}
           onDoubleClick={() => { if (narz === 'sciana') zakonczLancuch(); }} onContextMenu={(e) => e.preventDefault()}>
           <svg width={rozmiar.w} height={rozmiar.h} role="img" aria-label={`Rzut: ${kondygnacja}`}>
             {rz.podklad?.widoczny && (
