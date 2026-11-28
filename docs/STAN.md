@@ -33,7 +33,7 @@ Ostatnia aktualizacja: 28.11.2026, 16:45 (wersja 0.6.4)
 - Z przeglądu NIE zrobione (do decyzji / makiety): układ siatki pulpitu, Ustawienia wyśrodkowane, wyrównania w Budżecie (kafelek bez podpisu, „ustaw termin”, etykiety Od/Do), karta WYNIK wyżej niż Wymiary w kalkulatorze, pasek stanu ucina podpowiedź; Gantt przesuwa oś razem z jedynym paskiem; górny pasek (nazwa projektu, Ctrl+K) nic nie robi; brak etapów „SSZ/okna”, „elewacja”, „przyłącza i teren”; rozpoznanie: dolna ściana parteru przy wejściu (wysunięcie 80 cm) i fałszywe drzwi na poddaszu; podkład jako Blob (rozmiar bazy), Web Worker dla Rozpoznaj; łaty/kontrłaty/gąsiory w kalkulatorze dachu; klej wg typu bloczka.
 
 ## Następny krok
-- Robert pytał (17:26) o wrzucenie wyceny Archon i porównanie jej z kosztorysem programu (ilości i ceny) – czeka na plik wyceny od Roberta, potem makieta porównania.
+- Porównanie z Archon (prośba Roberta 17:26): PDF od Roberta = to samo zestawienie (133 poz., bez cen). Ceny: szacunek ze strony archon.pl „Koszty budowy” (III kw. 2026, netto, system zlecony): SSZ 307 400–353 600, wykończenie 241 800–275 700, instalacje 87 900–100 700, razem 637 100–730 000; materiały 278 000–315 200, robocizna 257 200–293 000, sprzęt 14 000–21 000. Pełny kosztorys szczegółowy Archon płatny (289 zł z projektem). Makieta ekranu „Porównanie z Archon” + poprawka siatki pulpitu na płótnie https://claude.ai/artifact/Rvr1qvusNvwPctAicD129N – czeka na akceptację.
 - Robert testuje „Rozpoznaj” u siebie. Potem etap 5: planer instalacji (najpierw makieta).
 - Etap 5: planer instalacji (gniazdka, obwody, woda, odpływy) na rzucie 2D – najpierw makieta.
 
