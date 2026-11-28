@@ -2,15 +2,16 @@ import { fmtPl } from '../lib/num';
 import { BAUKIT, DATA_BAUKIT, type Kalkulator, type Material, num, sprawdzLiczby, txt, wGore, zaokr, zBledami } from './types';
 
 const rad = (st: number) => (st * Math.PI) / 180;
-const TYNK_M = 0.015; // pomiar po tynku: 1,5 cm na każdą ścianę
+/** PN-70/B-02365 mierzy w stanie surowym (bez tynku) – wymiary pokoju z rzutu bierzemy bez odejmowania tynku. */
+const TYNK_M = 0;
 
 /* ───────────── Powierzchnia użytkowa (pokój pod skosem) ───────────── */
 
 const polaPU: Kalkulator['pola'] = [
   { id: 'dlugosc', etykieta: 'Długość pokoju', sekcja: 'wymiary', typ: 'liczba', jednostka: 'm', domyslna: 5 },
   { id: 'szerokosc', etykieta: 'Szerokość pokoju (w poprzek skosów)', sekcja: 'wymiary', typ: 'liczba', jednostka: 'm', domyslna: 4 },
-  { id: 'kolankowa', etykieta: 'Ścianka kolankowa', sekcja: 'wymiary', typ: 'liczba', jednostka: 'm', domyslna: 1.0, zero: true },
-  { id: 'kat', etykieta: 'Kąt dachu', sekcja: 'wymiary', typ: 'liczba', jednostka: '°', domyslna: 45 },
+  { id: 'kolankowa', etykieta: 'Ścianka kolankowa', sekcja: 'wymiary', typ: 'liczba', jednostka: 'm', domyslna: 1.41, zero: true },
+  { id: 'kat', etykieta: 'Kąt dachu', sekcja: 'wymiary', typ: 'liczba', jednostka: '°', domyslna: 40 },
   { id: 'skosy', etykieta: 'Skosy', sekcja: 'wymiary', typ: 'wybor', wyglad: 'przyciski', domyslna: 'obie', opcje: [{ id: 'obie', etykieta: 'Po obu stronach' }, { id: 'jedna', etykieta: 'Po jednej stronie' }] },
 ];
 
@@ -29,8 +30,8 @@ export const powierzchniaUzytkowa: Kalkulator = {
   id: 'powierzchnia-uzytkowa',
   nazwa: 'Powierzchnia użytkowa',
   grupa: 'Wykończenie',
-  opis: 'Pokój na poddaszu: pod 1,40 m liczy się 0%, od 1,40 do 2,20 m – 50%, powyżej – 100% (PN-ISO 9836).',
-  wersjaWzoru: 1,
+  opis: 'Pokój na poddaszu: pod 1,40 m liczy się 0%, od 1,40 do 2,20 m – 50%, powyżej – 100% (PN-70/B-02365, stan surowy – tak liczą projekty katalogowe).',
+  wersjaWzoru: 2,
   pola: polaPU,
   licz(w) {
     const bledy = sprawdzLiczby(polaPU, w);
@@ -78,7 +79,7 @@ export const sufit: Kalkulator = {
   nazwa: 'Sufit podwieszany',
   grupa: 'Wykończenie',
   opis: 'Ruszt z profili CD i UD, wieszaki, łączniki i płyty G-K 120 × 260 cm.',
-  wersjaWzoru: 1,
+  wersjaWzoru: 2,
   pola: polaSufit,
   licz(w) {
     const bledy = sprawdzLiczby(polaSufit, w);
@@ -95,7 +96,7 @@ export const sufit: Kalkulator = {
     const wieszaki = glowne * (wGore(Math.max(0, L - 0.5) / a) + 1);
     const laczniki = glowne * nosne;
     const pole = zaokr(L * W);
-    const plyty = wGore(pole / 3.12) * warstwy;
+    const plyty = wGore((pole * 1.07) / 3.12) * warstwy; // +7% na docinki
     return {
       bledy: {},
       glowny: `${plyty} płyt`,
@@ -188,8 +189,9 @@ const FORMATY: Record<string, { a: number; b: number; klej: number }> = {
   '20x20': { a: 200, b: 200, klej: 2.5 },
   '30x30': { a: 300, b: 300, klej: 3.0 },
   '30x60': { a: 300, b: 600, klej: 3.5 },
-  '60x60': { a: 600, b: 600, klej: 4.0 },
-  '60x120': { a: 600, b: 1200, klej: 4.5 },
+  // Duże formaty: klejenie kombinowane (na podłoże i płytkę) – więcej kleju.
+  '60x60': { a: 600, b: 600, klej: 5.5 },
+  '60x120': { a: 600, b: 1200, klej: 6.5 },
 };
 const ODPAD_PLYTEK: Record<string, number> = { prosty: 0.1, cegla: 0.12, diagonalny: 0.15, jodelka: 0.15 };
 
@@ -215,7 +217,7 @@ export const plytki: Kalkulator = {
   nazwa: 'Płytki',
   grupa: 'Wykończenie',
   opis: 'Kartony płytek na podłogę i ściany, klej według formatu i fuga.',
-  wersjaWzoru: 1,
+  wersjaWzoru: 2,
   pola: polaPlytki,
   licz(w) {
     const bledy = sprawdzLiczby(polaPlytki, w);
@@ -223,7 +225,8 @@ export const plytki: Kalkulator = {
     const L = num(w, 'dlugosc'), W = num(w, 'szerokosc'), H = num(w, 'wysokosc'), otw = num(w, 'otwory');
     const k = num(w, 'karton');
     const f = FORMATY[txt(w, 'format')];
-    const odpad = ODPAD_PLYTEK[txt(w, 'uklad')];
+    // Duże formaty (bok ≥ 60 cm) – więcej docinek i stłuczek: co najmniej 12%.
+    const odpad = Math.max(ODPAD_PLYTEK[txt(w, 'uklad')], Math.max(f.a, f.b) >= 600 ? 0.12 : 0);
     const podloga = zaokr(L * W);
     const scianyBrutto = 2 * (L + W) * H;
     if (H > 0 && otw >= scianyBrutto) return zBledami({ otwory: 'Otwory są większe niż ściany.' });

@@ -137,7 +137,7 @@ function WidokBudzetu({ projekt, plany, wydatki, transze, pozycje, poZapisie }: 
                 <dt>Ekipa z materiałem (8%)</dt><dd>{fmtZl(vat.ekipa)}</dd>
                 <dt className="sum-line" style={{ fontWeight: 600, color: 'var(--text)' }}>Różnica</dt><dd className="sum-line" style={{ fontWeight: 600, color: 'var(--ok)' }}>{fmtZl(vat.roznica)}</dd>
               </dl>
-              <span className="muted" style={{ fontSize: 12, lineHeight: '18px' }}>Ekipa zwykle dolicza marżę na materiale. Porównaj z jej ofertą.</span>
+              <span className="muted" style={{ fontSize: 12, lineHeight: '18px' }}>8% tylko gdy firma buduje ze swoim materiałem (dom do 300 m²) – i tylko dla materiału, który wbuduje. Ekipa zwolniona z VAT nie wystawi 8%. Ekipa zwykle dolicza marżę na materiale – porównaj całe oferty. Zwrotu VAT za materiały już nie ma.</span>
             </>
           ) : <p className="lead">Dodaj materiały do kosztorysu, a zobaczysz różnicę między VAT 23% i 8%.</p>}
         </section>

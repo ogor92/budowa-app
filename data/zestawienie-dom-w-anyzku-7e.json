@@ -356,7 +356,7 @@
    "nazwa": "H+H Klej biały do elementów z betonu komórkowego, opak. 25 kg",
    "jednostka": "kg",
    "ilosc": 795.34,
-   "etap": "dach",
+   "etap": "stan-surowy",
    "cenaGrosze": 89,
    "zrodloCeny": "Baukit (mediana sklepów)",
    "dataCeny": "2026-10-01"
@@ -376,7 +376,7 @@
    "nazwa": "Klej agresywny do PVC",
    "jednostka": "kg",
    "ilosc": 0.08,
-   "etap": "dach",
+   "etap": "instalacje",
    "cenaGrosze": null,
    "zrodloCeny": null,
    "dataCeny": null
@@ -386,7 +386,7 @@
    "nazwa": "Klej kostny",
    "jednostka": "kg",
    "ilosc": 0.57,
-   "etap": "dach",
+   "etap": "wykonczenie",
    "cenaGrosze": null,
    "zrodloCeny": null,
    "dataCeny": null
@@ -396,7 +396,7 @@
    "nazwa": "Klej winylowy Ponilent N",
    "jednostka": "kg",
    "ilosc": 15.23,
-   "etap": "dach",
+   "etap": "wykonczenie",
    "cenaGrosze": null,
    "zrodloCeny": null,
    "dataCeny": null
@@ -806,7 +806,7 @@
    "nazwa": "Płyta styropianowa - TERMONIUM dach-podłoga (budownictwo energooszczędne i pasywne), 0,031 W/(m*K)",
    "jednostka": "m³",
    "ilosc": 12.78,
-   "etap": "dach",
+   "etap": "wykonczenie",
    "cenaGrosze": null,
    "zrodloCeny": null,
    "dataCeny": null
@@ -1206,7 +1206,7 @@
    "nazwa": "Zaprawa budowlana zwykła cementowa M-12",
    "jednostka": "m³",
    "ilosc": 10.83,
-   "etap": "stan-surowy",
+   "etap": "wykonczenie",
    "cenaGrosze": null,
    "zrodloCeny": null,
    "dataCeny": null
@@ -1226,7 +1226,7 @@
    "nazwa": "Zaprawa klejąca ATLAS ROKER W-20",
    "jednostka": "kg",
    "ilosc": 25.98,
-   "etap": "dach",
+   "etap": "stan-surowy",
    "cenaGrosze": null,
    "zrodloCeny": null,
    "dataCeny": null
@@ -1236,7 +1236,7 @@
    "nazwa": "Zaprawa klejąca ATLAS STOPTER K-10",
    "jednostka": "kg",
    "ilosc": 1297.72,
-   "etap": "dach",
+   "etap": "stan-surowy",
    "cenaGrosze": null,
    "zrodloCeny": null,
    "dataCeny": null
@@ -1246,7 +1246,7 @@
    "nazwa": "Zaprawa klejowa ATLAS",
    "jednostka": "kg",
    "ilosc": 1353.92,
-   "etap": "dach",
+   "etap": "stan-surowy",
    "cenaGrosze": null,
    "zrodloCeny": null,
    "dataCeny": null

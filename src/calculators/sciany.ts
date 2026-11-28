@@ -124,6 +124,7 @@ const polaElewacja: Kalkulator['pola'] = [
   { id: 'szerokosc', etykieta: 'Szerokość budynku', sekcja: 'wymiary', typ: 'liczba', jednostka: 'm', domyslna: 10 },
   { id: 'wysokosc', etykieta: 'Wysokość ocieplenia', sekcja: 'wymiary', typ: 'liczba', jednostka: 'm', domyslna: 6 },
   { id: 'otwory', etykieta: 'Okna i drzwi razem', sekcja: 'wymiary', typ: 'liczba', jednostka: 'm²', domyslna: 30, zero: true },
+  { id: 'kat', etykieta: 'Kąt dachu (szczyty na krótszych ścianach, 0 = dach płaski)', sekcja: 'wymiary', typ: 'liczba', jednostka: '°', domyslna: 40, zero: true },
   { id: 'grubosc', etykieta: 'Grubość styropianu', sekcja: 'material', typ: 'wybor', domyslna: '15', opcje: ['10', '12', '15', '20', '25'].map((g) => ({ id: g, etykieta: `${g} cm` })) },
   { id: 'rodzaj', etykieta: 'Rodzaj styropianu', sekcja: 'material', typ: 'wybor', domyslna: 'bialy', opcje: [{ id: 'bialy', etykieta: 'EPS biały' }, { id: 'grafit', etykieta: 'EPS grafitowy' }] },
 ];
@@ -132,8 +133,8 @@ export const elewacja: Kalkulator = {
   id: 'elewacja',
   nazwa: 'Docieplenie elewacji',
   grupa: 'Ściany',
-  opis: 'Styropian, kleje, siatka, łączniki i tynk na ściany zewnętrzne prostokątnego budynku.',
-  wersjaWzoru: 1,
+  opis: 'Styropian, kleje, siatka, łączniki i tynk na ściany zewnętrzne prostokątnego budynku, z trójkątami szczytów dachu dwuspadowego.',
+  wersjaWzoru: 2,
   pola: polaElewacja,
   licz(w) {
     const bledy = sprawdzLiczby(polaElewacja, w);
@@ -141,7 +142,12 @@ export const elewacja: Kalkulator = {
     const L = num(w, 'dlugosc'), W = num(w, 'szerokosc'), H = num(w, 'wysokosc'), otw = num(w, 'otwory');
     const d = Number(txt(w, 'grubosc')) / 100;
     const grafit = txt(w, 'rodzaj') === 'grafit';
-    const netto = zaokr(2 * (L + W) * H - otw);
+    // Szczyty: dwa trójkąty nad krótszymi ścianami, podstawa = krótszy bok, wysokość = połowa × tg kąta.
+    const kat = num(w, 'kat');
+    if (kat >= 75) return zBledami({ kat: 'Kąt musi być mniejszy niż 75°.' });
+    const krotszy = Math.min(L, W);
+    const szczyty = zaokr((krotszy * krotszy * Math.tan((kat * Math.PI) / 180)) / 2);
+    const netto = zaokr(2 * (L + W) * H + szczyty - otw);
     if (netto <= 0) return zBledami({ otwory: 'Otwory są większe niż ściany.' });
     const epsM2 = zaokr(netto * 1.05);
     const paczki = wGore((epsM2 * d) / PACZKA_EPS_M3);
@@ -149,7 +155,8 @@ export const elewacja: Kalkulator = {
     const klejSiatka = wGore((netto * 4.5) / 25);
     const siatka = zaokr(netto * 1.1);
     const laczniki = wGore(netto * 6);
-    const dlLacznika = d <= 0.12 ? 180 : Math.round(d * 1000 + 60);
+    // Długość łącznika: styropian + klej (~1 cm) + zakotwienie w betonie komórkowym ~9 cm, w górę do 20 mm.
+    const dlLacznika = Math.ceil((d * 1000 + 100) / 20) * 20;
     const tynk = wGore((netto * 2.5) / 25);
     const cenaM2_15 = grafit ? 4190 : 3694; // zł/m² przy 15 cm
     const cenaPaczki = Math.round((cenaM2_15 / 0.15) * PACZKA_EPS_M3);
@@ -160,6 +167,7 @@ export const elewacja: Kalkulator = {
       glownyOpis: nazwaEps,
       wiersze: [
         { etykieta: 'Ściany netto', wartosc: `${fmtPl(netto)} m²` },
+        ...(szczyty > 0 ? [{ etykieta: 'W tym szczyty dachu', wartosc: `${fmtPl(szczyty)} m²` }] : []),
         { etykieta: 'Klej do styropianu', wartosc: `${klejEps} × 25 kg` },
         { etykieta: 'Klej do siatki', wartosc: `${klejSiatka} × 25 kg` },
         { etykieta: 'Siatka', wartosc: `${fmtPl(siatka)} m²` },

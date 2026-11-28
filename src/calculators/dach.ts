@@ -85,7 +85,7 @@ export const poddasze: Kalkulator = {
   nazwa: 'Ocieplenie poddasza',
   grupa: 'Dach',
   opis: 'Rolki wełny na skosy i sufit, folia paroizolacyjna i współczynnik U przegrody.',
-  wersjaWzoru: 1,
+  wersjaWzoru: 2,
   pola: polaPoddasze,
   licz(w) {
     const bledy = sprawdzLiczby(polaPoddasze, w);
@@ -96,7 +96,9 @@ export const poddasze: Kalkulator = {
     const rolki1 = wGore((pole * 1.05) / ROLKA_M2[w1]);
     const rolki2 = w2 === '0' ? 0 : wGore((pole * 1.05) / ROLKA_M2[w2]);
     const d = (Number(w1) + Number(w2)) / 100;
-    const U = 1 / (0.1 + d / lambda + 0.04);
+    // Rsi = Rse = 0,10 (pokrycie wentylowane). Krokwie (mostki) podnoszą U – przyjmujemy +10%.
+    const U = 1 / (0.1 + d / lambda + 0.1);
+    const Ukr = U * 1.1;
     const folia = zaokr(pole * 1.1);
     const materialy: ReturnType<Kalkulator['licz']>['materialy'] = [
       { id: 'welna1', nazwa: `Wełna mineralna ${w1} cm, rolka ${fmtPl(ROLKA_M2[w1], 1)} m²`, ilosc: rolki1, jednostka: 'rolka', cenaGrosze: cenaRolki(w1), zrodloCeny: w1 === '15' ? `${BAUKIT}, 24,04 zł/m²` : `${BAUKIT}, cena 15 cm przeliczona na ${w1} cm`, dataCeny: DATA_BAUKIT, etap: 'wykonczenie' },
@@ -111,7 +113,7 @@ export const poddasze: Kalkulator = {
         { etykieta: 'Pole ocieplenia', wartosc: `${fmtPl(pole)} m²` },
         { etykieta: `Warstwa 1 · ${w1} cm`, wartosc: `${rolki1} rolek` },
         ...(rolki2 ? [{ etykieta: `Warstwa 2 · ${w2} cm`, wartosc: `${rolki2} rolek` }] : []),
-        { etykieta: 'Współczynnik U', wartosc: `${fmtPl(U, 3)} W/(m²·K)` },
+        { etykieta: 'Współczynnik U (z krokwiami)', wartosc: `${fmtPl(Ukr, 3)} W/(m²·K)` },
         { etykieta: 'Folia paroizolacyjna', wartosc: `${fmtPl(folia)} m²` },
       ],
       materialy,
@@ -119,9 +121,9 @@ export const poddasze: Kalkulator = {
         `pole: ${fmtPl(L)} × (2 × ${fmtPl(s)} + ${fmtPl(sufit)}) = ${fmtPl(pole)} m²`,
         `warstwa 1: ${fmtPl(pole)} × 1,05 / ${fmtPl(ROLKA_M2[w1], 1)} m² = ${rolki1} rolek`,
         ...(rolki2 ? [`warstwa 2: ${fmtPl(pole)} × 1,05 / ${fmtPl(ROLKA_M2[w2], 1)} m² = ${rolki2} rolek`] : []),
-        `U = 1 / (0,10 + ${fmtPl(d)} / ${fmtPl(lambda, 3)} + 0,04) = ${fmtPl(U, 3)} (bez wpływu krokwi)`,
+        `U = 1 / (0,10 + ${fmtPl(d)} / ${fmtPl(lambda, 3)} + 0,10) = ${fmtPl(U, 3)}; z krokwiami ok. +10% = ${fmtPl(Ukr, 3)}`,
       ],
-      ostrzezenia: U > 0.15 ? [`U = ${fmtPl(U, 3)} przekracza 0,15 W/(m²·K) wymagane dla dachu. Dodaj grubszą warstwę.`] : [],
+      ostrzezenia: Ukr > 0.15 ? [`U = ${fmtPl(Ukr, 3)} (z krokwiami) przekracza 0,15 W/(m²·K) wymagane dla dachu. Dodaj grubszą warstwę.`] : [],
     };
   },
 };
