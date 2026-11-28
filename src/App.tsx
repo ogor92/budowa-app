@@ -71,7 +71,7 @@ export function App() {
         {strona === 'pulpit' && <Pulpit idz={idz} />}
         {strona === 'kalkulatory' && <Kalkulator key={kalk ?? 'bloczki'} id={kalk} idzDo={(id) => idz('kalkulatory', id)} poZapisie={oznaczZapis} />}
         {strona === 'kosztorys' && <Kosztorys idz={idz} poZapisie={oznaczZapis} />}
-        {strona === 'ustawienia' && <Ustawienia />}
+        {strona === 'ustawienia' && <Ustawienia poZapisie={oznaczZapis} />}
       </div>
     </div>
   );
