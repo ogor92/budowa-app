@@ -80,6 +80,31 @@ export interface UruchomienieKalkulatora {
   data: string;
 }
 
+/* ───────────── Rzut 2D (współrzędne w metrach, oś ściany) ───────────── */
+
+export interface Punkt { x: number; y: number }
+export type TypSciany = 'zewn' | 'nosna' | 'dzialowa';
+export interface Sciana { id: string; a: Punkt; b: Punkt; typ: TypSciany }
+export interface Otwor { id: string; scianaId: string; /** położenie środka wzdłuż ściany, 0–1 */ t: number; typ: 'okno' | 'drzwi'; szer: number; wys: number }
+export interface Pokoj { id: string; nazwa: string; punkty: Punkt[] }
+export interface Podklad { obraz: string; szerPx: number; wysPx: number; /** metry na piksel obrazu */ mNaPx: number; x: number; y: number; krycie: number; widoczny: boolean; nazwa: string }
+export type Kondygnacja = 'parter' | 'poddasze';
+export interface Rzut {
+  id: string; // `${projektId}:${kondygnacja}`
+  projektId: string;
+  kondygnacja: Kondygnacja;
+  sciany: Sciana[];
+  otwory: Otwor[];
+  pokoje: Pokoj[];
+  podklad?: Podklad;
+  /** Wysokość ścian kondygnacji (m). */
+  wysokosc: number;
+  /** Poddasze: ścianka kolankowa (m), kąt dachu (°), kierunek kalenicy. */
+  kolankowa?: number;
+  kat?: number;
+  kalenica?: 'pozioma' | 'pionowa';
+}
+
 export const db = new Dexie('budowa-app') as Dexie & {
   projekty: EntityTable<Projekt, 'id'>;
   pozycje: EntityTable<PozycjaKosztorysu, 'id'>;
@@ -88,6 +113,7 @@ export const db = new Dexie('budowa-app') as Dexie & {
   planEtapow: EntityTable<PlanEtapu, 'id'>;
   wydatki: EntityTable<Wydatek, 'id'>;
   transze: EntityTable<Transza, 'id'>;
+  rzuty: EntityTable<Rzut, 'id'>;
 };
 
 db.version(1).stores({
@@ -102,4 +128,9 @@ db.version(2).stores({
   planEtapow: 'id, projektId',
   wydatki: '++id, projektId, etap, data',
   transze: '++id, projektId, miesiac',
+});
+
+// v3: rzut 2D.
+db.version(3).stores({
+  rzuty: 'id, projektId',
 });

@@ -11,6 +11,11 @@ const pamiec: Record<string, Record<string, string>> = {};
 const cenyWlasne: Record<string, Record<string, string>> = {};
 const dzis = () => new Date().toISOString().slice(0, 10);
 
+/** Wpisuje wartości do formularza kalkulatora (np. ilości z rzutu). */
+export function ustawWartosciKalkulatora(id: string, w: Record<string, string>) {
+  pamiec[id] = { ...(pamiec[id] ?? domyslneWartosci(kalkulator(id))), ...w };
+}
+
 export function Kalkulator({ id, idzDo, poZapisie }: { id?: string; idzDo: (id: string) => void; poZapisie: () => void }) {
   const k = kalkulator(id);
   const [, odswiez] = useState(0);

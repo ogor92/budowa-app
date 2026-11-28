@@ -1,4 +1,4 @@
-import { db, type PlanEtapu, type PozycjaKosztorysu, type Projekt, type PunktCeny, type Transza, type UruchomienieKalkulatora, type Wydatek } from '../db/schema';
+import { db, type PlanEtapu, type PozycjaKosztorysu, type Projekt, type PunktCeny, type Rzut, type Transza, type UruchomienieKalkulatora, type Wydatek } from '../db/schema';
 
 export interface Kopia {
   wersja: 1 | 2;
@@ -10,6 +10,7 @@ export interface Kopia {
   planEtapow?: PlanEtapu[];
   wydatki?: Wydatek[];
   transze?: Transza[];
+  rzuty?: Rzut[];
 }
 
 export async function utworzKopie(): Promise<Kopia> {
@@ -23,6 +24,7 @@ export async function utworzKopie(): Promise<Kopia> {
     planEtapow: await db.planEtapow.toArray(),
     wydatki: await db.wydatki.toArray(),
     transze: await db.transze.toArray(),
+    rzuty: await db.rzuty.toArray(),
   };
 }
 
@@ -50,8 +52,8 @@ export function odczytajKopie(tekst: string): Kopia | string {
 
 /** Zastępuje wszystkie dane danymi z kopii (w jednej transakcji – albo wszystko, albo nic). */
 export async function przywrocKopie(k: Kopia) {
-  await db.transaction('rw', [db.projekty, db.pozycje, db.ceny, db.kalkulacje, db.planEtapow, db.wydatki, db.transze], async () => {
-    await Promise.all([db.projekty.clear(), db.pozycje.clear(), db.ceny.clear(), db.kalkulacje.clear(), db.planEtapow.clear(), db.wydatki.clear(), db.transze.clear()]);
+  await db.transaction('rw', [db.projekty, db.pozycje, db.ceny, db.kalkulacje, db.planEtapow, db.wydatki, db.transze, db.rzuty], async () => {
+    await Promise.all([db.projekty.clear(), db.pozycje.clear(), db.ceny.clear(), db.kalkulacje.clear(), db.planEtapow.clear(), db.wydatki.clear(), db.transze.clear(), db.rzuty.clear()]);
     await db.projekty.bulkPut(k.projekty);
     await db.pozycje.bulkPut(k.pozycje);
     await db.ceny.bulkPut(k.ceny);
@@ -59,5 +61,6 @@ export async function przywrocKopie(k: Kopia) {
     await db.planEtapow.bulkPut(k.planEtapow ?? []);
     await db.wydatki.bulkPut(k.wydatki ?? []);
     await db.transze.bulkPut(k.transze ?? []);
+    await db.rzuty.bulkPut(k.rzuty ?? []);
   });
 }

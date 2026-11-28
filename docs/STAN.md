@@ -1,6 +1,6 @@
 # Stan projektu
 
-Ostatnia aktualizacja: 28.11.2026 (wersja 0.3.0)
+Ostatnia aktualizacja: 28.11.2026 (wersja 0.4.0)
 
 ## Zrobione
 - Szkielet PWA (React + TS + Vite, vite-plugin-pwa, ikony, manifest).
@@ -16,8 +16,11 @@ Ostatnia aktualizacja: 28.11.2026 (wersja 0.3.0)
 - Aktualizacje: Ustawienia → „Sprawdź i zaktualizuj” (sprawdza, pobiera z paskiem postępu, instaluje, uruchamia ponownie); przy starcie ciche sprawdzenie i przycisk „Zaktualizuj do …” w górnym pasku. Podgląd stanów w trybie dev: `?demo-aktualizacji`.
 - Czcionki IBM Plex wbudowane w program (działa offline).
 
+- Rzut domu 2D (db v3 `rzuty`, `src/pages/Rzut.tsx`, geometria `src/lib/rzut.ts`): parter/poddasze, podkład obraz lub PDF (pdf.js), skala ze znanego wymiaru albo z powierzchni pokoju z tabeli, ściany 3 typów (rysowanie łańcuchem, 0/90°, siatka 10 cm, przyciąganie do końców, długość z klawiatury), okna i drzwi (przeciąganie wzdłuż ściany), pokoje z polem, Pu na poddaszu (kolankowa, kąt, kalenica – zgodne z kalkulatorem), przeciąganie końców ścian, cofanie Ctrl+Z, zestawienie → „Policz bloczki z rzutu”, kopiowanie ścian zewn. z parteru na poddasze.
+
 ## Następny krok
-- Etap 4: rzut 2D (podkład z PDF projektu) – najpierw makieta. Albo etap 7 (dziennik budowy) – do decyzji Roberta.
+- Etap 5: planer instalacji (gniazdka, obwody, woda, odpływy) na rzucie 2D – najpierw makieta.
+- Rzut: Robert ma tylko obrazki rzutów ze strony Archonu (bez PDF) – do obrysowania jako podkład.
 - Ilości z PDF projektu Dom w anyżku 10 (wymiary ścian nie są na stronie Archonu).
 
 ## Uwagi

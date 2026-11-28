@@ -1,6 +1,6 @@
 {
   "name": "budowa-app",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Program do planowania i prowadzenia budowy domu (PWA)",
   "scripts": {
     "dev": "vite",
@@ -32,6 +32,7 @@
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "exceljs": "^4.4.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

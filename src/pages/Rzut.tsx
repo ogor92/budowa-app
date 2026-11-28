@@ -1,0 +1,600 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { db, type Kondygnacja, type Otwor, type Podklad, type Punkt, type Rzut, type Sciana, type TypSciany } from '../db/schema';
+import { PROJEKT } from '../projekt';
+import { fmtPl, parsePl } from '../lib/num';
+import {
+  dlugosc, dlugoscSciany, nowyId, obrysOtworu, obrysSciany, poleWielokata, poprawPolozenie, przyciagnij, punktWWielokacie, pustyRzut,
+  rzutNaOdcinek, skalaZDlugosci, skalaZPowierzchni, srodekWielokata, TYPY_SCIAN, wKierunku, zestawienie,
+} from '../lib/rzut';
+import { ustawWartosciKalkulatora } from './Kalkulator';
+import type { Idz } from '../App';
+
+type Narzedzie = 'zaznacz' | 'sciana' | 'okno' | 'drzwi' | 'pokoj' | 'wymiar' | 'skala';
+type Wybor = { rodzaj: 'sciana' | 'otwor' | 'pokoj'; id: string } | null;
+type Przeciaganie =
+  | { rodzaj: 'przesun'; x0: number; y0: number; pan0: Punkt }
+  | { rodzaj: 'koniec'; z: Punkt; ids: { id: string; koniec: 'a' | 'b' }[] }
+  | { rodzaj: 'otwor'; id: string };
+
+const IKONY: Record<Narzedzie, string> = {
+  zaznacz: 'M3 2l9 5-4 1.2L6.5 13z',
+  sciana: 'M2 12L12 2M3.5 13.5L13.5 3.5',
+  okno: 'M2 5h12v6H2zM2 8h12',
+  drzwi: 'M3 13V3h1M4 3a9 9 0 0 1 9 9',
+  pokoj: 'M2.5 2.5h11v11h-11z',
+  wymiar: 'M2 8h12M2 5v6M14 5v6',
+  skala: 'M2 11l3-3 3 3 3-3 3 3',
+};
+const NARZEDZIA: [Narzedzie, string, string][] = [
+  ['zaznacz', 'Zaznacz', 'V'], ['sciana', 'Ściana', 'W'], ['okno', 'Okno', 'O'], ['drzwi', 'Drzwi', 'D'],
+  ['pokoj', 'Pokój', 'P'], ['wymiar', 'Wymiar', 'M'], ['skala', 'Skala', 'S'],
+];
+const PODPOWIEDZI: Record<Narzedzie, string> = {
+  zaznacz: 'kliknij element. Przeciągaj koniec ściany lub okno; tło przesuwa widok.',
+  sciana: 'kliknij punkt początkowy, potem kolejne. Wpisz długość i Enter. Esc kończy.',
+  okno: 'kliknij ścianę w miejscu okna.',
+  drzwi: 'kliknij ścianę w miejscu drzwi.',
+  pokoj: 'klikaj kolejne narożniki pokoju. Kliknij pierwszy punkt albo Enter, żeby zamknąć.',
+  wymiar: 'kliknij dwa punkty, żeby zmierzyć odległość.',
+  skala: 'kliknij dwa punkty na podkładzie.',
+};
+
+const SIATKA = 0.1;
+/** Kolejność rysowania: ściany zewnętrzne na wierzchu, żeby działowe nie wchodziły w ich lico. */
+const KOLEJNOSC: Record<TypSciany, number> = { dzialowa: 0, nosna: 1, zewn: 2 };
+const PROG_PX = 10;
+
+export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygnacja; idz: Idz; poZapisie: () => void }) {
+  const [rz, setRz] = useState<Rzut | null>(null);
+  const historia = useRef<Rzut[]>([]);
+  const przyszlosc = useRef<Rzut[]>([]);
+  const [narz, setNarz] = useState<Narzedzie>('zaznacz');
+  const [typSciany, setTypSciany] = useState<TypSciany>('zewn');
+  const [widok, setWidok] = useState({ zoom: 48, x: 40, y: 40 });
+  const [lancuch, setLancuch] = useState<Punkt[]>([]);
+  const [kursor, setKursor] = useState<Punkt | null>(null);
+  const [wpis, setWpis] = useState('');
+  const [wybor, setWybor] = useState<Wybor>(null);
+  const [przec, setPrzec] = useState<Przeciaganie | null>(null);
+  const [skalaTryb, setSkalaTryb] = useState<'dlugosc' | 'powierzchnia'>('powierzchnia');
+  const [skalaWartosc, setSkalaWartosc] = useState('');
+  const [rozmiar, setRozmiar] = useState({ w: 800, h: 600 });
+  const [shift, setShift] = useState(false);
+  const plotno = useRef<HTMLDivElement>(null);
+  const plikRef = useRef<HTMLInputElement>(null);
+  const [wczytuje, setWczytuje] = useState(false);
+  const [blad, setBlad] = useState('');
+
+  /* ── wczytanie i zapis ── */
+  useEffect(() => {
+    let ok = true;
+    db.rzuty.get(`${PROJEKT.id}:${kondygnacja}`).then((r) => { if (ok) { zapisany.current = null; setRz(r ?? pustyRzut(PROJEKT.id, kondygnacja)); historia.current = []; przyszlosc.current = []; setWybor(null); setLancuch([]); } });
+    return () => { ok = false; };
+  }, [kondygnacja]);
+
+  const zapisTimer = useRef<number>(0);
+  const poZapisieRef = useRef(poZapisie);
+  poZapisieRef.current = poZapisie;
+  const zapisany = useRef<Rzut | null>(null);
+  useEffect(() => {
+    if (!rz) return;
+    if (zapisany.current === null) { zapisany.current = rz; return; } // świeżo wczytany – nie zapisuj
+    window.clearTimeout(zapisTimer.current);
+    zapisTimer.current = window.setTimeout(async () => { await db.rzuty.put(rz); zapisany.current = rz; poZapisieRef.current(); }, 400);
+  }, [rz]);
+
+  const zmien = useCallback((f: (r: Rzut) => Rzut) => {
+    setRz((r) => { if (!r) return r; historia.current.push(r); if (historia.current.length > 100) historia.current.shift(); przyszlosc.current = []; return f(r); });
+  }, []);
+  const cofnij = useCallback(() => setRz((r) => { const p = historia.current.pop(); if (!p || !r) return r; przyszlosc.current.push(r); return p; }), []);
+  const ponow = useCallback(() => setRz((r) => { const n = przyszlosc.current.pop(); if (!n || !r) return r; historia.current.push(r); return n; }), []);
+
+  /* ── rozmiar płótna ── */
+  useLayoutEffect(() => {
+    const el = plotno.current; if (!el) return;
+    const ro = new ResizeObserver(() => setRozmiar({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  /* ── przeliczenia widoku ── */
+  const ek = (p: Punkt) => ({ x: p.x * widok.zoom + widok.x, y: p.y * widok.zoom + widok.y });
+  const swiat = (cx: number, cy: number): Punkt => {
+    const r = plotno.current!.getBoundingClientRect();
+    return { x: (cx - r.left - widok.x) / widok.zoom, y: (cy - r.top - widok.y) / widok.zoom };
+  };
+  const sciezka = (pts: Punkt[]) => pts.map((p, i) => `${i ? 'L' : 'M'}${ek(p).x.toFixed(1)} ${ek(p).y.toFixed(1)}`).join('') + 'Z';
+
+  const dopasuj = useCallback(() => {
+    if (!rz) return;
+    const pts: Punkt[] = rz.sciany.flatMap((s) => [s.a, s.b]).concat(rz.pokoje.flatMap((p) => p.punkty));
+    if (rz.podklad?.widoczny) { const p = rz.podklad; pts.push({ x: p.x, y: p.y }, { x: p.x + p.szerPx * p.mNaPx, y: p.y + p.wysPx * p.mNaPx }); }
+    if (!pts.length) { setWidok({ zoom: 48, x: 40, y: 40 }); return; }
+    const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+    const zoom = Math.max(8, Math.min(200, Math.min((rozmiar.w - 96) / Math.max(1, maxX - minX), (rozmiar.h - 96) / Math.max(1, maxY - minY))));
+    setWidok({ zoom, x: (rozmiar.w - (maxX - minX) * zoom) / 2 - minX * zoom, y: (rozmiar.h - (maxY - minY) * zoom) / 2 - minY * zoom });
+  }, [rz, rozmiar]);
+  const dopasowano = useRef(false);
+  useEffect(() => { if (rz && !dopasowano.current && rozmiar.w > 100) { dopasowano.current = true; dopasuj(); } }, [rz, rozmiar, dopasuj]);
+  useEffect(() => { dopasowano.current = false; }, [kondygnacja]);
+
+  /* ── przyciąganie ── */
+  const konce = rz ? rz.sciany.flatMap((s) => [s.a, s.b]) : [];
+  const przyc = (q: Punkt, poprzedni?: Punkt) => przyciagnij(q, { poprzedni, orto: !shift, siatka: shift ? 0 : SIATKA, konce: shift ? [] : konce, prog: PROG_PX / widok.zoom });
+
+  /* ── trafienia ── */
+  function trafienie(q: Punkt): Wybor {
+    if (!rz) return null;
+    for (const o of rz.otwory) { const s = rz.sciany.find((x) => x.id === o.scianaId); if (s && punktWWielokacie(q, obrysOtworu(o, s))) return { rodzaj: 'otwor', id: o.id }; }
+    for (const s of [...rz.sciany].reverse()) if (punktWWielokacie(q, obrysSciany(s))) return { rodzaj: 'sciana', id: s.id };
+    for (const p of [...rz.pokoje].reverse()) if (punktWWielokacie(q, p.punkty)) return { rodzaj: 'pokoj', id: p.id };
+    return null;
+  }
+  function najblizszaSciana(q: Punkt): { s: Sciana; t: number } | null {
+    if (!rz) return null;
+    let best: { s: Sciana; t: number; d: number } | null = null;
+    for (const s of rz.sciany) { const r = rzutNaOdcinek(q, s.a, s.b); const lim = TYPY_SCIAN[s.typ].grubosc / 2 + 12 / widok.zoom; if (r.odl <= lim && (!best || r.odl < best.d)) best = { s, t: r.t, d: r.odl }; }
+    return best;
+  }
+
+  /* ── akcje ── */
+  function zakonczLancuch() { setLancuch([]); setWpis(''); }
+
+  function dodajSciane(a: Punkt, b: Punkt) {
+    if (dlugosc(a, b) < 0.05) return;
+    const s: Sciana = { id: nowyId(), a, b, typ: typSciany };
+    zmien((r) => ({ ...r, sciany: [...r.sciany, s] }));
+    setLancuch([a, b]);
+  }
+
+  function zamknijPokoj(pkt: Punkt[]) {
+    if (pkt.length < 3 || poleWielokata(pkt) < 0.1) { zakonczLancuch(); return; }
+    const id = nowyId();
+    zmien((r) => ({ ...r, pokoje: [...r.pokoje, { id, nazwa: `Pokój ${r.pokoje.length + 1}`, punkty: pkt }] }));
+    setWybor({ rodzaj: 'pokoj', id });
+    zakonczLancuch();
+  }
+
+  function zastosujSkale() {
+    if (!rz?.podklad || lancuch.length < 2) return;
+    const v = parsePl(skalaWartosc);
+    if (!(v > 0)) return;
+    const [p1, p2] = lancuch;
+    const nowa = skalaTryb === 'dlugosc' ? skalaZDlugosci(rz.podklad.mNaPx, dlugosc(p1, p2), v) : skalaZPowierzchni(rz.podklad.mNaPx, Math.abs((p2.x - p1.x) * (p2.y - p1.y)), v);
+    const f = nowa / rz.podklad.mNaPx;
+    // Skaluj podkład względem pierwszego klikniętego punktu, żeby nie „uciekał” spod kursora.
+    zmien((r) => ({ ...r, podklad: { ...r.podklad!, mNaPx: nowa, x: p1.x + (r.podklad!.x - p1.x) * f, y: p1.y + (r.podklad!.y - p1.y) * f } }));
+    setSkalaWartosc('');
+    zakonczLancuch();
+    setNarz('zaznacz');
+    setTimeout(dopasuj, 50);
+  }
+
+  function klik(q0: Punkt) {
+    if (!rz) return;
+    if (narz === 'sciana') {
+      const q = przyc(q0, lancuch.at(-1));
+      if (!lancuch.length) setLancuch([q]); else dodajSciane(lancuch.at(-1)!, q);
+      setWpis('');
+    } else if (narz === 'pokoj') {
+      const q = przyc(q0, lancuch.at(-1));
+      if (lancuch.length >= 3 && dlugosc(q, lancuch[0]) <= PROG_PX / widok.zoom) zamknijPokoj(lancuch);
+      else setLancuch([...lancuch, q]);
+    } else if (narz === 'okno' || narz === 'drzwi') {
+      const n = najblizszaSciana(q0);
+      if (!n) return;
+      const zewn = n.s.typ === 'zewn';
+      const szer = narz === 'okno' ? 1.2 : zewn ? 1.0 : 0.9, wys = narz === 'okno' ? 1.5 : zewn ? 2.1 : 2.0;
+      const o: Otwor = { id: nowyId(), scianaId: n.s.id, t: poprawPolozenie(n.t, szer, dlugoscSciany(n.s)), typ: narz, szer, wys };
+      zmien((r) => ({ ...r, otwory: [...r.otwory, o] }));
+      setWybor({ rodzaj: 'otwor', id: o.id });
+    } else if (narz === 'wymiar') {
+      const q = przyc(q0, lancuch.length === 1 ? lancuch[0] : undefined);
+      setLancuch(lancuch.length === 1 ? [lancuch[0], q] : [q]);
+    } else if (narz === 'skala') {
+      const q = shift ? q0 : { x: q0.x, y: q0.y };
+      setLancuch(lancuch.length === 1 ? [lancuch[0], q] : [q]);
+    }
+  }
+
+  /* ── wskaźnik ── */
+  function onDown(e: React.PointerEvent) {
+    if (!rz) return;
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    const q = swiat(e.clientX, e.clientY);
+    if (e.button === 1 || (e.button === 0 && narz === 'zaznacz')) {
+      if (e.button === 0) {
+        // Uchwyt końca zaznaczonej ściany?
+        if (wybor?.rodzaj === 'sciana') {
+          const s = rz.sciany.find((x) => x.id === wybor.id);
+          for (const k of ['a', 'b'] as const) {
+            if (s && dlugosc(q, s[k]) <= 8 / widok.zoom) {
+              const z = s[k];
+              const ids = rz.sciany.flatMap((x) => (['a', 'b'] as const).filter((kk) => dlugosc(x[kk], z) < 1e-6).map((kk) => ({ id: x.id, koniec: kk })));
+              historia.current.push(rz); przyszlosc.current = [];
+              setPrzec({ rodzaj: 'koniec', z, ids });
+              return;
+            }
+          }
+        }
+        const t = trafienie(q);
+        if (t?.rodzaj === 'otwor' && wybor?.rodzaj === 'otwor' && wybor.id === t.id) { historia.current.push(rz); przyszlosc.current = []; setPrzec({ rodzaj: 'otwor', id: t.id }); return; }
+        setWybor(t);
+        if (t) return;
+      }
+      setPrzec({ rodzaj: 'przesun', x0: e.clientX, y0: e.clientY, pan0: { x: widok.x, y: widok.y } });
+      return;
+    }
+    if (e.button === 0) klik(q);
+  }
+
+  function onMove(e: React.PointerEvent) {
+    if (!rz) return;
+    const q = swiat(e.clientX, e.clientY);
+    if (przec?.rodzaj === 'przesun') { setWidok((w) => ({ ...w, x: przec.pan0.x + e.clientX - przec.x0, y: przec.pan0.y + e.clientY - przec.y0 })); return; }
+    if (przec?.rodzaj === 'koniec') {
+      const inne = rz.sciany.flatMap((s) => (['a', 'b'] as const).filter((k) => !przec.ids.some((i) => i.id === s.id && i.koniec === k)).map((k) => s[k]));
+      const p = przyciagnij(q, { orto: false, siatka: e.shiftKey ? 0 : SIATKA, konce: e.shiftKey ? [] : inne, prog: PROG_PX / widok.zoom });
+      setRz((r) => r && ({ ...r, sciany: r.sciany.map((s) => { const m = przec.ids.filter((i) => i.id === s.id); return m.length ? m.reduce((acc, i) => ({ ...acc, [i.koniec]: p }), s) : s; }) }));
+      return;
+    }
+    if (przec?.rodzaj === 'otwor') {
+      setRz((r) => {
+        if (!r) return r;
+        const o = r.otwory.find((x) => x.id === przec.id); const s = o && r.sciany.find((x) => x.id === o.scianaId);
+        if (!o || !s) return r;
+        const t = poprawPolozenie(rzutNaOdcinek(q, s.a, s.b).t, o.szer, dlugoscSciany(s));
+        return { ...r, otwory: r.otwory.map((x) => (x.id === o.id ? { ...x, t } : x)) };
+      });
+      return;
+    }
+    setKursor(narz === 'sciana' || narz === 'pokoj' || narz === 'wymiar' ? przyc(q, lancuch.at(-1)) : q);
+  }
+
+  function onUp() { setPrzec(null); }
+
+  function onWheel(e: React.WheelEvent) {
+    const r = plotno.current!.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    const f = Math.exp(-e.deltaY * 0.0015);
+    setWidok((w) => { const zoom = Math.max(8, Math.min(400, w.zoom * f)); const k = zoom / w.zoom; return { zoom, x: mx - (mx - w.x) * k, y: my - (my - w.y) * k }; });
+  }
+
+  /* ── klawiatura ── */
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      const el = e.target as HTMLElement;
+      const wPolu = el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA');
+      if (e.key === 'Shift') setShift(true);
+      if (wPolu) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? ponow() : cofnij(); return; }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); ponow(); return; }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (narz === 'sciana' && lancuch.length && /^[0-9.,]$/.test(e.key)) { setWpis((w) => w + e.key); e.preventDefault(); return; }
+      if (e.key === 'Backspace' && wpis) { setWpis((w) => w.slice(0, -1)); e.preventDefault(); return; }
+      if (e.key === 'Enter') {
+        if (narz === 'sciana' && lancuch.length && wpis && kursor) { const l = parsePl(wpis); if (l > 0) dodajSciane(lancuch.at(-1)!, wKierunku(lancuch.at(-1)!, kursor, l)); setWpis(''); }
+        else if (narz === 'pokoj' && lancuch.length >= 3) zamknijPokoj(lancuch);
+        return;
+      }
+      if (e.key === 'Escape') { if (lancuch.length) zakonczLancuch(); else { setWybor(null); setNarz('zaznacz'); } return; }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && wybor) { usunWybor(); e.preventDefault(); return; }
+      const n = NARZEDZIA.find(([, , k]) => k.toLowerCase() === e.key.toLowerCase());
+      if (n) { setNarz(n[0]); zakonczLancuch(); }
+    }
+    function keyUp(e: KeyboardEvent) { if (e.key === 'Shift') setShift(false); }
+    window.addEventListener('keydown', key); window.addEventListener('keyup', keyUp);
+    return () => { window.removeEventListener('keydown', key); window.removeEventListener('keyup', keyUp); };
+  });
+
+  function usunWybor() {
+    if (!wybor) return;
+    if (wybor.rodzaj === 'sciana') zmien((r) => ({ ...r, sciany: r.sciany.filter((s) => s.id !== wybor.id), otwory: r.otwory.filter((o) => o.scianaId !== wybor.id) }));
+    if (wybor.rodzaj === 'otwor') zmien((r) => ({ ...r, otwory: r.otwory.filter((o) => o.id !== wybor.id) }));
+    if (wybor.rodzaj === 'pokoj') zmien((r) => ({ ...r, pokoje: r.pokoje.filter((p) => p.id !== wybor.id) }));
+    setWybor(null);
+  }
+
+  /* ── podkład ── */
+  async function wczytajPodklad(f: File | undefined) {
+    if (!f) return;
+    setWczytuje(true); setBlad('');
+    try {
+      let obraz: string;
+      let nazwa = f.name;
+      if (f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')) {
+        const pdfjs = await import('pdfjs-dist');
+        const { default: worker } = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
+        pdfjs.GlobalWorkerOptions.workerSrc = worker;
+        const pdf = await pdfjs.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+        const strona = await pdf.getPage(1);
+        const vp = strona.getViewport({ scale: 2 });
+        const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+        await strona.render({ canvas: c, canvasContext: c.getContext('2d')!, viewport: vp }).promise;
+        obraz = c.toDataURL('image/jpeg', 0.85);
+        nazwa = `${f.name}, str. 1${pdf.numPages > 1 ? ` z ${pdf.numPages}` : ''}`;
+      } else {
+        obraz = await new Promise<string>((ok, err) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.onerror = err; r.readAsDataURL(f); });
+      }
+      const img = await new Promise<HTMLImageElement>((ok, err) => { const i = new Image(); i.onload = () => ok(i); i.onerror = err; i.src = obraz; });
+      const p: Podklad = { obraz, szerPx: img.naturalWidth, wysPx: img.naturalHeight, mNaPx: 15 / img.naturalWidth, x: 0, y: 0, krycie: 0.5, widoczny: true, nazwa };
+      zmien((r) => ({ ...r, podklad: p }));
+      setTimeout(() => { dopasowano.current = false; dopasuj(); }, 50);
+      setNarz('skala'); setLancuch([]);
+    } catch (e) {
+      setBlad(`Nie udało się wczytać pliku: ${String(e)}`);
+    } finally {
+      setWczytuje(false);
+    }
+  }
+
+  if (!rz) return <main className="editor" />;
+
+  const zest = zestawienie(rz);
+  const wybranaSciana = wybor?.rodzaj === 'sciana' ? rz.sciany.find((s) => s.id === wybor.id) : undefined;
+  const wybranyOtwor = wybor?.rodzaj === 'otwor' ? rz.otwory.find((o) => o.id === wybor.id) : undefined;
+  const wybranyPokoj = wybor?.rodzaj === 'pokoj' ? rz.pokoje.find((p) => p.id === wybor.id) : undefined;
+  const poddasze = rz.kondygnacja === 'poddasze';
+  const fz = (v: number, m = 2) => fmtPl(v, m);
+  const zoomPct = Math.round((widok.zoom / 48) * 100);
+  const pusto = !rz.sciany.length && !rz.pokoje.length && !rz.podklad;
+
+  /* ── podgląd rysowania ── */
+  const ost = lancuch.at(-1);
+  const podglad = kursor && ost && (narz === 'sciana' || narz === 'pokoj' || (narz === 'wymiar' && lancuch.length === 1) || (narz === 'skala' && lancuch.length === 1));
+  const podgladKoniec = narz === 'sciana' && wpis && kursor && ost && parsePl(wpis) > 0 ? wKierunku(ost, kursor, parsePl(wpis)) : kursor;
+
+  return (
+    <main className="editor">
+      <div className="tool-rail" role="toolbar" aria-label="Narzędzia">
+        {NARZEDZIA.map(([id, nazwa, k]) => (
+          <button key={id} type="button" className="tool" aria-pressed={narz === id} title={`${nazwa} (${k})`} onClick={() => { setNarz(id); zakonczLancuch(); }}>
+            <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true" strokeDasharray={id === 'pokoj' ? '2 2' : undefined}><path d={IKONY[id]} /></svg>
+            {nazwa}
+          </button>
+        ))}
+      </div>
+
+      <div className="ed-center">
+        <div className="ed-top">
+          <div className="seg" role="tablist" aria-label="Kondygnacja">
+            {(['parter', 'poddasze'] as const).map((k) => <button key={k} type="button" role="tab" aria-selected={kondygnacja === k} aria-pressed={kondygnacja === k} onClick={() => idz('rzut', k)}>{k === 'parter' ? 'Parter' : 'Poddasze'}</button>)}
+          </div>
+          <div className="row" style={{ gap: 8 }}>
+            {rz.podklad && <span className="muted" style={{ fontSize: 12, maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Podkład: {rz.podklad.nazwa}</span>}
+            <button type="button" className={`btn small${wczytuje ? ' busy' : ''}`} disabled={wczytuje} onClick={() => plikRef.current?.click()}>{wczytuje && <span className="spinner" aria-hidden="true" />}{rz.podklad ? 'Zmień podkład' : 'Wczytaj podkład'}</button>
+            <input ref={plikRef} type="file" hidden accept="image/*,application/pdf" onChange={(e) => { wczytajPodklad(e.target.files?.[0]); e.target.value = ''; }} />
+            <button type="button" className="btn small" aria-label="Pomniejsz" onClick={() => setWidok((w) => ({ ...w, zoom: Math.max(8, w.zoom / 1.25), x: rozmiar.w / 2 - (rozmiar.w / 2 - w.x) / 1.25, y: rozmiar.h / 2 - (rozmiar.h / 2 - w.y) / 1.25 }))}>−</button>
+            <span className="zoom-pct">{zoomPct}%</span>
+            <button type="button" className="btn small" aria-label="Powiększ" onClick={() => setWidok((w) => ({ ...w, zoom: Math.min(400, w.zoom * 1.25), x: rozmiar.w / 2 - (rozmiar.w / 2 - w.x) * 1.25, y: rozmiar.h / 2 - (rozmiar.h / 2 - w.y) * 1.25 }))}>+</button>
+            <button type="button" className="btn small" onClick={dopasuj}>Dopasuj</button>
+          </div>
+        </div>
+
+        <div ref={plotno} className="ed-canvas" style={{ cursor: przec?.rodzaj === 'przesun' ? 'grabbing' : narz === 'zaznacz' ? 'default' : 'crosshair' }}
+          onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={() => setKursor(null)} onWheel={onWheel}
+          onDoubleClick={() => { if (narz === 'sciana') zakonczLancuch(); }} onContextMenu={(e) => e.preventDefault()}>
+          <svg width={rozmiar.w} height={rozmiar.h} role="img" aria-label={`Rzut: ${kondygnacja}`}>
+            {rz.podklad?.widoczny && (
+              <image href={rz.podklad.obraz} x={ek(rz.podklad).x} y={ek(rz.podklad).y} width={rz.podklad.szerPx * rz.podklad.mNaPx * widok.zoom} height={rz.podklad.wysPx * rz.podklad.mNaPx * widok.zoom} opacity={rz.podklad.krycie} preserveAspectRatio="none" />
+            )}
+            {rz.pokoje.map((p) => (
+              <path key={p.id} d={sciezka(p.punkty)} style={{ fill: 'var(--room-fill)', stroke: wybranyPokoj?.id === p.id ? 'var(--accent)' : 'none', strokeWidth: 2, strokeDasharray: '6 4' }} />
+            ))}
+            {[...rz.sciany].sort((a, b) => KOLEJNOSC[a.typ] - KOLEJNOSC[b.typ]).map((s) => (
+              <path key={s.id} d={sciezka(obrysSciany(s))} style={{ fill: wybranaSciana?.id === s.id ? 'var(--accent)' : `var(--wall-${s.typ})` }} />
+            ))}
+            {rz.otwory.map((o) => {
+              const s = rz.sciany.find((x) => x.id === o.scianaId); if (!s) return null;
+              const pts = obrysOtworu(o, s); const a = ek(pts[0]), b = ek(pts[1]), c = ek(pts[2]), d = ek(pts[3]);
+              const wyb = wybranyOtwor?.id === o.id;
+              const mid1 = { x: (a.x + d.x) / 2, y: (a.y + d.y) / 2 }, mid2 = { x: (b.x + c.x) / 2, y: (b.y + c.y) / 2 };
+              return (
+                <g key={o.id}>
+                  <path d={sciezka(pts)} style={{ fill: 'var(--surface)', stroke: o.typ === 'okno' || wyb ? 'var(--accent)' : 'var(--text)', strokeWidth: wyb ? 2.5 : 1.5 }} />
+                  {o.typ === 'okno' && <line x1={mid1.x} y1={mid1.y} x2={mid2.x} y2={mid2.y} style={{ stroke: 'var(--accent)', strokeWidth: 1.5 }} />}
+                  {o.typ === 'drzwi' && <line x1={a.x} y1={a.y} x2={c.x} y2={c.y} style={{ stroke: 'var(--text)', strokeWidth: 1, strokeDasharray: '3 3' }} />}
+                </g>
+              );
+            })}
+            {wybranaSciana && (['a', 'b'] as const).map((k) => { const p = ek(wybranaSciana[k]); return <rect key={k} x={p.x - 5} y={p.y - 5} width={10} height={10} style={{ fill: 'var(--surface)', stroke: 'var(--accent)', strokeWidth: 2, cursor: 'move' }} />; })}
+            {rz.pokoje.map((p) => {
+              const c = ek(srodekWielokata(p.punkty)); const z = zest.pokoje.find((x) => x.pokoj.id === p.id)!;
+              const maly = widok.zoom < 30;
+              return (
+                <g key={`l${p.id}`} style={{ pointerEvents: 'none' }}>
+                  <text x={c.x} y={c.y - (poddasze ? 8 : 2)} textAnchor="middle" style={{ fill: 'var(--text)', fontSize: maly ? 11 : 13, fontWeight: 600, fontFamily: 'var(--font)' }}>{p.nazwa}</text>
+                  <text x={c.x} y={c.y + 14} textAnchor="middle" style={{ fill: 'var(--text-2)', fontSize: maly ? 10 : 12, fontFamily: 'var(--mono)' }}>{fz(z.pole)} m²</text>
+                  {poddasze && <text x={c.x} y={c.y + 30} textAnchor="middle" style={{ fill: 'var(--accent)', fontSize: maly ? 10 : 12, fontFamily: 'var(--mono)' }}>Pu {fz(z.pu)} m²</text>}
+                </g>
+              );
+            })}
+            {wybranaSciana && (() => {
+              const a = ek(wybranaSciana.a), b = ek(wybranaSciana.b);
+              return <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 - TYPY_SCIAN[wybranaSciana.typ].grubosc * widok.zoom / 2 - 10} textAnchor="middle" style={{ fill: 'var(--accent)', fontSize: 12, fontFamily: 'var(--mono)', paintOrder: 'stroke', stroke: 'var(--bg)', strokeWidth: 4 }}>{fz(dlugoscSciany(wybranaSciana))} m</text>;
+            })()}
+
+            {/* podgląd rysowania */}
+            {narz === 'pokoj' && lancuch.length > 0 && <polyline points={[...lancuch, ...(kursor ? [kursor] : [])].map((p) => `${ek(p).x},${ek(p).y}`).join(' ')} style={{ fill: 'none', stroke: 'var(--accent)', strokeWidth: 2, strokeDasharray: '6 4' }} />}
+            {podglad && podgladKoniec && narz !== 'pokoj' && (
+              narz === 'skala' && skalaTryb === 'powierzchnia'
+                ? <rect x={Math.min(ek(ost!).x, ek(kursor!).x)} y={Math.min(ek(ost!).y, ek(kursor!).y)} width={Math.abs(ek(kursor!).x - ek(ost!).x)} height={Math.abs(ek(kursor!).y - ek(ost!).y)} style={{ fill: 'var(--accent-soft)', fillOpacity: 0.5, stroke: 'var(--accent)', strokeWidth: 2, strokeDasharray: '6 4' }} />
+                : narz === 'sciana'
+                  ? <path d={sciezka(obrysSciany({ id: '', a: ost!, b: podgladKoniec, typ: typSciany }))} style={{ fill: 'var(--accent)', fillOpacity: 0.35, stroke: 'var(--accent)', strokeWidth: 1 }} />
+                  : <line x1={ek(ost!).x} y1={ek(ost!).y} x2={ek(podgladKoniec).x} y2={ek(podgladKoniec).y} style={{ stroke: 'var(--accent)', strokeWidth: 2, strokeDasharray: '6 4' }} />
+            )}
+            {narz === 'sciana' && ost && podgladKoniec && (
+              <text x={(ek(ost).x + ek(podgladKoniec).x) / 2} y={(ek(ost).y + ek(podgladKoniec).y) / 2 - 16} textAnchor="middle" style={{ fill: 'var(--accent)', fontSize: 12, fontFamily: 'var(--mono)', paintOrder: 'stroke', stroke: 'var(--bg)', strokeWidth: 4 }}>{fz(dlugosc(ost, podgladKoniec))} m</text>
+            )}
+            {(narz === 'wymiar' || narz === 'skala') && lancuch.length === 2 && (() => {
+              const a = ek(lancuch[0]), b = ek(lancuch[1]);
+              if (narz === 'skala' && skalaTryb === 'powierzchnia') return <rect x={Math.min(a.x, b.x)} y={Math.min(a.y, b.y)} width={Math.abs(b.x - a.x)} height={Math.abs(b.y - a.y)} style={{ fill: 'var(--accent-soft)', fillOpacity: 0.5, stroke: 'var(--accent)', strokeWidth: 2 }} />;
+              return (<g><line x1={a.x} y1={a.y} x2={b.x} y2={b.y} style={{ stroke: 'var(--accent)', strokeWidth: 2 }} />{narz === 'wymiar' && <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 - 8} textAnchor="middle" style={{ fill: 'var(--accent)', fontSize: 13, fontWeight: 600, fontFamily: 'var(--mono)', paintOrder: 'stroke', stroke: 'var(--bg)', strokeWidth: 4 }}>{fz(dlugosc(lancuch[0], lancuch[1]))} m</text>}</g>);
+            })()}
+            {kursor && narz !== 'zaznacz' && <circle cx={ek(kursor).x} cy={ek(kursor).y} r={4} style={{ fill: 'var(--accent)' }} />}
+          </svg>
+
+          {pusto && (
+            <div className="ed-empty">
+              <div>
+                <h2>Zacznij od podkładu</h2>
+                <p className="lead">Wczytaj rzut z projektu: obrazek ze strony Archonu (prawy klik → „Zapisz obraz jako”) albo PDF. Potem ustaw skalę i obrysuj ściany.</p>
+                <div className="row"><button type="button" className="btn primary" onClick={() => plikRef.current?.click()}>Wczytaj podkład</button><button type="button" className="btn ghost" onClick={() => setNarz('sciana')}>Rysuj bez podkładu</button></div>
+                {poddasze && <button type="button" className="btn link" onClick={async () => {
+                  const parter = await db.rzuty.get(`${PROJEKT.id}:parter`);
+                  const zewn = (parter?.sciany ?? []).filter((x) => x.typ === 'zewn').map((x) => ({ ...x, id: nowyId() }));
+                  if (zewn.length) { zmien((r) => ({ ...r, sciany: [...r.sciany, ...zewn] })); setTimeout(() => { dopasowano.current = false; dopasuj(); }, 50); }
+                  else setBlad('Na parterze nie ma jeszcze ścian zewnętrznych.');
+                }}>Skopiuj ściany zewnętrzne z parteru</button>}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="ed-status">
+          <span>
+            <strong>{NARZEDZIA.find((n) => n[0] === narz)![1]}:</strong> {narz === 'skala' && !rz.podklad ? 'najpierw wczytaj podkład.' : narz === 'skala' && skalaTryb === 'powierzchnia' ? 'obrysuj prostokątem pokój z podkładu (dwa narożniki), potem wpisz jego powierzchnię z tabeli.' : PODPOWIEDZI[narz]}
+            {wpis && <> · długość: <span className="typed">{wpis} m</span></>}
+          </span>
+          <span className="mono">{shift ? 'bez przyciągania' : '0/90° · siatka 10 cm · Shift: swobodnie'}{kursor && narz !== 'zaznacz' ? ` · ${fz(kursor.x)}; ${fz(kursor.y)}` : ''}</span>
+        </div>
+      </div>
+
+      <aside className="inspector" aria-label="Właściwości">
+        {blad && <p className="field-error" style={{ fontSize: 14 }}>{blad}</p>}
+
+        {narz === 'skala' && rz.podklad && (
+          <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <span className="eyebrow accent">Skala podkładu</span>
+            <div className="seg" role="group" aria-label="Sposób">
+              <button type="button" aria-pressed={skalaTryb === 'powierzchnia'} onClick={() => { setSkalaTryb('powierzchnia'); setLancuch([]); }}>Z powierzchni pokoju</button>
+              <button type="button" aria-pressed={skalaTryb === 'dlugosc'} onClick={() => { setSkalaTryb('dlugosc'); setLancuch([]); }}>Ze znanego wymiaru</button>
+            </div>
+            <p className="muted" style={{ fontSize: 13, lineHeight: '20px' }}>{skalaTryb === 'powierzchnia' ? 'Obrysuj prostokątem prostokątny pokój na podkładzie (np. kuchnię) i wpisz jego powierzchnię z tabeli w projekcie.' : 'Kliknij dwa końce wymiaru opisanego na podkładzie i wpisz jego długość.'}</p>
+            <label className="field">
+              <span className="field-label">{skalaTryb === 'powierzchnia' ? 'Powierzchnia z tabeli' : 'Rzeczywista długość'}</span>
+              <span className="input"><input value={skalaWartosc} onChange={(e) => setSkalaWartosc(e.target.value)} inputMode="decimal" disabled={lancuch.length < 2} placeholder={lancuch.length < 2 ? 'najpierw zaznacz' : ''} onKeyDown={(e) => e.key === 'Enter' && zastosujSkale()} /><span className="unit">{skalaTryb === 'powierzchnia' ? 'm²' : 'm'}</span></span>
+            </label>
+            <div className="row"><button type="button" className="btn" disabled={lancuch.length < 2 || !(parsePl(skalaWartosc) > 0)} onClick={zastosujSkale}>Ustaw skalę</button></div>
+          </section>
+        )}
+
+        {narz === 'sciana' && (
+          <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <span className="eyebrow accent">Rysujesz ścianę</span>
+            <label className="field"><span className="field-label">Typ</span>
+              <select className="select" value={typSciany} onChange={(e) => setTypSciany(e.target.value as TypSciany)}>{(Object.keys(TYPY_SCIAN) as TypSciany[]).map((t) => <option key={t} value={t}>{TYPY_SCIAN[t].nazwa}</option>)}</select>
+            </label>
+            <p className="muted" style={{ fontSize: 13, lineHeight: '20px' }}>Rysuj po osi ściany. Narożniki domykają się same.</p>
+          </section>
+        )}
+
+        {wybranaSciana && narz === 'zaznacz' && (() => {
+          const s = wybranaSciana; const l = dlugoscSciany(s);
+          const otw = rz.otwory.filter((o) => o.scianaId === s.id);
+          const poleOtw = otw.reduce((a, o) => a + o.szer * o.wys, 0);
+          return (
+            <section style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><span className="eyebrow accent">Zaznaczona ściana</span><h2>{s.typ === 'zewn' ? 'Ściana zewnętrzna' : s.typ === 'nosna' ? 'Ściana nośna' : 'Ściana działowa'}</h2></div>
+              <label className="field"><span className="field-label">Typ</span>
+                <select className="select" value={s.typ} onChange={(e) => zmien((r) => ({ ...r, sciany: r.sciany.map((x) => (x.id === s.id ? { ...x, typ: e.target.value as TypSciany } : x)) }))}>{(Object.keys(TYPY_SCIAN) as TypSciany[]).map((t) => <option key={t} value={t}>{TYPY_SCIAN[t].nazwa}</option>)}</select>
+              </label>
+              <div className="fields">
+                <label className="field"><span className="field-label">Długość w osi</span><span className="input"><input key={`l${s.id}${l}`} defaultValue={fz(l)} inputMode="decimal" onBlur={(e) => { const v = parsePl(e.target.value); if (v > 0 && Math.abs(v - l) > 0.001) zmien((r) => ({ ...r, sciany: r.sciany.map((x) => (x.id === s.id ? { ...x, b: wKierunku(x.a, x.b, v) } : x)) })); }} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /><span className="unit">m</span></span></label>
+                <div className="field"><span className="field-label">Wysokość</span><span className="readout">{fz(rz.wysokosc)}<span className="unit">m</span></span></div>
+              </div>
+              <dl className="result-list">
+                <dt>Otwory</dt><dd>{otw.length ? `${otw.length} · ${fz(poleOtw)} m²` : 'brak'}</dd>
+                <dt>Pole netto</dt><dd>{fz(Math.max(0, l * rz.wysokosc - poleOtw))} m²</dd>
+              </dl>
+              <div className="row"><button type="button" className="btn" onClick={usunWybor}>Usuń ścianę</button></div>
+            </section>
+          );
+        })()}
+
+        {wybranyOtwor && narz === 'zaznacz' && (() => {
+          const o = wybranyOtwor; const s = rz.sciany.find((x) => x.id === o.scianaId)!;
+          const ustaw = (z: Partial<Otwor>) => zmien((r) => ({ ...r, otwory: r.otwory.map((x) => (x.id === o.id ? { ...x, ...z, t: poprawPolozenie(z.t ?? x.t, z.szer ?? x.szer, dlugoscSciany(s)) } : x)) }));
+          const pole = (label: string, k: 'szer' | 'wys') => (
+            <label className="field"><span className="field-label">{label}</span><span className="input"><input key={`${k}${o.id}${o[k]}`} defaultValue={fz(o[k] * 100, 0)} inputMode="decimal" onBlur={(e) => { const v = parsePl(e.target.value) / 100; if (v > 0 && v !== o[k]) ustaw({ [k]: v }); }} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /><span className="unit">cm</span></span></label>
+          );
+          return (
+            <section style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><span className="eyebrow accent">Zaznaczony otwór</span><h2>{o.typ === 'okno' ? 'Okno' : 'Drzwi'}</h2></div>
+              <div className="fields">{pole('Szerokość', 'szer')}{pole('Wysokość', 'wys')}</div>
+              <p className="muted" style={{ fontSize: 13 }}>Przeciągnij {o.typ === 'okno' ? 'okno' : 'drzwi'} wzdłuż ściany, żeby przesunąć.</p>
+              <div className="row"><button type="button" className="btn" onClick={usunWybor}>Usuń</button></div>
+            </section>
+          );
+        })()}
+
+        {wybranyPokoj && narz === 'zaznacz' && (() => {
+          const p = wybranyPokoj; const z = zest.pokoje.find((x) => x.pokoj.id === p.id)!;
+          return (
+            <section style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><span className="eyebrow accent">Zaznaczony pokój</span><h2>{p.nazwa}</h2></div>
+              <label className="field"><span className="field-label">Nazwa</span><span className="input"><input key={p.id} defaultValue={p.nazwa} style={{ fontFamily: 'var(--font)' }} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== p.nazwa) zmien((r) => ({ ...r, pokoje: r.pokoje.map((x) => (x.id === p.id ? { ...x, nazwa: v } : x)) })); }} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></span></label>
+              <dl className="result-list">
+                <dt>Powierzchnia podłogi</dt><dd>{fz(z.pole)} m²</dd>
+                {poddasze && <><dt>Powierzchnia użytkowa</dt><dd>{fz(z.pu)} m²</dd></>}
+              </dl>
+              <div className="row"><button type="button" className="btn" onClick={usunWybor}>Usuń pokój</button></div>
+            </section>
+          );
+        })()}
+
+        {!wybor && narz !== 'skala' && narz !== 'sciana' && (
+          <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <h2>{poddasze ? 'Poddasze' : 'Parter'}</h2>
+            <div className="fields">
+              <UstawLiczbe label="Wysokość ścian" jedn="m" v={rz.wysokosc} set={(v) => zmien((r) => ({ ...r, wysokosc: v }))} />
+              {poddasze && <UstawLiczbe label="Ścianka kolankowa" jedn="m" v={rz.kolankowa ?? 1} set={(v) => zmien((r) => ({ ...r, kolankowa: v }))} zero />}
+              {poddasze && <UstawLiczbe label="Kąt dachu" jedn="°" v={rz.kat ?? 40} set={(v) => v < 75 && zmien((r) => ({ ...r, kat: v }))} />}
+            </div>
+            {poddasze && (
+              <div className="field"><span className="field-label">Kalenica (grzbiet dachu)</span>
+                <div className="seg" role="group" aria-label="Kalenica">
+                  <button type="button" aria-pressed={rz.kalenica !== 'pionowa'} onClick={() => zmien((r) => ({ ...r, kalenica: 'pozioma' }))}>Poziomo</button>
+                  <button type="button" aria-pressed={rz.kalenica === 'pionowa'} onClick={() => zmien((r) => ({ ...r, kalenica: 'pionowa' }))}>Pionowo</button>
+                </div>
+              </div>
+            )}
+            {rz.podklad && (
+              <div className="field"><span className="field-label">Krycie podkładu · {Math.round(rz.podklad.krycie * 100)}%</span>
+                <div className="row"><input className="range" type="range" min={0.1} max={1} step={0.05} value={rz.podklad.krycie} onChange={(e) => setRz((r) => r && ({ ...r, podklad: { ...r.podklad!, krycie: Number(e.target.value) } }))} aria-label="Krycie podkładu" />
+                  <button type="button" className="btn small" onClick={() => zmien((r) => ({ ...r, podklad: { ...r.podklad!, widoczny: !r.podklad!.widoczny } }))}>{rz.podklad.widoczny ? 'Ukryj' : 'Pokaż'}</button></div>
+              </div>
+            )}
+          </section>
+        )}
+
+        {!wybor && <div className="divider" />}
+        <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <h2>Zestawienie · {poddasze ? 'poddasze' : 'parter'}</h2>
+          <dl className="result-list">
+            <dt>Pomieszczenia</dt><dd>{rz.pokoje.length} · {fz(zest.polePokoi)} m²</dd>
+            {poddasze && <><dt>Powierzchnia użytkowa</dt><dd>{fz(zest.puPokoi)} m²</dd></>}
+            <dt>Ściany zewnętrzne</dt><dd>{fz(zest.scianyM.zewn)} m</dd>
+            {zest.scianyM.nosna > 0 && <><dt>Ściany nośne</dt><dd>{fz(zest.scianyM.nosna)} m</dd></>}
+            <dt>Ściany działowe</dt><dd>{fz(zest.scianyM.dzialowa)} m</dd>
+            <dt>Okna i drzwi</dt><dd>{fz(zest.otworyM2)} m²</dd>
+          </dl>
+          <span className="muted" style={{ fontSize: 12, lineHeight: '18px' }}>Długości ścian w osi. Do kalkulatora idą ściany zewnętrzne i otwory w nich.</span>
+          <button type="button" className="btn primary big" disabled={zest.scianyM.zewn <= 0} onClick={() => {
+            ustawWartosciKalkulatora('bloczki', { dlugosc: fz(zest.scianyM.zewn), wysokosc: fz(rz.wysokosc), otwory: fz(zest.otworyZewnM2), typ: 'gb24' });
+            idz('kalkulatory', 'bloczki');
+          }}>Policz bloczki z rzutu</button>
+        </section>
+      </aside>
+    </main>
+  );
+}
+
+function UstawLiczbe({ label, jedn, v, set, zero }: { label: string; jedn: string; v: number; set: (v: number) => void; zero?: boolean }) {
+  return (
+    <label className="field"><span className="field-label">{label}</span><span className="input">
+      <input key={v} defaultValue={fmtPl(v, jedn === '°' ? 0 : 2)} inputMode="decimal" onBlur={(e) => { const x = parsePl(e.target.value); if ((zero ? x >= 0 : x > 0) && x !== v) set(x); }} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+      <span className="unit">{jedn}</span></span></label>
+  );
+}
