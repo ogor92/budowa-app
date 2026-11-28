@@ -75,7 +75,7 @@ function WidokBudzetu({ projekt, plany, wydatki, transze, pozycje, poZapisie }: 
           <button type="button" className="btn link" style={{ height: 20 }} onClick={() => setEdytujBudzet(!edytujBudzet)}>{budzet ? 'Zmień' : 'Ustaw'}</button>
         </div>
         <span className="stat-value">{budzet ? `${zlBezGroszy(budzet)} zł` : '–'}</span>
-        <span className="muted" style={{ fontSize: 12 }}>{budzet ? `w tym rezerwa ${rezerwaProc}% · ${zlBezGroszy(s.rezerwa)} zł` : 'wpisz kwotę i rezerwę'}</span>
+        <span className="muted" style={{ fontSize: 12 }}>{budzet ? `w tym rezerwa ${fmtPl(rezerwaProc, rezerwaProc % 1 ? 1 : 0)}% · ${zlBezGroszy(s.rezerwa)} zł` : 'wpisz kwotę i rezerwę'}</span>
       </section>
       <section className="card stat span3">
         <span className="muted" style={{ fontSize: 13 }}>Zaplanowane na etapy</span>
@@ -167,7 +167,7 @@ function WierszEtapu({ w, otwarty, przelacz, poZapisie }: { w: ReturnType<typeof
         <td><button type="button" className={`btn link term${opis ? '' : ' empty'}`} aria-expanded={otwarty} onClick={przelacz}>{opis || 'ustaw termin'}</button></td>
         <td className="num">
           <input key={`p${w.planGrosze}`} className="cell-input num" defaultValue={w.planGrosze ? fmtPl(w.planGrosze / 100, 0) : ''} placeholder="0" aria-label={`Plan: ${w.nazwa}`}
-            onBlur={async (e) => { const v = e.target.value.trim() === '' ? 0 : parsePl(e.target.value); if (v >= 0 && toGrosze(v) !== w.planGrosze) { await zapiszPlan(w.etap, { planGrosze: toGrosze(v) }); poZapisie(); } }}
+            onBlur={async (e) => { const v = e.target.value.trim() === '' ? 0 : parsePl(e.target.value); if (!(v >= 0 && v <= 1e8)) { e.target.value = w.planGrosze ? zlBezGroszy(w.planGrosze) : ''; return; } if (toGrosze(v) !== w.planGrosze) { await zapiszPlan(w.etap, { planGrosze: toGrosze(v) }); poZapisie(); } }}
             onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
         </td>
         <td className="num muted">{w.kosztorysGrosze ? zlBezGroszy(w.kosztorysGrosze) : '–'}</td>
@@ -277,9 +277,11 @@ function KartaTransz({ transze, poZapisie }: { transze: Transza[]; poZapisie: ()
   const [miesiac, setMiesiac] = useState(tenMiesiac());
   const lista = [...transze].sort((a, b) => nrMiesiaca(a.miesiac) - nrMiesiaca(b.miesiac));
   const razem = transze.reduce((s, t) => s + t.kwotaGrosze, 0);
+  const [bladT, setBladT] = useState('');
   async function dodaj() {
     const k = parsePl(kwota);
-    if (!(k > 0) || !miesiac) return;
+    if (!(k > 0) || !miesiac) { setBladT(!(k > 0) ? 'Wpisz kwotę transzy.' : 'Wybierz miesiąc.'); return; }
+    setBladT('');
     await db.transze.add({ projektId: PROJEKT.id, kwotaGrosze: toGrosze(k), warunek: warunek.trim(), miesiac });
     setKwota(''); setWarunek(''); setForm(false); poZapisie();
   }
@@ -308,7 +310,8 @@ function KartaTransz({ transze, poZapisie }: { transze: Transza[]; poZapisie: ()
           <label className="field"><span className="field-label">Kwota</span><span className="input"><input value={kwota} onChange={(e) => setKwota(e.target.value)} inputMode="decimal" autoFocus /><span className="unit">zł</span></span></label>
           <label className="field"><span className="field-label">Warunek wypłaty</span><span className="input"><input value={warunek} onChange={(e) => setWarunek(e.target.value)} style={{ fontFamily: 'var(--font)' }} placeholder="np. po stanie surowym otwartym" /></span></label>
           <label className="field"><span className="field-label">Miesiąc</span><input className="input-month" type="month" value={miesiac} onChange={(e) => setMiesiac(e.target.value)} /></label>
-          <div className="row"><button type="button" className="btn" onClick={dodaj}>Dodaj</button><button type="button" className="btn ghost" onClick={() => setForm(false)}>Anuluj</button></div>
+          {bladT && <span className="field-error">{bladT}</span>}
+          <div className="row"><button type="button" className="btn" onClick={dodaj}>Dodaj</button><button type="button" className="btn ghost" onClick={() => { setForm(false); setBladT(''); }}>Anuluj</button></div>
         </div>
       )}
     </section>

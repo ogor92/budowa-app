@@ -124,7 +124,7 @@ const polaElewacja: Kalkulator['pola'] = [
   { id: 'szerokosc', etykieta: 'Szerokość budynku', sekcja: 'wymiary', typ: 'liczba', jednostka: 'm', domyslna: 10 },
   { id: 'wysokosc', etykieta: 'Wysokość ocieplenia', sekcja: 'wymiary', typ: 'liczba', jednostka: 'm', domyslna: 6 },
   { id: 'otwory', etykieta: 'Okna i drzwi razem', sekcja: 'wymiary', typ: 'liczba', jednostka: 'm²', domyslna: 30, zero: true },
-  { id: 'kat', etykieta: 'Kąt dachu (szczyty na krótszych ścianach, 0 = dach płaski)', sekcja: 'wymiary', typ: 'liczba', jednostka: '°', domyslna: 40, zero: true },
+  { id: 'kat', etykieta: 'Kąt dachu (0 = płaski)', sekcja: 'wymiary', typ: 'liczba', jednostka: '°', domyslna: 40, zero: true },
   { id: 'grubosc', etykieta: 'Grubość styropianu', sekcja: 'material', typ: 'wybor', domyslna: '15', opcje: ['10', '12', '15', '20', '25'].map((g) => ({ id: g, etykieta: `${g} cm` })) },
   { id: 'rodzaj', etykieta: 'Rodzaj styropianu', sekcja: 'material', typ: 'wybor', domyslna: 'bialy', opcje: [{ id: 'bialy', etykieta: 'EPS biały' }, { id: 'grafit', etykieta: 'EPS grafitowy' }] },
 ];

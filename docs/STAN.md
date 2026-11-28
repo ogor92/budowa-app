@@ -1,6 +1,6 @@
 # Stan projektu
 
-Ostatnia aktualizacja: 28.11.2026, 16:45 (wersja 0.6.3)
+Ostatnia aktualizacja: 28.11.2026, 16:45 (wersja 0.6.4)
 
 ## Zrobione
 - Szkielet PWA (React + TS + Vite, vite-plugin-pwa, ikony, manifest).
@@ -26,9 +26,15 @@ Ostatnia aktualizacja: 28.11.2026, 16:45 (wersja 0.6.3)
 - 0.6.1: okienko na pustym rzucie nazywa się „Wgraj zrzut” (przycisk też); naprawione – przyciski w okienku nie reagowały (płótno przechwytywało kliknięcie przez setPointerCapture).
 - 0.6.2: Rozpoznaj – zaznaczanie przeciąganiem (puszczenie przycisku od razu uruchamia rozpoznawanie; dwa kliknięcia też działają), po rozpoznaniu podkład przycinany do zaznaczenia (nie wraca cała karta A4), po otwarciu rzutu widok przybliżony do ścian, nie do całego podkładu.
 - 0.6.3: nowy zrzut zastępuje cały rzut tej kondygnacji (ściany, otwory, pokoje; Ctrl+Z cofa). Jeśli coś już jest – okienko „Wgrać nowy zrzut?”: Zapisz i wgraj (pełna kopia JSON programu, z rzutami) / Wgraj bez zapisu / Anuluj. Druga kondygnacja zostaje bez zmian. Przycisk w pasku: „Wgraj zrzut” / „Zmień zrzut”.
+- 0.6.4 (28.11, po przeglądzie 3 agentów: inżynier budowlany, tester, recenzent kodu):
+  - Kalkulatory: elewacja ze szczytami (kąt dachu), łączniki EPS+klej+9 cm, Pu wg PN-70/B-02365 w stanie surowym (domyślnie 1,41 m / 40°), U poddasza Rse 0,10 +10% krokwie, płytki ≥60 cm klej 5,5–6,5 kg/m² i odpad ≥12%, sufit +7%, limit liczb 10 000. Zestawienie: zapas 3% (dachówka, bloczki, styropian, wełna), poprawione etapy klejów/styropianu podłogowego/M-12. Budżet: dopiski o VAT 8%.
+  - Błędy: podwójne kliknięcie dodawało pozycje 2× (kalkulator, ręczna pozycja, zestawienie), „Usuń zestawienie” pyta drugim kliknięciem, Backspace nie usuwa elementu rzutu (tylko Delete), okienko „Wgraj zrzut” znika po wyborze narzędzia, panel okna/drzwi/pokoju widoczny od razu po dodaniu, złe wartości w polach wracają do poprzednich, limity (wysokość ścian ≤10 m, kolankowa ≤3 m, kąt ≤74°), komunikat przy pustej transzy, rezerwa z przecinkiem.
+  - Rozpoznaj: limit wymiarów 3–40 m, brak wyścigu przy zmianie kondygnacji, nazwy po powierzchni mimo obcych napisów, PDF ≤16 Mpx, ostrzeżenie o sklejonych pomieszczeniach.
+- Z przeglądu NIE zrobione (do decyzji / makiety): układ siatki pulpitu, Ustawienia wyśrodkowane, wyrównania w Budżecie (kafelek bez podpisu, „ustaw termin”, etykiety Od/Do), karta WYNIK wyżej niż Wymiary w kalkulatorze, pasek stanu ucina podpowiedź; Gantt przesuwa oś razem z jedynym paskiem; górny pasek (nazwa projektu, Ctrl+K) nic nie robi; brak etapów „SSZ/okna”, „elewacja”, „przyłącza i teren”; rozpoznanie: dolna ściana parteru przy wejściu (wysunięcie 80 cm) i fałszywe drzwi na poddaszu; podkład jako Blob (rozmiar bazy), Web Worker dla Rozpoznaj; łaty/kontrłaty/gąsiory w kalkulatorze dachu; klej wg typu bloczka.
 
 ## Następny krok
-- Robert testuje „Rozpoznaj” u siebie (Rzut domu → Wczytaj podkład → karta PDF → zaznacz parter → Rozpoznaj). Potem etap 5: planer instalacji (najpierw makieta).
+- Robert pytał (17:26) o wrzucenie wyceny Archon i porównanie jej z kosztorysem programu (ilości i ceny) – czeka na plik wyceny od Roberta, potem makieta porównania.
+- Robert testuje „Rozpoznaj” u siebie. Potem etap 5: planer instalacji (najpierw makieta).
 - Etap 5: planer instalacji (gniazdka, obwody, woda, odpływy) na rzucie 2D – najpierw makieta.
 
 ## Uwagi

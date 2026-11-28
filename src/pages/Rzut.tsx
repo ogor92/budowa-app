@@ -314,7 +314,8 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
         return;
       }
       if (e.key === 'Escape') { if (lancuch.length) zakonczLancuch(); else { setWybor(null); setNarz('zaznacz'); } return; }
-      if ((e.key === 'Delete' || e.key === 'Backspace') && wybor) { usunWybor(); e.preventDefault(); return; }
+      // Tylko Delete – Backspace po wpisaniu nazwy pokoju usuwał pokój.
+      if (e.key === 'Delete' && wybor) { usunWybor(); e.preventDefault(); return; }
       const n = NARZEDZIA.find(([, , k]) => k.toLowerCase() === e.key.toLowerCase());
       if (n) { setNarz(n[0]); zakonczLancuch(); }
     }
@@ -589,7 +590,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
             </div>
           )}
 
-          {pusto && !nowyPlik && (
+          {pusto && !nowyPlik && narz === 'zaznacz' && !lancuch.length && (
             <div className="ed-empty">
               <div>
                 <h2>Wgraj zrzut</h2>
@@ -696,7 +697,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
           );
         })()}
 
-        {wybranyOtwor && narz === 'zaznacz' && (() => {
+        {wybranyOtwor && (narz === 'zaznacz' || narz === 'okno' || narz === 'drzwi') && (() => {
           const o = wybranyOtwor; const s = rz.sciany.find((x) => x.id === o.scianaId)!;
           const ustaw = (z: Partial<Otwor>) => zmien((r) => ({ ...r, otwory: r.otwory.map((x) => (x.id === o.id ? { ...x, ...z, t: poprawPolozenie(z.t ?? x.t, z.szer ?? x.szer, dlugoscSciany(s)) } : x)) }));
           const pole = (label: string, k: 'szer' | 'wys') => (
@@ -712,12 +713,12 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
           );
         })()}
 
-        {wybranyPokoj && narz === 'zaznacz' && (() => {
+        {wybranyPokoj && (narz === 'zaznacz' || narz === 'pokoj') && (() => {
           const p = wybranyPokoj; const z = zest.pokoje.find((x) => x.pokoj.id === p.id)!;
           return (
             <section style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><span className="eyebrow accent">Zaznaczony pokój</span><h2>{p.nazwa}</h2></div>
-              <label className="field"><span className="field-label">Nazwa</span><span className="input"><input key={p.id} defaultValue={p.nazwa} style={{ fontFamily: 'var(--font)' }} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== p.nazwa) zmien((r) => ({ ...r, pokoje: r.pokoje.map((x) => (x.id === p.id ? { ...x, nazwa: v } : x)) })); }} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></span></label>
+              <label className="field"><span className="field-label">Nazwa</span><span className="input"><input key={p.id} defaultValue={p.nazwa} style={{ fontFamily: 'var(--font)' }} onBlur={(e) => { const v = e.target.value.trim(); if (!v) { e.target.value = p.nazwa; return; } if (v !== p.nazwa) zmien((r) => ({ ...r, pokoje: r.pokoje.map((x) => (x.id === p.id ? { ...x, nazwa: v } : x)) })); }} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></span></label>
               <dl className="result-list">
                 <dt>Powierzchnia podłogi</dt><dd>{fz(z.pole)} m²</dd>
                 {poddasze && <><dt>Powierzchnia użytkowa</dt><dd>{fz(z.pu)} m²</dd></>}
@@ -727,13 +728,13 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
           );
         })()}
 
-        {!wybor && narz !== 'skala' && narz !== 'sciana' && narz !== 'rozpoznaj' && (
+        {!(wybranyOtwor || wybranyPokoj) && narz !== 'skala' && narz !== 'sciana' && narz !== 'rozpoznaj' && !(wybor && narz === 'zaznacz') && (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <h2>{poddasze ? 'Poddasze' : 'Parter'}</h2>
             <div className="fields">
-              <UstawLiczbe label="Wysokość ścian" jedn="m" v={rz.wysokosc} set={(v) => zmien((r) => ({ ...r, wysokosc: v }))} />
-              {poddasze && <UstawLiczbe label="Ścianka kolankowa" jedn="m" v={rz.kolankowa ?? 1} set={(v) => zmien((r) => ({ ...r, kolankowa: v }))} zero />}
-              {poddasze && <UstawLiczbe label="Kąt dachu" jedn="°" v={rz.kat ?? 40} set={(v) => v < 75 && zmien((r) => ({ ...r, kat: v }))} />}
+              <UstawLiczbe label="Wysokość ścian" jedn="m" maks={10} v={rz.wysokosc} set={(v) => zmien((r) => ({ ...r, wysokosc: v }))} />
+              {poddasze && <UstawLiczbe label="Ścianka kolankowa" jedn="m" maks={3} v={rz.kolankowa ?? 1} set={(v) => zmien((r) => ({ ...r, kolankowa: v }))} zero />}
+              {poddasze && <UstawLiczbe label="Kąt dachu" jedn="°" maks={74} v={rz.kat ?? 40} set={(v) => zmien((r) => ({ ...r, kat: v }))} />}
             </div>
             {poddasze && (
               <div className="field"><span className="field-label">Kalenica (grzbiet dachu)</span>
@@ -774,10 +775,16 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   );
 }
 
-function UstawLiczbe({ label, jedn, v, set, zero }: { label: string; jedn: string; v: number; set: (v: number) => void; zero?: boolean }) {
+function UstawLiczbe({ label, jedn, v, set, zero, maks }: { label: string; jedn: string; v: number; set: (v: number) => void; zero?: boolean; maks: number }) {
+  const fmt = (x: number) => fmtPl(x, jedn === '°' ? 0 : 2);
   return (
     <label className="field"><span className="field-label">{label}</span><span className="input">
-      <input key={v} defaultValue={fmtPl(v, jedn === '°' ? 0 : 2)} inputMode="decimal" onBlur={(e) => { const x = parsePl(e.target.value); if ((zero ? x >= 0 : x > 0) && x !== v) set(x); }} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+      <input key={v} defaultValue={fmt(v)} inputMode="decimal" onBlur={(e) => {
+        const x = parsePl(e.target.value);
+        // Zła albo za duża wartość – pole wraca do poprzedniej.
+        if (!((zero ? x >= 0 : x > 0) && x <= maks)) { e.target.value = fmt(v); return; }
+        if (x !== v) set(x);
+      }} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
       <span className="unit">{jedn}</span></span></label>
   );
 }

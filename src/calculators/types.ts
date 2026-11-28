@@ -67,6 +67,9 @@ export function zBledami(bledy: Record<string, string>): Wynik {
 }
 
 /** Sprawdza pola liczbowe: > 0 (lub ≥ 0, gdy zero dozwolone). */
+/** Górny limit liczb w kalkulatorach – chroni przed literówkami (np. 99999999 m). */
+export const MAKS_LICZBA = 10000;
+
 export function sprawdzLiczby(pola: Pole[], w: Wejscie): Record<string, string> {
   const bledy: Record<string, string> = {};
   for (const p of pola) {
@@ -74,6 +77,7 @@ export function sprawdzLiczby(pola: Pole[], w: Wejscie): Record<string, string> 
     const v = w[p.id];
     if (typeof v !== 'number' || Number.isNaN(v)) bledy[p.id] = 'Wpisz liczbę.';
     else if (p.zero ? v < 0 : v <= 0) bledy[p.id] = p.zero ? 'Wartość nie może być ujemna.' : 'Wpisz wartość większą od zera.';
+    else if (v > MAKS_LICZBA) bledy[p.id] = `Za duża wartość (najwyżej ${MAKS_LICZBA.toLocaleString('pl-PL')}).`;
   }
   return bledy;
 }

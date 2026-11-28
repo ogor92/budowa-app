@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Etap, type PozycjaKosztorysu } from '../db/schema';
 import { PROJEKT } from '../projekt';
@@ -16,6 +16,10 @@ export function Kosztorys({ idz, poZapisie }: { idz: Idz; poZapisie: () => void 
   const pozycje = useLiveQuery(() => db.pozycje.where('projektId').equals(PROJEKT.id).toArray(), []);
   const [komunikat, setKomunikat] = useState<string | null>(null);
   const [eksportuje, setEksportuje] = useState(false);
+  const [reset, odswiez] = useState(0);
+  // Blokada podwójnego kliknięcia (inaczej zestawienie dodawało się dwa razy).
+  const trwa = useRef(false);
+  const [potwierdzUsun, setPotwierdzUsun] = useState(false);
   if (!pozycje) return <main className="main" />;
   const grupy = grupuj(pozycje);
   const s = sumy(pozycje);
@@ -26,12 +30,21 @@ export function Kosztorys({ idz, poZapisie }: { idz: Idz; poZapisie: () => void 
   const zProjektu = pozycje.filter((p) => p.zrodloIlosci === 'projekt');
 
   async function wczytajZestawienie() {
+    if (trwa.current) return;
+    trwa.current = true;
+    try { await wczytaj(); } finally { trwa.current = false; }
+  }
+  async function wczytaj() {
+    if ((await db.pozycje.where('projektId').equals(PROJEKT.id).filter((p) => p.zrodloIlosci === 'projekt').count()) > 0) return;
     const nowe = pozycjeZProjektu(PROJEKT.id, new Date().toISOString());
     await db.pozycje.bulkAdd(nowe);
     poZapisie();
     pokaz(`Dodano ${nowe.length} pozycji z zestawienia projektu. Ceny ma ${nowe.filter((x) => !brakCeny(x)).length} z nich – resztę uzupełnisz z ofert.`);
   }
   async function usunZestawienie() {
+    // Pierwsze kliknięcie pyta, drugie (w ciągu 5 s) usuwa.
+    if (!potwierdzUsun) { setPotwierdzUsun(true); window.setTimeout(() => setPotwierdzUsun(false), 5000); return; }
+    setPotwierdzUsun(false);
     await db.pozycje.bulkDelete(zProjektu.map((p) => p.id!));
     poZapisie();
     pokaz('Usunięto pozycje z zestawienia projektu.');
@@ -40,7 +53,7 @@ export function Kosztorys({ idz, poZapisie }: { idz: Idz; poZapisie: () => void 
   async function zmien(p: PozycjaKosztorysu, pole: 'ilosc' | 'cena', tekst: string) {
     if (pole === 'cena' && tekst.trim() === '') return;
     const v = parsePl(tekst);
-    if (Number.isNaN(v) || v < 0) return;
+    if (Number.isNaN(v) || v < 0 || v > 1e7 || (pole === 'ilosc' && v === 0)) { odswiez((x) => x + 1); return; } // zła wartość – pole wraca do poprzedniej
     if (pole === 'ilosc' && v !== p.ilosc && v > 0) await db.pozycje.update(p.id!, { ilosc: v });
     if (pole === 'cena' && (toGrosze(v) !== p.cenaJednGrosze || brakCeny(p))) await db.pozycje.update(p.id!, { cenaJednGrosze: toGrosze(v), zrodloCeny: 'cena własna', dataCeny: dzis() });
     poZapisie();
@@ -69,7 +82,7 @@ export function Kosztorys({ idz, poZapisie }: { idz: Idz; poZapisie: () => void 
           </div>
           {pozycje.length > 0 && (
             <div className="row">
-              {zProjektu.length ? <button type="button" className="btn ghost" onClick={usunZestawienie}>Usuń zestawienie z projektu</button> : <button type="button" className="btn" onClick={wczytajZestawienie}>Wczytaj zestawienie z projektu</button>}
+              {zProjektu.length ? <button type="button" className="btn ghost" style={potwierdzUsun ? { color: 'var(--err)' } : undefined} onClick={usunZestawienie}>{potwierdzUsun ? `Na pewno usunąć ${zProjektu.length} pozycji?` : 'Usuń zestawienie z projektu'}</button> : <button type="button" className="btn" onClick={wczytajZestawienie}>Wczytaj zestawienie z projektu</button>}
               <button type="button" className={`btn${eksportuje ? ' busy' : ''}`} disabled={eksportuje} onClick={excel}>{eksportuje && <span className="spinner" aria-hidden="true" />}Excel</button>
               <button type="button" className="btn" onClick={() => window.print()}>Drukuj / PDF</button>
             </div>
@@ -108,9 +121,9 @@ export function Kosztorys({ idz, poZapisie }: { idz: Idz; poZapisie: () => void 
                             {stara && !bez && <span className="warn-text"> · stara cena</span>}
                           </div>
                         </td>
-                        <td className="num"><input key={`i${p.id}-${p.ilosc}`} className="cell-input num" defaultValue={fmtPl(p.ilosc, p.ilosc % 1 ? 2 : 0)} aria-label={`Ilość: ${p.nazwa}`} onBlur={(e) => zmien(p, 'ilosc', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></td>
+                        <td className="num"><input key={`i${p.id}-${p.ilosc}-${reset}`} className="cell-input num" defaultValue={fmtPl(p.ilosc, p.ilosc % 1 ? 2 : 0)} aria-label={`Ilość: ${p.nazwa}`} onBlur={(e) => zmien(p, 'ilosc', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></td>
                         <td>{p.jednostka}</td>
-                        <td className="num"><input key={`c${p.id}-${p.cenaJednGrosze}-${p.zrodloCeny}`} className={`cell-input num${bez ? ' missing' : ''}`} defaultValue={bez ? '' : fmtPl(p.cenaJednGrosze / 100)} placeholder="wpisz" aria-label={`Cena: ${p.nazwa}`} onBlur={(e) => zmien(p, 'cena', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></td>
+                        <td className="num"><input key={`c${p.id}-${p.cenaJednGrosze}-${p.zrodloCeny}-${reset}`} className={`cell-input num${bez ? ' missing' : ''}`} defaultValue={bez ? '' : fmtPl(p.cenaJednGrosze / 100)} placeholder="wpisz" aria-label={`Cena: ${p.nazwa}`} onBlur={(e) => zmien(p, 'cena', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></td>
                         <td className="num">{bez ? '–' : fmtZl(wartoscPozycji(p))}</td>
                         <td><button type="button" className="btn link" onClick={async () => { await db.pozycje.delete(p.id!); poZapisie(); }}>Usuń</button></td>
                       </tr>
@@ -143,7 +156,13 @@ function NowaPozycja({ poZapisie }: { poZapisie: () => void }) {
   const [etap, setEtap] = useState<Etap>('stan-surowy');
   const [blad, setBlad] = useState<Record<string, string>>({});
 
+  const trwa = useRef(false);
   async function dodaj() {
+    if (trwa.current) return;
+    trwa.current = true;
+    try { await dodajPozycje(); } finally { trwa.current = false; }
+  }
+  async function dodajPozycje() {
     const il = parsePl(ilosc), c = cena.trim() === '' ? NaN : parsePl(cena);
     const b: Record<string, string> = {};
     if (!nazwa.trim()) b.nazwa = 'Wpisz nazwę.';

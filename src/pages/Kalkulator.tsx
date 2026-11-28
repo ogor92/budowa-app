@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { domyslneWartosci, GRUPY, KALKULATORY, kalkulator } from '../calculators';
 import type { Kalkulator as K, Pole, Wejscie } from '../calculators/types';
 import { bruttoAtVat, fmtPl, fmtZl, nettoFrom23, parsePl, toGrosze } from '../lib/num';
@@ -24,6 +24,8 @@ export function Kalkulator({ id, idzDo, poZapisie }: { id?: string; idzDo: (id: 
   const [zaaw, setZaaw] = useState(false);
   const [obliczenie, setObliczenie] = useState(false);
   const [toast, setToast] = useState<{ ids: number[]; ile: number } | null>(null);
+  /** Blokada podwójnego kliknięcia „Dodaj do kosztorysu”. */
+  const dodaje = useRef(false);
 
   if (!pamiec[k.id]) pamiec[k.id] = domyslneWartosci(k);
   if (!cenyWlasne[k.id]) cenyWlasne[k.id] = {};
@@ -49,7 +51,11 @@ export function Kalkulator({ id, idzDo, poZapisie }: { id?: string; idzDo: (id: 
   const brakCen = materialy.filter((m) => m.cena == null).length;
 
   async function dodaj() {
-    if (!ok || materialy.length === 0) return;
+    if (!ok || materialy.length === 0 || dodaje.current) return;
+    dodaje.current = true;
+    try { await dodajDoKosztorysu(); } finally { dodaje.current = false; }
+  }
+  async function dodajDoKosztorysu() {
     const teraz = new Date().toISOString();
     const calcRunId = await db.kalkulacje.add({ projektId: PROJEKT.id, kalkulator: k.id, wersjaWzoru: k.wersjaWzoru, wejscie, wynik: w, data: teraz });
     const ids: number[] = [];
