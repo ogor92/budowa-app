@@ -1,0 +1,13 @@
+# Decyzje
+
+## 28.11.2026
+- **Kolejność:** program teraz; wiedza z grupy FB zbierana w tle jako próbka (posty z 15+ komentarzami), nie całość.
+- **Technologia:** PWA (React + TypeScript + Vite) zamiast Tauri – Windows i telefon z jednego kodu, łatwiejsze debugowanie. Etap 1: dane lokalnie (IndexedDB). Później Supabase do synchronizacji PC–telefon i zdjęć.
+- **Zakres:** edytor 3D wypada. Zostaje prosty rzut 2D, bo jest potrzebny planerowi instalacji (gniazdka, hydraulika).
+- **Nowy moduł „Prowadzenie budowy”:** dziennik ze zdjęciami, odbiory etapów z checklistami, ekipy i płatności po odbiorze, faktury, kalendarz terminów.
+- **Z Baukit nie bierzemy:** pełnego CAD, mebli, renderu AI, panelu słońca, eksportu FBX/STL, katalogu 33 ścian.
+- **Design „Papier kreślarski”:** IBM Plex Sans + Plex Mono, akcent #2B59C3, siatka 4 px, bez cieni. Makieta zaakceptowana 28.11.
+- **Poczta do zapytań ofertowych:** Gmail.
+- **Hurtownie:** woj. lubelskie (najlepiej okolice Lublina), ale bez ograniczania – dostawa możliwa z całej Polski.
+- **Projekt testowy:** Dom w anyżku 10 (Archon), dane w `data/projekt-dom-w-anyzku-10.json`.
+- **Asystent AI:** własny klucz Claude API (osobne rozliczenie, nie plan Pro); decyzja o zakupie – przy etapie 8. Program działa bez AI.
