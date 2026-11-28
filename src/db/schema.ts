@@ -11,6 +11,37 @@ export interface Projekt {
   vatDomyslny: 8 | 23;
   robocizna: boolean;
   utworzono: string; // ISO
+  /** Budżet całkowity w groszach (brak = nie ustawiono). */
+  budzetGrosze?: number;
+  /** Rezerwa jako procent budżetu, np. 10. */
+  rezerwaProc?: number;
+}
+
+/** Plan etapu w budżecie i harmonogramie. Miesiące w formacie yyyy-mm. */
+export interface PlanEtapu {
+  id: string; // `${projektId}:${etap}`
+  projektId: string;
+  etap: Etap;
+  planGrosze: number;
+  start?: string;
+  koniec?: string;
+}
+
+export interface Wydatek {
+  id?: number;
+  projektId: string;
+  etap: Etap;
+  kwotaGrosze: number;
+  data: string; // yyyy-mm-dd
+  opis: string;
+}
+
+export interface Transza {
+  id?: number;
+  projektId: string;
+  kwotaGrosze: number;
+  warunek: string;
+  miesiac: string; // yyyy-mm
 }
 
 export interface PozycjaKosztorysu {
@@ -54,6 +85,9 @@ export const db = new Dexie('budowa-app') as Dexie & {
   pozycje: EntityTable<PozycjaKosztorysu, 'id'>;
   ceny: EntityTable<PunktCeny, 'id'>;
   kalkulacje: EntityTable<UruchomienieKalkulatora, 'id'>;
+  planEtapow: EntityTable<PlanEtapu, 'id'>;
+  wydatki: EntityTable<Wydatek, 'id'>;
+  transze: EntityTable<Transza, 'id'>;
 };
 
 db.version(1).stores({
@@ -61,4 +95,11 @@ db.version(1).stores({
   pozycje: '++id, projektId, etap',
   ceny: '++id, materialId, data',
   kalkulacje: '++id, projektId, kalkulator',
+});
+
+// v2: budżet i harmonogram (nowe tabele; stare dane bez zmian).
+db.version(2).stores({
+  planEtapow: 'id, projektId',
+  wydatki: '++id, projektId, etap, data',
+  transze: '++id, projektId, miesiac',
 });

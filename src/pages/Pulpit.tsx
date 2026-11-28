@@ -2,12 +2,18 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { PROJEKT } from '../projekt';
 import { fmtPl, fmtZl } from '../lib/num';
+import { mmRRRR, nadchodzaceTransze } from '../lib/budzet';
 import type { Idz } from '../App';
 
 const SZYBKIE: [string, string][] = [['bloczki', 'Bloczki i pustaki'], ['beton', 'Beton na fundamenty'], ['dach', 'Powierzchnia dachu'], ['poddasze', 'Ocieplenie poddasza'], ['elewacja', 'Docieplenie elewacji'], ['plytki', 'Płytki']];
 
 export function Pulpit({ idz }: { idz: Idz }) {
   const pozycje = useLiveQuery(() => db.pozycje.where('projektId').equals(PROJEKT.id).toArray(), []) ?? [];
+  const projekt = useLiveQuery(() => db.projekty.get(PROJEKT.id), []);
+  const wydane = useLiveQuery(async () => (await db.wydatki.where('projektId').equals(PROJEKT.id).toArray()).reduce((s, w) => s + w.kwotaGrosze, 0), []) ?? 0;
+  const transze = useLiveQuery(() => db.transze.where('projektId').equals(PROJEKT.id).toArray(), []) ?? [];
+  const przypomnienie = nadchodzaceTransze(transze, new Date())[0];
+  const budzet = projekt?.budzetGrosze ?? 0;
   const suma = pozycje.reduce((s, p) => s + Math.round(p.ilosc * p.cenaJednGrosze), 0);
   const p = PROJEKT.powierzchnie;
   const ssz = PROJEKT.szacunekArchonNetto.stanSurowyZamkniety;
@@ -18,13 +24,19 @@ export function Pulpit({ idz }: { idz: Idz }) {
       <div className="container">
         <div className="page-head">
           <h1>Pulpit</h1>
-          <span className="muted" style={{ fontSize: 13 }}>Etap 1 · kalkulatory i kosztorys</span>
         </div>
 
         <div className="grid12">
           <section className="card tall span8">
             <span className="eyebrow accent">Co dalej</span>
-            {pusty ? (
+            {przypomnienie ? (
+              <>
+                <h2 className="card-title">Transza {przypomnienie.nr} za {przypomnienie.dni} dni</h2>
+                <p className="lead">{fmtZl(przypomnienie.transza.kwotaGrosze)} w {mmRRRR(przypomnienie.transza.miesiac)}. Przygotuj dokumenty do odbioru: {przypomnienie.transza.warunek || 'warunek z umowy'}.</p>
+                <div className="grow" />
+                <div className="row"><button type="button" className="btn primary" onClick={() => idz('budzet')}>Otwórz budżet</button></div>
+              </>
+            ) : pusty ? (
               <>
                 <h2 className="card-title">Policz bloczki na ściany zewnętrzne</h2>
                 <p className="lead">Projekt ma ściany z gazobetonu H+H 24 cm. Wpisz długość ścian i otwory, a wynik trafi do kosztorysu jako pierwsza pozycja.</p>
@@ -43,10 +55,19 @@ export function Pulpit({ idz }: { idz: Idz }) {
 
           <section className="card tall span4">
             <span className="eyebrow">Budżet</span>
-            <p className="card-title">Nie ustawiono</p>
-            <p className="lead">Wpisz kwotę i rezerwę, a pulpit pokaże, ile zostało.</p>
+            {budzet ? (
+              <>
+                <p className="card-title mono">{fmtPl(Math.round(budzet / 100), 0)} zł</p>
+                <p className="lead">Wydane {fmtPl(Math.round(wydane / 100), 0)} zł · zostało {fmtPl(Math.round((budzet - wydane) / 100), 0)} zł.</p>
+              </>
+            ) : (
+              <>
+                <p className="card-title">Nie ustawiono</p>
+                <p className="lead">Wpisz kwotę i rezerwę, a pulpit pokaże, ile zostało.</p>
+              </>
+            )}
             <div className="grow" />
-            <div className="row"><button type="button" className="btn" disabled title="Etap 3">Ustaw budżet</button></div>
+            <div className="row"><button type="button" className="btn" onClick={() => idz('budzet')}>{budzet ? 'Otwórz budżet' : 'Ustaw budżet'}</button></div>
           </section>
 
           <section className="card stat span4">

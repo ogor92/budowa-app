@@ -247,3 +247,41 @@ a.btn { text-decoration: none; }
 .pr-sum .pr-total { padding-top: 8px; border-top: 1px solid #1C1E21; font-size: 13px; font-weight: 600; color: #1C1E21; }
 .pr-foot { margin-top: 32px; padding-top: 12px; border-top: 1px solid #E2E0DA; color: #5F636B; font-size: 9px; }
 .confirm { padding: 16px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--bg); display: flex; flex-direction: column; gap: 12px; }
+
+/* Budżet i harmonogram */
+.span3 { grid-column: span 3; }
+.seg.tabs button { height: 28px; padding: 0 16px; }
+.banner { padding: 12px 16px; border-radius: var(--r-btn); border: 1px solid var(--warn); background: var(--surface); color: var(--text); line-height: 20px; }
+.banner strong { color: var(--warn); }
+.table.budget td { height: 52px; }
+.spent { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.spent > span:first-child { display: flex; justify-content: space-between; align-items: baseline; }
+.spent .bar-pct { width: auto; font-size: 12px; font-family: var(--mono); }
+.spent-bar { height: 4px; border: 0; }
+.btn.link.term { height: 28px; font-size: 13px; color: var(--text-2); text-decoration: none; justify-content: flex-start; white-space: nowrap; }
+.btn.link.term:hover { color: var(--accent); }
+.btn.link.term.empty { color: var(--accent); }
+.edit-row td { background: var(--bg); }
+.bar-wrap { display: flex; align-items: center; gap: 8px; }
+.bar-wrap .progress { flex: 1; }
+.bar-pct { width: 40px; text-align: right; font-size: 12px; }
+.input-month { height: 32px; padding: 0 8px; border: 1px solid var(--border); border-radius: var(--r-field); background: var(--surface); color: var(--text); font-family: var(--mono); }
+.add-grid.expense { grid-template-columns: minmax(0, 3fr) minmax(0, 1.4fr) minmax(0, 1.6fr) minmax(0, 1.4fr); }
+.tranche { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border); }
+.tranche-nr { width: 28px; height: 28px; border-radius: 14px; background: var(--bg); font-size: 12px; display: flex; align-items: center; justify-content: center; }
+.result-list .sum-line { padding-top: 8px; border-top: 1px solid var(--border); }
+.gantt .g-row { display: grid; min-height: 52px; align-items: center; border-bottom: 1px solid var(--border); }
+.gantt .g-head { min-height: 0; align-items: stretch; }
+.g-year { padding: 12px 0 0 8px; font-size: 12px; font-weight: 600; color: var(--text-2); border-left: 1px solid var(--border); }
+.g-month { height: 40px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--text-2); border-left: 1px solid var(--border); }
+.g-label { padding-left: 24px; align-self: center; }
+.g-head .g-label { align-self: center; }
+.g-bar { height: 24px; margin: 0 4px; border-radius: 4px; background: var(--accent-soft); border: 1px solid var(--accent); color: var(--accent); font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; padding-left: 8px; overflow: hidden; white-space: nowrap; cursor: grab; user-select: none; touch-action: none; }
+.g-bar:active { cursor: grabbing; }
+.g-handle { width: 8px; align-self: stretch; cursor: ew-resize; border-left: 1px solid var(--accent); }
+.g-cell { height: 52px; border: 0; border-left: 1px solid transparent; background: transparent; cursor: pointer; }
+.g-cell:hover { background: var(--accent-soft); }
+.g-tranche { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 12px; margin-left: -6px; }
+.diamond { width: 10px; height: 10px; transform: rotate(45deg); background: var(--ok); display: inline-block; flex: 0 0 auto; }
+.legend-bar { width: 16px; height: 10px; border-radius: 2px; background: var(--accent-soft); border: 1px solid var(--accent); display: inline-block; }
+@media (max-width: 760px) { .span3 { grid-column: span 6; } .add-grid.expense { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }

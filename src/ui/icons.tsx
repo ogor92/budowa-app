@@ -16,3 +16,4 @@ export const IconSearch = () => <Svg><circle cx="7" cy="7" r="4.5" /><path d="M1
 export const IconSpark = ({ color }: { color?: string }) => <Svg color={color}><path d="M8 2l1.5 4.5L14 8l-4.5 1.5L8 14l-1.5-4.5L2 8l4.5-1.5z" /></Svg>;
 export const IconCheck = ({ color }: { color?: string }) => <Svg color={color}><path d="M3 8.5l3 3 7-7" /></Svg>;
 export const IconChevron = ({ up }: { up?: boolean }) => <Svg><path d={up ? 'M4 10l4-4 4 4' : 'M4 6l4 4 4-4'} /></Svg>;
+export const IconWallet = () => <Svg><rect x="2" y="4" width="12" height="9" rx="1.5" /><path d="M2 6.5h12M10.5 9.5h1.5" /></Svg>;

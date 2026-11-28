@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { IconCalc, IconCheck, IconChevron, IconHome, IconList, IconSearch, IconSettings, IconSpark } from './ui/icons';
+import { IconCalc, IconCheck, IconChevron, IconHome, IconList, IconSearch, IconSettings, IconSpark, IconWallet } from './ui/icons';
 import { Pulpit } from './pages/Pulpit';
 import { Kalkulator } from './pages/Kalkulator';
 import { Kosztorys } from './pages/Kosztorys';
+import { Budzet } from './pages/Budzet';
 import { Ustawienia } from './pages/Ustawienia';
 import { PROJEKT } from './projekt';
 import { db } from './db/schema';
@@ -10,11 +11,11 @@ import { PrzyciskAktualizacji } from './ui/Aktualizacje';
 import { sprawdzWTle } from './lib/aktualizacje';
 
 export type Idz = (s: Strona, kalkId?: string) => void;
-export type Strona = 'pulpit' | 'kalkulatory' | 'kosztorys' | 'ustawienia';
+export type Strona = 'pulpit' | 'kalkulatory' | 'kosztorys' | 'budzet' | 'ustawienia';
 
 function stronaZAdresu(): Strona {
   const h = window.location.hash.replace('#/', '').split('/')[0];
-  return (['pulpit', 'kalkulatory', 'kosztorys', 'ustawienia'] as const).find((s) => s === h) ?? 'pulpit';
+  return (['pulpit', 'kalkulatory', 'kosztorys', 'budzet', 'ustawienia'] as const).find((s) => s === h) ?? 'pulpit';
 }
 const kalkZAdresu = () => window.location.hash.replace('#/', '').split('/')[1];
 
@@ -65,12 +66,15 @@ export function App() {
           <div className="nav-group eyebrow">Licz</div>
           {nav('kalkulatory', 'Kalkulatory', <IconCalc />)}
           {nav('kosztorys', 'Kosztorys', <IconList />)}
+          <div className="nav-group eyebrow">Prowadź budowę</div>
+          {nav('budzet', 'Budżet i harmonogram', <IconWallet />)}
           <div className="nav-spacer" />
           {nav('ustawienia', 'Ustawienia', <IconSettings />)}
         </nav>
         {strona === 'pulpit' && <Pulpit idz={idz} />}
         {strona === 'kalkulatory' && <Kalkulator key={kalk ?? 'bloczki'} id={kalk} idzDo={(id) => idz('kalkulatory', id)} poZapisie={oznaczZapis} />}
         {strona === 'kosztorys' && <Kosztorys idz={idz} poZapisie={oznaczZapis} />}
+        {strona === 'budzet' && <Budzet widok={kalk === 'harmonogram' ? 'harmonogram' : 'budzet'} idz={idz} poZapisie={oznaczZapis} />}
         {strona === 'ustawienia' && <Ustawienia poZapisie={oznaczZapis} />}
       </div>
     </div>
