@@ -6,6 +6,8 @@ import { Kosztorys } from './pages/Kosztorys';
 import { Ustawienia } from './pages/Ustawienia';
 import { PROJEKT } from './projekt';
 import { db } from './db/schema';
+import { PrzyciskAktualizacji } from './ui/Aktualizacje';
+import { sprawdzWTle } from './lib/aktualizacje';
 
 export type Strona = 'pulpit' | 'kalkulatory' | 'kosztorys' | 'ustawienia';
 
@@ -30,6 +32,8 @@ export function App() {
     });
   }, []);
 
+  useEffect(() => { sprawdzWTle(); }, []);
+
   const idz = (s: Strona) => { window.location.hash = `/${s}`; };
   const oznaczZapis = () => setZapisano(new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }));
 
@@ -48,6 +52,7 @@ export function App() {
             <span className="mono" style={{ fontSize: 12 }}>Ctrl K</span>
           </label>
         </div>
+        <PrzyciskAktualizacji />
         <span className="saved"><IconCheck color="var(--ok)" />Zapisano {zapisano}</span>
         <button type="button" className="btn small" title="Asystent AI – etap 8"><IconSpark color="var(--accent)" />Asystent<span className="mono muted" style={{ fontSize: 12 }}>Ctrl J</span></button>
       </header>

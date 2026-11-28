@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { db } from '../db/schema';
 import { ustawMotyw, wczytajMotyw, type Motyw } from '../ui/motyw';
+import { KartaAktualizacji } from '../ui/Aktualizacje';
 
 export function Ustawienia() {
   const [motyw, setMotyw] = useState<Motyw>(wczytajMotyw);
@@ -17,6 +18,7 @@ export function Ustawienia() {
     <main className="main">
       <div className="container" style={{ maxWidth: 720 }}>
         <h1>Ustawienia</h1>
+        <KartaAktualizacji />
         <section className="card">
           <h2>Wygląd</h2>
           <div className="row" style={{ justifyContent: 'space-between' }}>

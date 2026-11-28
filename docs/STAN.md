@@ -11,6 +11,9 @@ Ostatnia aktualizacja: 28.11.2026
 - Kosztorys: tabela pozycji, suma brutto i netto, źródło i data ceny, ostrzeżenie „stara cena” po 90 dniach, usuwanie.
 - Ustawienia: motyw, kopia zapasowa JSON.
 - CI: testy, typecheck i build przy każdym pushu; publikacja na GitHub Pages z gałęzi main.
+- Program na Windows (Tauri 2, instalator NSIS, bez uprawnień administratora). Wydanie: tag `v<wersja>` → GitHub Actions buduje instalator i `latest.json` w Releases.
+- Aktualizacje: Ustawienia → „Sprawdź i zaktualizuj” (sprawdza, pobiera z paskiem postępu, instaluje, uruchamia ponownie); przy starcie ciche sprawdzenie i przycisk „Zaktualizuj do …” w górnym pasku. Podgląd stanów w trybie dev: `?demo-aktualizacji`.
+- Czcionki IBM Plex wbudowane w program (działa offline).
 
 ## Następny krok
 - Pozostałe 10 kalkulatorów (wzory w specyfikacji: Google Doc „Baukit.app – analiza i specyfikacja kopii”).
@@ -18,4 +21,6 @@ Ostatnia aktualizacja: 28.11.2026
 - Ilości z PDF projektu Dom w anyżku 10 (wymiary ścian nie są na stronie Archonu).
 
 ## Uwagi
+- Klucz podpisu aktualizacji: sekret `TAURI_SIGNING_PRIVATE_KEY` w repo (Settings → Secrets → Actions). Klucz publiczny w `src-tauri/tauri.conf.json`. Utrata klucza = trzeba wygenerować nowy i raz zainstalować program ręcznie.
+- Jak wydać nową wersję: podbić `version` w package.json (i w src-tauri/Cargo.toml), commit, `git tag v<wersja>`, push z tagiem.
 - Ceny startowe z Baukit (paź 2026) – do zastąpienia ofertami hurtowni.

@@ -11,3 +11,4 @@
 - **Hurtownie:** woj. lubelskie (najlepiej okolice Lublina), ale bez ograniczania – dostawa możliwa z całej Polski.
 - **Projekt testowy:** Dom w anyżku 10 (Archon), dane w `data/projekt-dom-w-anyzku-10.json`.
 - **Asystent AI:** własny klucz Claude API (osobne rozliczenie, nie plan Pro); decyzja o zakupie – przy etapie 8. Program działa bez AI.
+- **Program na Windows:** instalator .exe (Tauri 2) budowany na GitHubie, aktualizacje jednym przyciskiem z paskiem postępu. Ostrzeżenie SmartScreen (brak płatnego certyfikatu) i osobne dane względem przeglądarki – zaakceptowane przez Roberta.
