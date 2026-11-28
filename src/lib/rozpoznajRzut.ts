@@ -1,5 +1,5 @@
 import type { Otwor, Pokoj, Punkt, Sciana, TypSciany } from '../db/schema';
-import { nowyId, obrysSciany, poleWielokata, zaokr } from './rzut';
+import { nowyId, obrysSciany, poleWielokata, punktWWielokacie, zaokr } from './rzut';
 
 /**
  * Rozpoznawanie rzutu z obrazu (bez AI).
@@ -16,7 +16,10 @@ export interface OpcjeRozpoznania {
   wymiary: [number, number];
   /** Pomieszczenia z karty projektu: [nazwa, powierzchnia m²]. */
   pokojeKarta?: [string, number][];
+  /** Napisy z warstwy tekstu PDF (środek napisu w pikselach wejścia) – nazwy pokoi wg położenia. */
+  napisy?: Napis[];
 }
+export interface Napis { t: string; x: number; y: number }
 export interface WynikRozpoznania {
   sciany: Sciana[];
   otwory: Otwor[];
@@ -33,6 +36,20 @@ const MARGINES = 15; // komórek wokół obrysu (30 cm)
 const GRUB_ZEWN = 0.44;
 
 /* ───────────── Maski i morfologia ───────────── */
+
+/**
+ * RGBA → jasność. Ściany na rysunkach są czarne lub szare, więc piksele wyraźnie kolorowe
+ * (rośliny, kominek, czerwone opisy pomieszczeń) traktujemy jak białe tło.
+ */
+export function jasnoscZRgba(rgba: Uint8ClampedArray | Uint8Array): Uint8Array {
+  const n = rgba.length / 4, lum = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const r = rgba[4 * i], g = rgba[4 * i + 1], b = rgba[4 * i + 2];
+    const kolor = Math.max(r, g, b) - Math.min(r, g, b);
+    lum[i] = kolor > 45 ? 255 : Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+  }
+  return lum;
+}
 
 /** Próg Otsu, ograniczony do rozsądnego zakresu (rysunki techniczne: ciemne kreski na jasnym tle). */
 export function progOtsu(lum: Uint8Array): number {
@@ -105,7 +122,7 @@ export function obrysBudynku(m: Uint8Array, w: number, h: number, zasieg: number
   const gr = grupy(m, w, h).sort((a, b) => b.n - a.n);
   if (!gr.length) return null;
   const r = { ...gr[0] };
-  const reszta = gr.slice(1).filter((g) => g.n >= gr[0].n * 0.03);
+  const reszta = gr.slice(1).filter((g) => g.n >= gr[0].n * 0.02);
   for (let zmiana = true; zmiana;) {
     zmiana = false;
     for (let i = reszta.length - 1; i >= 0; i--) {
@@ -172,7 +189,7 @@ function odcinki(m: Uint8Array, w: number, h: number, poziom: boolean): Odcinek[
 }
 
 /** Łączy współliniowe odcinki: przerwa zapełniona (skrzyżowanie) albo pusta 50–360 cm (otwór). */
-function polacz(m: Uint8Array, w: number, ods: Odcinek[], poziom: boolean): SurowaSciana[] {
+function polacz(m: Uint8Array, w: number, ods: Odcinek[], poziom: boolean, czyZewn: (o: Odcinek) => boolean = () => false): SurowaSciana[] {
   const at = (a: number, c: number) => m[poziom ? c * w + a : a * w + c];
   const posort = [...ods].sort((p, q) => p.c - q.c || p.a0 - q.a0);
   const grupy: Odcinek[][] = [];
@@ -191,7 +208,9 @@ function polacz(m: Uint8Array, w: number, ods: Odcinek[], poziom: boolean): Suro
       const cc = Math.round(cur.c - 0.5);
       let pelne = 0; for (let a = g0; a <= g1; a++) pelne += at(a, cc);
       if (pelne / dl >= 0.7) { cur.a1 = o.a1; continue; }
-      if (dl * G >= 0.5 && dl * G <= 3.6 && pelne / dl < 0.3) { cur.przerwy.push({ g0, g1 }); cur.a1 = o.a1; continue; }
+      // W ścianie zewnętrznej okna tarasowe bywają bardzo szerokie – każda pusta przerwa to otwór.
+      const maxOtw = czyZewn(o) ? Infinity : 3.6;
+      if (dl * G >= 0.5 && dl * G <= maxOtw && pelne / dl < 0.3) { cur.przerwy.push({ g0, g1 }); cur.a1 = o.a1; continue; }
       wynik.push(cur); cur = { poziom, c: o.c, t: o.t, a0: o.a0, a1: o.a1, przerwy: [] };
     }
     if (cur) wynik.push(cur);
@@ -270,6 +289,20 @@ export function dopasujNazwy(pola: number[], karta: [string, number][]): (string
   return wynik;
 }
 
+/** Słowa, które na rzutach oznaczają pomieszczenia (oprócz słów z nazw na karcie). */
+const SLOWA_POKOI = ['salon', 'jadalnia', 'kuchnia', 'pokój', 'pokoj', 'sypialnia', 'gabinet', 'łazienka', 'wc', 'toaleta', 'kotłownia', 'wiatrołap', 'korytarz', 'hol', 'hall', 'spiżarnia', 'pralnia', 'garderoba', 'schody', 'garaż', 'pomieszczenie', 'techniczne', 'gospodarcze', 'antresola', 'strych', 'poddasze'];
+const normuj = (t: string) => t.toLocaleLowerCase('pl').replace(/[^a-ząćęłńóśźż]/g, '');
+
+/** Nazwy pokoi z napisów leżących w środku: słowa w kolejności czytania, połączone „ + ”. */
+export function nazwyZNapisow(pokoje: Punkt[][], napisy: { t: string; x: number; y: number }[], karta: [string, number][] = []): (string | null)[] {
+  const slowa = new Set([...SLOWA_POKOI, ...karta.flatMap(([n]) => n.split(/\s+/).map(normuj).filter((w) => w.length >= 2))]);
+  return pokoje.map((p) => {
+    const w = napisy.filter((n) => slowa.has(normuj(n.t)) && punktWWielokacie(n, p)).sort((a, b) => a.y - b.y || a.x - b.x);
+    const unik = [...new Set(w.map((n) => normuj(n.t)))].map((k) => w.find((n) => normuj(n.t) === k)!.t.replace(/[,.;:]+$/, ''));
+    return unik.length ? unik.map((t) => t.charAt(0).toLocaleUpperCase('pl') + t.slice(1).toLocaleLowerCase('pl')).join(' + ') : null;
+  });
+}
+
 /* ───────────── Główna funkcja ───────────── */
 
 /**
@@ -292,8 +325,19 @@ function rozpoznajZProgiem(obraz: ObrazSzary, opcje: OpcjeRozpoznania, prog: num
   // 1. Obrys budynku: zgrubna skala z wycinka, usunięcie cienkich linii, największa grupa.
   const dMax = Math.max(...opcje.wymiary), dMin = Math.min(...opcje.wymiary);
   const pxNaMZgrubnie = Math.max(w, h) / dMax;
-  const r0 = Math.max(1, Math.round(0.04 * pxNaMZgrubnie));
-  const grupa = obrysBudynku(otwarcie(maska, w, h, r0), w, h, Math.round(0.6 * pxNaMZgrubnie));
+  // Zostają tylko najgrubsze plamy (ściany zewnętrzne ~44 cm): meble, tekst, rośliny i ściany działowe znikają.
+  // Gdy ściany zewnętrzne są narysowane cieniej (np. sam mur 24 cm), próbujemy mniejszego filtra
+  // i bierzemy obrys o proporcjach najbliższych wymiarom z karty.
+  const proporcja = dMax / dMin;
+  let grupa: Ramka | null = null, najlepszaOdch = Infinity;
+  for (const grub of [0.11, 0.07, 0.04]) {
+    const g = obrysBudynku(otwarcie(maska, w, h, Math.max(1, Math.round(grub * pxNaMZgrubnie))), w, h, Math.round(2 * pxNaMZgrubnie));
+    if (!g || g.x1 - g.x0 < 20 || g.y1 - g.y0 < 20) continue;
+    const pr = Math.max(g.x1 - g.x0, g.y1 - g.y0) / Math.min(g.x1 - g.x0, g.y1 - g.y0);
+    const odch = Math.abs(pr / proporcja - 1);
+    if (odch < najlepszaOdch - 0.01) { grupa = g; najlepszaOdch = odch; }
+    if (odch <= 0.04) break;
+  }
   if (!grupa || grupa.x1 - grupa.x0 < 20 || grupa.y1 - grupa.y0 < 20) {
     return { sciany: [], otwory: [], pokoje: [], obrys: { x0: 0, y0: 0, x1: w, y1: h }, szerM: opcje.wymiary[0], wysM: opcje.wymiary[1], ostrzezenia: ['Nie znalazłem ścian w zaznaczeniu. Zaznacz sam rzut parteru, razem ze ścianami zewnętrznymi.'] };
   }
@@ -308,6 +352,9 @@ function rozpoznajZProgiem(obraz: ObrazSzary, opcje: OpcjeRozpoznania, prog: num
   const gw = nx + 2 * MARGINES, gh = ny + 2 * MARGINES;
   const sx = bw / nx, sy = bh / ny; // piksele wejścia na komórkę
   const surowa = new Uint8Array(gw * gh);
+  /** Cienkie linie (skrzydła i łuki drzwi) bywają jaśniejsze, zwłaszcza pod znakiem wodnym – osobny, jaśniejszy próg. */
+  const linieSurowe = new Uint8Array(gw * gh);
+  const progLinii = Math.max(prog, 222);
   for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
     const xa = grupa.x0 + (i - MARGINES) * sx, ya = grupa.y0 + (j - MARGINES) * sy;
     const x0 = Math.max(0, Math.floor(xa)), x1 = Math.min(w - 1, Math.max(x0, Math.ceil(xa + sx) - 1));
@@ -316,15 +363,20 @@ function rozpoznajZProgiem(obraz: ObrazSzary, opcje: OpcjeRozpoznania, prog: num
     let s = 0, n = 0;
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { s += lum[y * w + x]; n++; }
     surowa[j * gw + i] = n && s / n < prog ? 1 : 0;
+    linieSurowe[j * gw + i] = n && s / n < progLinii ? 1 : 0;
   }
   // Tylko wnętrze obrysu (+2 komórki) – rysunki obok i wymiary na zewnątrz nie przeszkadzają.
   for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
-    if (i < MARGINES - 2 || j < MARGINES - 2 || i > MARGINES + nx + 1 || j > MARGINES + ny + 1) surowa[j * gw + i] = 0;
+    if (i < MARGINES - 2 || j < MARGINES - 2 || i > MARGINES + nx + 1 || j > MARGINES + ny + 1) { surowa[j * gw + i] = 0; linieSurowe[j * gw + i] = 0; }
   }
   const sc = otwarcie(surowa, gw, gh, 2); // usuwa kreski do ok. 8 cm
 
   // 3. Ściany.
-  const surowe = [...polacz(sc, gw, odcinki(sc, gw, gh, true), true), ...polacz(sc, gw, odcinki(sc, gw, gh, false), false)];
+  const przyLicu = (poziom: boolean) => (o: Odcinek) => {
+    const lim = poziom ? ny : nx, c0 = o.c - o.t / 2 - MARGINES, c1 = o.c + o.t / 2 - MARGINES;
+    return (c0 >= -4 && c0 <= 13) || (c1 <= lim + 4 && c1 >= lim - 13);
+  };
+  const surowe = [...polacz(sc, gw, odcinki(sc, gw, gh, true), true, przyLicu(true)), ...polacz(sc, gw, odcinki(sc, gw, gh, false), false, przyLicu(false))];
   const doM = (k: number) => (k - MARGINES) * G;
   type Robocza = { s: SurowaSciana; typ: TypSciany; os: number; od: number; do: number; grub: number };
   const robocze: Robocza[] = surowe.map((s) => {
@@ -374,11 +426,24 @@ function rozpoznajZProgiem(obraz: ObrazSzary, opcje: OpcjeRozpoznania, prog: num
     const j0 = Math.max(0, Math.round(Math.min(...ys) / G) + MARGINES), j1 = Math.min(ph, Math.round(Math.max(...ys) / G) + MARGINES);
     for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) zajete[j * pw + i] = 1;
   }
+  // Ściany z rysunku też zamykają pokoje (gdy jakiś kawałek ściany nie został rozpoznany),
+  // a linia obrysu odcina pokoje od zewnątrz (wnęki, wejście).
+  // Surowy rysunek (pogrubiony o 1 komórkę): skrzydła i łuki drzwi domykają przejścia między pokojami.
+  const linie = dylatuj(linieSurowe, gw, gh, 1);
+  const model = new Uint8Array(zajete);
+  const sciana = new Uint8Array(zajete); // same ściany (model + grube kreski rysunku + obrys) – granice pokoi
+  for (let k = 0; k < pw * ph; k++) if (sc[k]) sciana[k] = 1;
+  for (let k = 0; k < pw * ph; k++) if (sciana[k] || linie[k]) zajete[k] = 1;
+  for (const m of [zajete, sciana]) {
+    for (let i = MARGINES; i <= MARGINES + nx; i++) { m[MARGINES * pw + i] = 1; m[(MARGINES + ny) * pw + i] = 1; }
+    for (let j = MARGINES; j <= MARGINES + ny; j++) { m[j * pw + MARGINES] = 1; m[j * pw + MARGINES + nx] = 1; }
+  }
   const lab = new Int32Array(pw * ph);
-  const obszary: { nr: number; n: number; brzeg: boolean }[] = [];
+  const obszary: { nr: number; n: number; brzeg: boolean; probka: Punkt }[] = [];
   for (let k = 0; k < pw * ph; k++) {
     if (zajete[k] || lab[k]) continue;
     const nr = obszary.length + 1; const st = [k]; lab[k] = nr;
+    const probka = { x: zaokr((k % pw + 0.5 - MARGINES) * G, 3), y: zaokr((Math.floor(k / pw) + 0.5 - MARGINES) * G, 3) };
     let n = 0, brzeg = false;
     while (st.length) {
       const q = st.pop()!, x = q % pw, y = (q - x) / pw; n++;
@@ -388,11 +453,56 @@ function rozpoznajZProgiem(obraz: ObrazSzary, opcje: OpcjeRozpoznania, prog: num
         const z = yy * pw + xx; if (!zajete[z] && !lab[z]) { lab[z] = nr; st.push(z); }
       }
     }
-    obszary.push({ nr, n, brzeg });
+    obszary.push({ nr, n, brzeg, probka });
   }
-  const pokojeObszary = obszary.filter((o) => !o.brzeg && o.n * G * G >= 0.5);
-  const wielokaty = pokojeObszary.map((o) => obrysObszaru(lab, pw, ph, o.nr).map((p) => ({ x: zaokr((p.x - MARGINES) * G, 3), y: zaokr((p.y - MARGINES) * G, 3) })));
-  const nazwy = dopasujNazwy(wielokaty.map(poleWielokata), opcje.pokojeKarta ?? []);
+  const naPunkty = (nr: number) => obrysObszaru(lab, pw, ph, nr).map((p) => ({ x: zaokr((p.x - MARGINES) * G, 3), y: zaokr((p.y - MARGINES) * G, 3) }));
+  const kandydaci = obszary.filter((o) => !o.brzeg && o.n * G * G >= 0.8).map((o) => ({ o, w: naPunkty(o.nr) }));
+  // Wnęka w obrysie bez ściany zewnętrznej (wejście, podcień) to dwór, nie pokój.
+  const naObrysie = (k: number) => { const x = k % pw, y = (k - x) / pw; return ((x === MARGINES || x === MARGINES + nx) && y >= MARGINES && y <= MARGINES + ny) || ((y === MARGINES || y === MARGINES + ny) && x >= MARGINES && x <= MARGINES + nx); };
+  const otwartych = new Map<number, number>();
+  for (let k = 0; k < pw * ph; k++) {
+    if (!naObrysie(k) || model[k] || sc[k]) continue;
+    // Pierwszy obszar w głąb (do 8 cm) – przy obrysie bywa cienka kreska stopnia albo progu.
+    for (const d of [-1, 1, -pw, pw]) {
+      for (let r = 1; r <= 4; r++) { const z = k + d * r; if (z < 0 || z >= pw * ph || sciana[z]) break; if (lab[z]) { otwartych.set(lab[z], (otwartych.get(lab[z]) ?? 0) + 1); break; } }
+    }
+  }
+  // Rozrost: obszary zajmują komórki mebli i cienkich linii aż do ścian (szafki przy ścianie nie zmniejszają podłogi).
+  const zewnetrzne = new Set([...obszary.filter((o) => o.brzeg).map((o) => o.nr), ...kandydaci.filter((k) => (otwartych.get(k.o.nr) ?? 0) * G >= 0.5).map((k) => k.o.nr)]);
+  const rozrost = (ziarna: Set<number>): Int32Array => {
+    const l = new Int32Array(lab), kolejka: number[] = [];
+    for (let k = 0; k < pw * ph; k++) if (ziarna.has(l[k])) kolejka.push(k);
+    for (let q = 0; q < kolejka.length; q++) {
+      const k = kolejka[q], x = k % pw;
+      for (const z of [x > 0 ? k - 1 : -1, x < pw - 1 ? k + 1 : -1, k - pw, k + pw]) {
+        if (z < 0 || z >= pw * ph || sciana[z] || ziarna.has(l[z]) || zewnetrzne.has(l[z])) continue;
+        l[z] = l[k]; kolejka.push(z);
+      }
+    }
+    return l;
+  };
+  const otwarteOk = kandydaci.filter((k) => (otwartych.get(k.o.nr) ?? 0) * G < 0.5);
+  // Obszar leżący w środku innego (stół, kanapa, wyspa kuchenna narysowane konturem) to mebel, nie pokój.
+  const bezWyspy = otwarteOk.filter((k) => !otwarteOk.some((inny) => inny !== k && poleWielokata(inny.w) > poleWielokata(k.w) && punktWWielokacie(k.o.probka, inny.w)));
+  // Pokój po rozroście jest ograniczony głównie ścianami; obszar otoczony liniami to mebel (łóżko, szafa przy ścianie).
+  const l1 = rozrost(new Set(bezWyspy.map((k) => k.o.nr)));
+  const bs = new Map<number, number>(), bl = new Map<number, number>();
+  for (let k = 0; k < pw * ph; k++) {
+    const l = l1[k]; if (!l) continue;
+    for (const z of [k - 1, k + 1, k - pw, k + pw]) {
+      if (z < 0 || z >= pw * ph || l1[z] === l) continue;
+      const m = sciana[z] ? bs : bl; m.set(l, (m.get(l) ?? 0) + 1);
+    }
+  }
+  const udzialScian = (nr: number) => { const a = bs.get(nr) ?? 0, b = bl.get(nr) ?? 0; return a + b ? a / (a + b) : 0; };
+  const pokojeNr = bezWyspy.filter((k) => udzialScian(k.o.nr) >= 0.6).map((k) => k.o.nr);
+  lab.set(rozrost(new Set(pokojeNr)));
+  const wielokaty = pokojeNr.map(naPunkty);
+  // Nazwy: najpierw napisy z PDF leżące w pokoju, potem dopasowanie po powierzchni do karty.
+  const naM = (n: Napis): Napis => ({ t: n.t, x: ((n.x - grupa!.x0) / bw) * szerM, y: ((n.y - grupa!.y0) / bh) * wysM });
+  const zNapisow = nazwyZNapisow(wielokaty, (opcje.napisy ?? []).map(naM), opcje.pokojeKarta);
+  const zPola = dopasujNazwy(wielokaty.map(poleWielokata), opcje.pokojeKarta ?? []);
+  const nazwy = wielokaty.map((_, i) => zNapisow[i] ?? (opcje.napisy?.length ? null : zPola[i]));
   let nrPokoju = 0;
   const pokoje: Pokoj[] = wielokaty.map((punkty, i) => ({ id: nowyId(), nazwa: nazwy[i] ?? `Pomieszczenie ${++nrPokoju}`, punkty }));
 

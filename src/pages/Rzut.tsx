@@ -7,7 +7,7 @@ import {
   rzutNaOdcinek, skalaZDlugosci, skalaZPowierzchni, srodekWielokata, TYPY_SCIAN, wKierunku, zestawienie,
 } from '../lib/rzut';
 import { ustawWartosciKalkulatora } from './Kalkulator';
-import { podkladPoRozpoznaniu, rozpoznajRzut } from '../lib/rozpoznajRzut';
+import { jasnoscZRgba, podkladPoRozpoznaniu, rozpoznajRzut } from '../lib/rozpoznajRzut';
 import type { Idz } from '../App';
 
 type Narzedzie = 'zaznacz' | 'sciana' | 'okno' | 'drzwi' | 'pokoj' | 'wymiar' | 'skala' | 'rozpoznaj';
@@ -114,10 +114,10 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   };
   const sciezka = (pts: Punkt[]) => pts.map((p, i) => `${i ? 'L' : 'M'}${ek(p).x.toFixed(1)} ${ek(p).y.toFixed(1)}`).join('') + 'Z';
 
-  const dopasuj = useCallback(() => {
+  const dopasuj = useCallback((tylkoRzut = false) => {
     if (!rz) return;
     const pts: Punkt[] = rz.sciany.flatMap((s) => [s.a, s.b]).concat(rz.pokoje.flatMap((p) => p.punkty));
-    if (rz.podklad?.widoczny) { const p = rz.podklad; pts.push({ x: p.x, y: p.y }, { x: p.x + p.szerPx * p.mNaPx, y: p.y + p.wysPx * p.mNaPx }); }
+    if (rz.podklad?.widoczny && !(tylkoRzut && pts.length)) { const p = rz.podklad; pts.push({ x: p.x, y: p.y }, { x: p.x + p.szerPx * p.mNaPx, y: p.y + p.wysPx * p.mNaPx }); }
     if (!pts.length) { setWidok({ zoom: 48, x: 40, y: 40 }); return; }
     const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
     const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
@@ -125,8 +125,8 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
     setWidok({ zoom, x: (rozmiar.w - (maxX - minX) * zoom) / 2 - minX * zoom, y: (rozmiar.h - (maxY - minY) * zoom) / 2 - minY * zoom });
   }, [rz, rozmiar]);
   const dopasowano = useRef(false);
-  const [doDopasowania, setDoDopasowania] = useState(false);
-  useEffect(() => { if (doDopasowania) { setDoDopasowania(false); dopasuj(); } }, [doDopasowania, dopasuj]);
+  const [doDopasowania, setDoDopasowania] = useState<false | true | 'rzut'>(false);
+  useEffect(() => { if (doDopasowania) { setDoDopasowania(false); dopasuj(doDopasowania === 'rzut'); } }, [doDopasowania, dopasuj]);
   useEffect(() => { if (rz && !dopasowano.current && rozmiar.w > 100) { dopasowano.current = true; dopasuj(); } }, [rz, rozmiar, dopasuj]);
   useEffect(() => { dopasowano.current = false; }, [kondygnacja]);
 
@@ -329,20 +329,20 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
       ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
       ctx.drawImage(img, x0, y0, x1 - x0, y1 - y0, 0, 0, c.width, c.height);
       const px = ctx.getImageData(0, 0, c.width, c.height).data;
-      const lum = new Uint8Array(c.width * c.height);
-      for (let i = 0; i < lum.length; i++) lum[i] = Math.round(0.299 * px[4 * i] + 0.587 * px[4 * i + 1] + 0.114 * px[4 * i + 2]);
-      const karta = (PROJEKT.pomieszczenia[kondygnacja] ?? []).map((k) => [String(k[0]), Number(k[1])] as [string, number]);
-      const w = rozpoznajRzut({ w: c.width, h: c.height, lum }, { wymiary: [wym[0], wym[1]], pokojeKarta: karta });
+      const lum = jasnoscZRgba(px);
+      // Poddasze: nazwy dopasowujemy do powierzchni podłogi (w nawiasach na karcie), nie do Pu.
+      const karta = ((kondygnacja === 'poddasze' ? PROJEKT.podlogaPoddasza?.pomieszczenia : undefined) ?? PROJEKT.pomieszczenia[kondygnacja] ?? []).map((k) => [String(k[0]), Number(k[1])] as [string, number]);
+      const napisy = (p.teksty ?? []).map((n) => ({ t: n.t, x: (n.x - x0) * f, y: (n.y - y0) * f })).filter((n) => n.x >= 0 && n.y >= 0 && n.x < c.width && n.y < c.height);
+      const w = rozpoznajRzut({ w: c.width, h: c.height, lum }, { wymiary: [wym[0], wym[1]], pokojeKarta: karta, napisy });
       if (!w.sciany.length) { setRaport({ sciany: 0, okna: 0, drzwi: 0, pokoje: 0, nazwane: 0, ostrzezenia: w.ostrzezenia }); return; }
       zmien((r) => ({ ...r, sciany: w.sciany, otwory: w.otwory, pokoje: w.pokoje, podklad: podkladPoRozpoznaniu(r.podklad!, { x: x0, y: y0 }, f, w) }));
-      const nazwy = new Set(karta.map((k) => k[0]));
       setRaport({
         sciany: w.sciany.length, okna: w.otwory.filter((o) => o.typ === 'okno').length, drzwi: w.otwory.filter((o) => o.typ === 'drzwi').length,
-        pokoje: w.pokoje.length, nazwane: w.pokoje.filter((x) => nazwy.has(x.nazwa)).length, ostrzezenia: w.ostrzezenia,
+        pokoje: w.pokoje.length, nazwane: w.pokoje.filter((x) => !/^Pomieszczenie \d+$/.test(x.nazwa)).length, ostrzezenia: w.ostrzezenia,
       });
       zakonczLancuch();
       setNarz('zaznacz');
-      setDoDopasowania(true);
+      setDoDopasowania('rzut');
     } catch (e) {
       setBlad(`Nie udało się rozpoznać rzutu: ${String(e)}`);
     } finally {
@@ -357,22 +357,42 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
     try {
       let obraz: string;
       let nazwa = f.name;
+      let teksty: Podklad['teksty'];
       if (f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')) {
         const pdfjs = await import('pdfjs-dist');
         const { default: worker } = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
         pdfjs.GlobalWorkerOptions.workerSrc = worker;
         const pdf = await pdfjs.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
         const strona = await pdf.getPage(1);
-        const vp = strona.getViewport({ scale: 2 });
+        // 288 dpi (skala 4, maks. 5000 px): ściany działowe 12 cm mają wtedy ok. 7 px – potrzebne do „Rozpoznaj”.
+        const v1 = strona.getViewport({ scale: 1 });
+        const vp = strona.getViewport({ scale: Math.min(4, 5000 / Math.max(v1.width, v1.height)) });
         const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
         await strona.render({ canvas: c, canvasContext: c.getContext('2d')!, viewport: vp }).promise;
-        obraz = c.toDataURL('image/jpeg', 0.85);
+        obraz = c.toDataURL('image/jpeg', 0.9);
+        // Warstwa tekstu (nazwy pomieszczeń) z położeniem w pikselach obrazu.
+        try {
+          const tc = await strona.getTextContent();
+          teksty = [];
+          for (const it of tc.items) {
+            if (!('str' in it) || !/\p{L}{2,}/u.test(it.str)) continue;
+            const m = pdfjs.Util.transform(vp.transform, it.transform);
+            const wys = Math.hypot(m[2], m[3]);
+            for (const [i, slowo] of it.str.split(/\s+/).entries()) {
+              if (!slowo) continue;
+              // Proporcjonalne położenie słowa w napisie (wystarcza do sprawdzenia, w którym pokoju leży).
+              const czesc = it.str.length ? (it.str.indexOf(slowo, i ? 1 : 0) + slowo.length / 2) / it.str.length : 0.5;
+              teksty.push({ t: slowo, x: m[4] + it.width * vp.scale * czesc, y: m[5] - wys / 2 });
+            }
+            if (teksty.length > 3000) break;
+          }
+        } catch { teksty = undefined; }
         nazwa = `${f.name}, str. 1${pdf.numPages > 1 ? ` z ${pdf.numPages}` : ''}`;
       } else {
         obraz = await new Promise<string>((ok, err) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.onerror = err; r.readAsDataURL(f); });
       }
       const img = await new Promise<HTMLImageElement>((ok, err) => { const i = new Image(); i.onload = () => ok(i); i.onerror = err; i.src = obraz; });
-      const p: Podklad = { obraz, szerPx: img.naturalWidth, wysPx: img.naturalHeight, mNaPx: 15 / img.naturalWidth, x: 0, y: 0, krycie: 0.5, widoczny: true, nazwa };
+      const p: Podklad = { obraz, szerPx: img.naturalWidth, wysPx: img.naturalHeight, mNaPx: 15 / img.naturalWidth, x: 0, y: 0, krycie: 0.5, widoczny: true, nazwa, ...(teksty?.length ? { teksty } : {}) };
       zmien((r) => ({ ...r, podklad: p }));
       setDoDopasowania(true);
       setNarz('rozpoznaj'); setLancuch([]);
@@ -423,7 +443,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
             <button type="button" className="btn small" aria-label="Pomniejsz" onClick={() => setWidok((w) => ({ ...w, zoom: Math.max(8, w.zoom / 1.25), x: rozmiar.w / 2 - (rozmiar.w / 2 - w.x) / 1.25, y: rozmiar.h / 2 - (rozmiar.h / 2 - w.y) / 1.25 }))}>−</button>
             <span className="zoom-pct">{zoomPct}%</span>
             <button type="button" className="btn small" aria-label="Powiększ" onClick={() => setWidok((w) => ({ ...w, zoom: Math.min(400, w.zoom * 1.25), x: rozmiar.w / 2 - (rozmiar.w / 2 - w.x) * 1.25, y: rozmiar.h / 2 - (rozmiar.h / 2 - w.y) * 1.25 }))}>+</button>
-            <button type="button" className="btn small" onClick={dopasuj}>Dopasuj</button>
+            <button type="button" className="btn small" onClick={() => dopasuj()}>Dopasuj</button>
           </div>
         </div>
 
@@ -556,7 +576,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
               <dt>Ściany</dt><dd>{raport.sciany}</dd>
               <dt>Okna · drzwi</dt><dd>{raport.okna} · {raport.drzwi}</dd>
               <dt>Pomieszczenia</dt><dd>{raport.pokoje}</dd>
-              <dt>Nazwy z karty</dt><dd>{raport.nazwane} z {raport.pokoje}</dd>
+              <dt>Z nazwą</dt><dd>{raport.nazwane} z {raport.pokoje}</dd>
             </dl>
             {raport.ostrzezenia.map((o) => <p key={o} className="field-error" style={{ fontSize: 13, lineHeight: '20px' }}>{o}</p>)}
             {raport.sciany > 0 && <span className="muted" style={{ fontSize: 12, lineHeight: '18px' }}>To szkic. Porównaj z podkładem i popraw: drzwi wejściowe, przejścia bez drzwi, schody.</span>}

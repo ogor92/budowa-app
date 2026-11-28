@@ -107,5 +107,46 @@
    ]
   ]
  },
- "uwagi": "Wymiary zewnętrzne z karty: 9,00 × 12,00 m. Kotłowni nie wlicza się do powierzchni domu. Na poddaszu w nawiasach powierzchnia podłogi."
+ "uwagi": "Wymiary zewnętrzne z karty: 9,00 × 12,00 m. Kotłowni nie wlicza się do powierzchni domu. Na poddaszu w nawiasach powierzchnia podłogi.",
+ "podlogaPoddasza": {
+  "opis": "Powierzchnia podłogi pomieszczeń poddasza (w nawiasach na karcie) – do rozpoznawania rzutu",
+  "pomieszczenia": [
+   [
+    "Pokój",
+    13.39
+   ],
+   [
+    "Pokój",
+    13.25
+   ],
+   [
+    "Pokój",
+    13.39
+   ],
+   [
+    "Pokój",
+    12.06
+   ],
+   [
+    "Korytarz",
+    8.85
+   ],
+   [
+    "Schody",
+    5.74
+   ],
+   [
+    "Pralnia",
+    6.51
+   ],
+   [
+    "Garderoba",
+    5.47
+   ],
+   [
+    "Pralnia",
+    5.14
+   ]
+  ]
+ }
 }

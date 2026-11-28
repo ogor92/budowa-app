@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dopasujNazwy, obrysObszaru, podkladPoRozpoznaniu, rozpoznajRzut, type ObrazSzary } from './rozpoznajRzut';
+import { dopasujNazwy, nazwyZNapisow, obrysObszaru, podkladPoRozpoznaniu, rozpoznajRzut, type ObrazSzary } from './rozpoznajRzut';
 import { dlugoscSciany, poleWielokata } from './rzut';
 
 /* Sztuczny rzut 9 × 12 m (50 px/m, 1 m marginesu), rysowany jak na karcie projektu:
@@ -111,6 +111,11 @@ describe('pomocnicze', () => {
     const o = obrysObszaru(lab, 3, 2, 1);
     expect(o).toHaveLength(6);
     expect(poleWielokata(o)).toBe(5);
+  });
+  it('nazwy z napisów PDF: słowa w pokoju, w kolejności czytania, bez liczb i dubli', () => {
+    const pokoje = [[{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 4 }, { x: 0, y: 4 }], [{ x: 4, y: 0 }, { x: 8, y: 0 }, { x: 8, y: 4 }, { x: 4, y: 4 }], [{ x: 0, y: 4 }, { x: 8, y: 4 }, { x: 8, y: 6 }, { x: 0, y: 6 }]];
+    const napisy = [{ t: 'Jadalnia', x: 2.5, y: 1 }, { t: 'Salon', x: 1, y: 1 }, { t: '30,85', x: 1, y: 1.3 }, { t: 'KUCHNIA,', x: 6, y: 2 }, { t: 'Kuchnia', x: 6, y: 3 }, { t: 'archon', x: 2, y: 5 }];
+    expect(nazwyZNapisow(pokoje, napisy)).toEqual(['Salon + Jadalnia', 'Kuchnia', null]);
   });
   it('nazwy po powierzchni: najbliższe pary, bez dubli, poza 25% brak nazwy', () => {
     expect(dopasujNazwy([13, 30, 5], [['Salon', 30.85], ['Kuchnia', 13.38], ['Garaż', 20]])).toEqual(['Kuchnia', 'Salon', null]);

@@ -87,7 +87,7 @@ export type TypSciany = 'zewn' | 'nosna' | 'dzialowa';
 export interface Sciana { id: string; a: Punkt; b: Punkt; typ: TypSciany }
 export interface Otwor { id: string; scianaId: string; /** położenie środka wzdłuż ściany, 0–1 */ t: number; typ: 'okno' | 'drzwi'; szer: number; wys: number }
 export interface Pokoj { id: string; nazwa: string; punkty: Punkt[] }
-export interface Podklad { obraz: string; szerPx: number; wysPx: number; /** metry na piksel obrazu */ mNaPx: number; x: number; y: number; krycie: number; widoczny: boolean; nazwa: string }
+export interface Podklad { obraz: string; szerPx: number; wysPx: number; /** metry na piksel obrazu */ mNaPx: number; x: number; y: number; krycie: number; widoczny: boolean; nazwa: string; /** Napisy z warstwy tekstu PDF (środek, piksele obrazu) – do nazw pokoi przy „Rozpoznaj”. */ teksty?: { t: string; x: number; y: number }[] }
 export type Kondygnacja = 'parter' | 'poddasze';
 export interface Rzut {
   id: string; // `${projektId}:${kondygnacja}`
