@@ -7,6 +7,8 @@ import {
   rzutNaOdcinek, skalaZDlugosci, skalaZPowierzchni, srodekWielokata, TYPY_SCIAN, wKierunku, zestawienie,
 } from '../lib/rzut';
 import { ustawWartosciKalkulatora } from './Kalkulator';
+import { utworzKopie } from '../lib/kopia';
+import { zapiszPlik } from '../lib/zapisz';
 import { jasnoscZRgba, podkladPoRozpoznaniu, rozpoznajRzut } from '../lib/rozpoznajRzut';
 import type { Idz } from '../App';
 
@@ -68,6 +70,9 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   const [wczytuje, setWczytuje] = useState(false);
   /** Początek zaznaczania prostokąta przeciąganiem (Rozpoznaj, Skala). */
   const zaznStart = useRef<{ cx: number; cy: number; q: Punkt } | null>(null);
+  /** Nowy zrzut wybrany, gdy na kondygnacji jest już rzut – czeka na decyzję (zapisać poprzedni?). */
+  const [nowyPlik, setNowyPlik] = useState<File | null>(null);
+  const [zapisujeKopie, setZapisujeKopie] = useState(false);
   const [blad, setBlad] = useState('');
   const kartaWym = PROJEKT.wymiaryM;
   const [rozWym, setRozWym] = useState<[string, string]>([fmtPl(kartaWym.szerokosc, 2), fmtPl(kartaWym.dlugosc, 2)]);
@@ -377,6 +382,29 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   }
 
   /* ── podkład ── */
+  /** Nowy zrzut zastępuje cały rzut tej kondygnacji – jeśli coś już jest, najpierw pytamy, czy zapisać kopię. */
+  function wybranoPlik(f: File | undefined) {
+    if (!f || !rz) return;
+    if (rz.sciany.length || rz.pokoje.length || rz.otwory.length || rz.podklad) setNowyPlik(f);
+    else wczytajPodklad(f);
+  }
+
+  async function zapiszIWgraj() {
+    if (!nowyPlik) return;
+    setZapisujeKopie(true); setBlad('');
+    try {
+      const k = await utworzKopie();
+      const wynik = await zapiszPlik(`budowa-kopia-${k.data.slice(0, 10)}-przed-nowym-rzutem.json`, JSON.stringify(k, null, 2), { name: 'Kopia JSON', extensions: ['json'] }, 'application/json');
+      if (!wynik) return; // anulowano okno zapisu – nic nie usuwamy
+      const f = nowyPlik; setNowyPlik(null);
+      await wczytajPodklad(f);
+    } catch (e) {
+      setBlad(`Nie udało się zapisać kopii: ${String(e)}. Poprzedni rzut został bez zmian.`);
+    } finally {
+      setZapisujeKopie(false);
+    }
+  }
+
   async function wczytajPodklad(f: File | undefined) {
     if (!f) return;
     setWczytuje(true); setBlad('');
@@ -419,7 +447,9 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
       }
       const img = await new Promise<HTMLImageElement>((ok, err) => { const i = new Image(); i.onload = () => ok(i); i.onerror = err; i.src = obraz; });
       const p: Podklad = { obraz, szerPx: img.naturalWidth, wysPx: img.naturalHeight, mNaPx: 15 / img.naturalWidth, x: 0, y: 0, krycie: 0.5, widoczny: true, nazwa, ...(teksty?.length ? { teksty } : {}) };
-      zmien((r) => ({ ...r, podklad: p }));
+      // Nowy zrzut = nowy rzut: poprzednie ściany, otwory i pokoje tej kondygnacji znikają (Ctrl+Z cofa).
+      zmien((r) => ({ ...r, podklad: p, sciany: [], otwory: [], pokoje: [] }));
+      setWybor(null); setRaport(null);
       setDoDopasowania(true);
       setNarz('rozpoznaj'); setLancuch([]);
     } catch (e) {
@@ -464,8 +494,8 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
           </div>
           <div className="row" style={{ gap: 8 }}>
             {rz.podklad && <span className="muted" style={{ fontSize: 12, maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Podkład: {rz.podklad.nazwa}</span>}
-            <button type="button" className={`btn small${wczytuje ? ' busy' : ''}`} disabled={wczytuje} onClick={() => plikRef.current?.click()}>{wczytuje && <span className="spinner" aria-hidden="true" />}{rz.podklad ? 'Zmień podkład' : 'Wczytaj podkład'}</button>
-            <input ref={plikRef} type="file" hidden accept="image/*,application/pdf" onChange={(e) => { wczytajPodklad(e.target.files?.[0]); e.target.value = ''; }} />
+            <button type="button" className={`btn small${wczytuje ? ' busy' : ''}`} disabled={wczytuje} onClick={() => plikRef.current?.click()}>{wczytuje && <span className="spinner" aria-hidden="true" />}{rz.podklad ? 'Zmień zrzut' : 'Wgraj zrzut'}</button>
+            <input ref={plikRef} type="file" hidden accept="image/*,application/pdf" onChange={(e) => { wybranoPlik(e.target.files?.[0]); e.target.value = ''; }} />
             <button type="button" className="btn small" aria-label="Pomniejsz" onClick={() => setWidok((w) => ({ ...w, zoom: Math.max(8, w.zoom / 1.25), x: rozmiar.w / 2 - (rozmiar.w / 2 - w.x) / 1.25, y: rozmiar.h / 2 - (rozmiar.h / 2 - w.y) / 1.25 }))}>−</button>
             <span className="zoom-pct">{zoomPct}%</span>
             <button type="button" className="btn small" aria-label="Powiększ" onClick={() => setWidok((w) => ({ ...w, zoom: Math.min(400, w.zoom * 1.25), x: rozmiar.w / 2 - (rozmiar.w / 2 - w.x) * 1.25, y: rozmiar.h / 2 - (rozmiar.h / 2 - w.y) * 1.25 }))}>+</button>
@@ -536,7 +566,22 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
             {kursor && narz !== 'zaznacz' && <circle cx={ek(kursor).x} cy={ek(kursor).y} r={4} style={{ fill: 'var(--accent)' }} />}
           </svg>
 
-          {pusto && (
+          {nowyPlik && (
+            <div className="ed-empty">
+              <div role="alertdialog" aria-label="Zapisać poprzedni rzut?">
+                <h2>Wgrać nowy zrzut?</h2>
+                <p className="lead">Obecny rzut {poddasze ? 'poddasza' : 'parteru'} ({rz.sciany.length} ścian, {rz.pokoje.length} pomieszczeń) zostanie usunięty i zastąpiony plikiem <strong>{nowyPlik.name}</strong>. Zapisać go wcześniej jako kopię?</p>
+                <div className="row">
+                  <button type="button" className={`btn primary${zapisujeKopie ? ' busy' : ''}`} disabled={zapisujeKopie} onClick={zapiszIWgraj}>{zapisujeKopie && <span className="spinner" aria-hidden="true" />}Zapisz i wgraj</button>
+                  <button type="button" className="btn" disabled={zapisujeKopie} onClick={() => { const f = nowyPlik; setNowyPlik(null); wczytajPodklad(f); }}>Wgraj bez zapisu</button>
+                  <button type="button" className="btn ghost" disabled={zapisujeKopie} onClick={() => setNowyPlik(null)}>Anuluj</button>
+                </div>
+                <span className="muted" style={{ fontSize: 12, lineHeight: '18px' }}>Kopię przywrócisz w Ustawieniach → Przywróć z kopii.</span>
+              </div>
+            </div>
+          )}
+
+          {pusto && !nowyPlik && (
             <div className="ed-empty">
               <div>
                 <h2>Wgraj zrzut</h2>

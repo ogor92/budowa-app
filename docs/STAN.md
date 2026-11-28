@@ -1,6 +1,6 @@
 # Stan projektu
 
-Ostatnia aktualizacja: 28.11.2026, 16:45 (wersja 0.6.2)
+Ostatnia aktualizacja: 28.11.2026, 16:45 (wersja 0.6.3)
 
 ## Zrobione
 - Szkielet PWA (React + TS + Vite, vite-plugin-pwa, ikony, manifest).
@@ -25,6 +25,7 @@ Ostatnia aktualizacja: 28.11.2026, 16:45 (wersja 0.6.2)
 
 - 0.6.1: okienko na pustym rzucie nazywa się „Wgraj zrzut” (przycisk też); naprawione – przyciski w okienku nie reagowały (płótno przechwytywało kliknięcie przez setPointerCapture).
 - 0.6.2: Rozpoznaj – zaznaczanie przeciąganiem (puszczenie przycisku od razu uruchamia rozpoznawanie; dwa kliknięcia też działają), po rozpoznaniu podkład przycinany do zaznaczenia (nie wraca cała karta A4), po otwarciu rzutu widok przybliżony do ścian, nie do całego podkładu.
+- 0.6.3: nowy zrzut zastępuje cały rzut tej kondygnacji (ściany, otwory, pokoje; Ctrl+Z cofa). Jeśli coś już jest – okienko „Wgrać nowy zrzut?”: Zapisz i wgraj (pełna kopia JSON programu, z rzutami) / Wgraj bez zapisu / Anuluj. Druga kondygnacja zostaje bez zmian. Przycisk w pasku: „Wgraj zrzut” / „Zmień zrzut”.
 
 ## Następny krok
 - Robert testuje „Rozpoznaj” u siebie (Rzut domu → Wczytaj podkład → karta PDF → zaznacz parter → Rozpoznaj). Potem etap 5: planer instalacji (najpierw makieta).
