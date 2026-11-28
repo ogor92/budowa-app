@@ -1,6 +1,6 @@
 # Stan projektu
 
-Ostatnia aktualizacja: 28.11.2026, 16:45 (wersja 0.6.1)
+Ostatnia aktualizacja: 28.11.2026, 16:45 (wersja 0.6.2)
 
 ## Zrobione
 - Szkielet PWA (React + TS + Vite, vite-plugin-pwa, ikony, manifest).
@@ -24,6 +24,7 @@ Ostatnia aktualizacja: 28.11.2026, 16:45 (wersja 0.6.1)
 - Test na karcie Dom w anyżku 7 (E) (28.11, w przeglądarce): parter – 4 ściany zewn., 4 okna, wszystkie pokoje nazwane (salon+jadalnia+kuchnia+korytarz to jedna otwarta przestrzeń), poddasze – 9 pokoi z nazwami, Pu liczone. Do ręcznej poprawki: wysunięcie 80 cm przy wejściu (obrys nie jest prostokątem), kilka fałszywych „drzwi” na poddaszu (11 zamiast ~8), schody łączone ze spiżarnią.
 
 - 0.6.1: okienko na pustym rzucie nazywa się „Wgraj zrzut” (przycisk też); naprawione – przyciski w okienku nie reagowały (płótno przechwytywało kliknięcie przez setPointerCapture).
+- 0.6.2: Rozpoznaj – zaznaczanie przeciąganiem (puszczenie przycisku od razu uruchamia rozpoznawanie; dwa kliknięcia też działają), po rozpoznaniu podkład przycinany do zaznaczenia (nie wraca cała karta A4), po otwarciu rzutu widok przybliżony do ścian, nie do całego podkładu.
 
 ## Następny krok
 - Robert testuje „Rozpoznaj” u siebie (Rzut domu → Wczytaj podkład → karta PDF → zaznacz parter → Rozpoznaj). Potem etap 5: planer instalacji (najpierw makieta).

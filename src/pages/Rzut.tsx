@@ -39,7 +39,7 @@ const PODPOWIEDZI: Record<Narzedzie, string> = {
   pokoj: 'klikaj kolejne narożniki pokoju. Kliknij pierwszy punkt albo Enter, żeby zamknąć.',
   wymiar: 'kliknij dwa punkty, żeby zmierzyć odległość.',
   skala: 'kliknij dwa punkty na podkładzie.',
-  rozpoznaj: 'zaznacz prostokątem cały rzut tej kondygnacji na podkładzie (dwa narożniki, z zapasem).',
+  rozpoznaj: 'przeciągnij myszą prostokąt wokół całego rzutu tej kondygnacji (z zapasem) – po puszczeniu program sam rozpozna rzut.',
 };
 
 const SIATKA = 0.1;
@@ -66,6 +66,8 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   const plotno = useRef<HTMLDivElement>(null);
   const plikRef = useRef<HTMLInputElement>(null);
   const [wczytuje, setWczytuje] = useState(false);
+  /** Początek zaznaczania prostokąta przeciąganiem (Rozpoznaj, Skala). */
+  const zaznStart = useRef<{ cx: number; cy: number; q: Punkt } | null>(null);
   const [blad, setBlad] = useState('');
   const kartaWym = PROJEKT.wymiaryM;
   const [rozWym, setRozWym] = useState<[string, string]>([fmtPl(kartaWym.szerokosc, 2), fmtPl(kartaWym.dlugosc, 2)]);
@@ -127,7 +129,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   const dopasowano = useRef(false);
   const [doDopasowania, setDoDopasowania] = useState<false | true | 'rzut'>(false);
   useEffect(() => { if (doDopasowania) { setDoDopasowania(false); dopasuj(doDopasowania === 'rzut'); } }, [doDopasowania, dopasuj]);
-  useEffect(() => { if (rz && !dopasowano.current && rozmiar.w > 100) { dopasowano.current = true; dopasuj(); } }, [rz, rozmiar, dopasuj]);
+  useEffect(() => { if (rz && !dopasowano.current && rozmiar.w > 100) { dopasowano.current = true; dopasuj(true); } }, [rz, rozmiar, dopasuj]);
   useEffect(() => { dopasowano.current = false; }, [kondygnacja]);
 
   /* ── przyciąganie ── */
@@ -205,7 +207,8 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
       setLancuch(lancuch.length === 1 ? [lancuch[0], q] : [q]);
     } else if (narz === 'skala' || narz === 'rozpoznaj') {
       const q = { x: q0.x, y: q0.y };
-      setLancuch(lancuch.length === 1 ? [lancuch[0], q] : [q]);
+      if (lancuch.length === 1) { setLancuch([lancuch[0], q]); if (narz === 'rozpoznaj') rozpoznaj([lancuch[0], q]); }
+      else setLancuch([q]);
     }
   }
 
@@ -239,7 +242,10 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
       setPrzec({ rodzaj: 'przesun', x0: e.clientX, y0: e.clientY, pan0: { x: widok.x, y: widok.y } });
       return;
     }
-    if (e.button === 0) klik(q);
+    if (e.button === 0) {
+      if ((narz === 'rozpoznaj' || narz === 'skala') && lancuch.length !== 1) zaznStart.current = { cx: e.clientX, cy: e.clientY, q };
+      klik(q);
+    }
   }
 
   function onMove(e: React.PointerEvent) {
@@ -265,7 +271,16 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
     setKursor(narz === 'sciana' || narz === 'pokoj' || narz === 'wymiar' ? przyc(q, lancuch.at(-1)) : q);
   }
 
-  function onUp() { setPrzec(null); }
+  function onUp(e: React.PointerEvent) {
+    setPrzec(null);
+    // Zaznaczanie przeciąganiem: puszczenie przycisku kończy prostokąt (Rozpoznaj od razu liczy).
+    const st = zaznStart.current; zaznStart.current = null;
+    if (st && Math.hypot(e.clientX - st.cx, e.clientY - st.cy) > 8 && (narz === 'rozpoznaj' || narz === 'skala')) {
+      const q = swiat(e.clientX, e.clientY);
+      setLancuch([st.q, q]);
+      if (narz === 'rozpoznaj') rozpoznaj([st.q, q]);
+    }
+  }
 
   function onWheel(e: React.WheelEvent) {
     const r = plotno.current!.getBoundingClientRect();
@@ -310,9 +325,10 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   }
 
   /* ── rozpoznawanie rzutu z podkładu ── */
-  async function rozpoznaj() {
+  async function rozpoznaj(pkt?: [Punkt, Punkt]) {
     const p = rz?.podklad;
-    if (!p || lancuch.length < 2) return;
+    const zazn = pkt ?? (lancuch.length >= 2 ? [lancuch[0], lancuch[1]] as [Punkt, Punkt] : null);
+    if (!p || !zazn || rozpoznaje) return;
     const wym = rozWym.map(parsePl);
     if (!(wym[0] > 0 && wym[1] > 0)) return;
     setRozpoznaje(true); setBlad(''); setRaport(null);
@@ -320,7 +336,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
       await new Promise((ok) => setTimeout(ok, 30)); // pokaż kręciołek przed liczeniem
       const img = await new Promise<HTMLImageElement>((ok, err) => { const i = new Image(); i.onload = () => ok(i); i.onerror = err; i.src = p.obraz; });
       // Zaznaczenie (metry) → piksele obrazu podkładu, przycięte do obrazu.
-      const [a, b] = lancuch;
+      const [a, b] = zazn;
       const x0 = Math.max(0, Math.floor((Math.min(a.x, b.x) - p.x) / p.mNaPx)), y0 = Math.max(0, Math.floor((Math.min(a.y, b.y) - p.y) / p.mNaPx));
       const x1 = Math.min(p.szerPx, Math.ceil((Math.max(a.x, b.x) - p.x) / p.mNaPx)), y1 = Math.min(p.wysPx, Math.ceil((Math.max(a.y, b.y) - p.y) / p.mNaPx));
       if (x1 - x0 < 40 || y1 - y0 < 40) { setBlad('Zaznaczenie jest za małe albo poza podkładem.'); return; }
@@ -337,7 +353,15 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
       const napisy = (p.teksty ?? []).map((n) => ({ t: n.t, x: (n.x - x0) * f, y: (n.y - y0) * f })).filter((n) => n.x >= 0 && n.y >= 0 && n.x < c.width && n.y < c.height);
       const w = rozpoznajRzut({ w: c.width, h: c.height, lum }, { wymiary: [wym[0], wym[1]], pokojeKarta: karta, napisy });
       if (!w.sciany.length) { setRaport({ sciany: 0, okna: 0, drzwi: 0, pokoje: 0, nazwane: 0, ostrzezenia: w.ostrzezenia }); return; }
-      zmien((r) => ({ ...r, sciany: w.sciany, otwory: w.otwory, pokoje: w.pokoje, podklad: podkladPoRozpoznaniu(r.podklad!, { x: x0, y: y0 }, f, w) }));
+      // Podkład przycinamy do zaznaczenia: dalej widać tylko ten rzut, nie całą kartę.
+      const cw = document.createElement('canvas'); cw.width = x1 - x0; cw.height = y1 - y0;
+      const cctx = cw.getContext('2d')!; cctx.fillStyle = '#fff'; cctx.fillRect(0, 0, cw.width, cw.height);
+      cctx.drawImage(img, x0, y0, cw.width, cw.height, 0, 0, cw.width, cw.height);
+      const przyciety: Podklad = {
+        ...p, obraz: cw.toDataURL('image/jpeg', 0.9), szerPx: cw.width, wysPx: cw.height,
+        teksty: p.teksty?.map((n) => ({ ...n, x: n.x - x0, y: n.y - y0 })).filter((n) => n.x >= 0 && n.y >= 0 && n.x < cw.width && n.y < cw.height),
+      };
+      zmien((r) => ({ ...r, sciany: w.sciany, otwory: w.otwory, pokoje: w.pokoje, podklad: podkladPoRozpoznaniu(przyciety, { x: 0, y: 0 }, f, w) }));
       setRaport({
         sciany: w.sciany.length, okna: w.otwory.filter((o) => o.typ === 'okno').length, drzwi: w.otwory.filter((o) => o.typ === 'drzwi').length,
         pokoje: w.pokoje.length, nazwane: w.pokoje.filter((x) => !/^Pomieszczenie \d+$/.test(x.nazwa)).length, ostrzezenia: w.ostrzezenia,
@@ -560,14 +584,14 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
         {narz === 'rozpoznaj' && rz.podklad && (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <span className="eyebrow accent">Rozpoznaj rzut</span>
-            <p className="muted" style={{ fontSize: 13, lineHeight: '20px' }}>Zaznacz prostokątem cały rzut {poddasze ? 'poddasza' : 'parteru'} na podkładzie, z zapasem. Program sam znajdzie ściany, okna, drzwi i pomieszczenia, a nazwy dobierze po powierzchni z karty projektu.</p>
+            <p className="muted" style={{ fontSize: 13, lineHeight: '20px' }}>Przeciągnij myszą prostokąt wokół całego rzutu {poddasze ? 'poddasza' : 'parteru'}, z zapasem. Po puszczeniu przycisku program sam znajdzie ściany, okna, drzwi i pomieszczenia, a nazwy dobierze po powierzchni z karty projektu.</p>
             <div className="fields">
               {(['Szerokość budynku', 'Długość budynku'] as const).map((l, i) => (
                 <label key={l} className="field"><span className="field-label">{l}</span><span className="input"><input value={rozWym[i]} inputMode="decimal" onChange={(e) => setRozWym((v) => (i ? [v[0], e.target.value] : [e.target.value, v[1]]))} /><span className="unit">m</span></span></label>
               ))}
             </div>
             <span className="muted" style={{ fontSize: 12, lineHeight: '18px' }}>Wymiary zewnętrzne z karty (z ociepleniem).{rz.sciany.length || rz.pokoje.length ? ' Obecne ściany i pokoje zostaną zastąpione – Ctrl+Z cofa.' : ''}</span>
-            <button type="button" className={`btn primary big${rozpoznaje ? ' busy' : ''}`} disabled={rozpoznaje || lancuch.length < 2 || !(parsePl(rozWym[0]) > 0 && parsePl(rozWym[1]) > 0)} onClick={rozpoznaj}>{rozpoznaje && <span className="spinner" aria-hidden="true" />}{lancuch.length < 2 ? 'Najpierw zaznacz rzut' : 'Rozpoznaj'}</button>
+            <button type="button" className={`btn primary big${rozpoznaje ? ' busy' : ''}`} disabled={rozpoznaje || lancuch.length < 2 || !(parsePl(rozWym[0]) > 0 && parsePl(rozWym[1]) > 0)} onClick={() => rozpoznaj()}>{rozpoznaje && <span className="spinner" aria-hidden="true" />}{lancuch.length < 2 ? 'Najpierw zaznacz rzut' : 'Rozpoznaj ponownie'}</button>
           </section>
         )}
 
