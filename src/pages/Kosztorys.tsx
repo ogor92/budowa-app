@@ -1,59 +1,179 @@
+import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../db/schema';
+import { db, type Etap, type PozycjaKosztorysu } from '../db/schema';
 import { PROJEKT } from '../projekt';
-import { fmtPl, fmtZl, nettoFrom23 } from '../lib/num';
+import { fmtPl, fmtZl, parsePl, toGrosze } from '../lib/num';
+import { brakCeny, ETAPY, grupuj, JEDNOSTKI, miesiacRok, sumy, wartoscPozycji } from '../lib/kosztorys';
+import { kosztorysXlsx } from '../lib/eksportExcel';
+import { zapiszPlik } from '../lib/zapisz';
+import { Wydruk } from '../ui/Wydruk';
 import type { Idz } from '../App';
 
 const DNI_STARA_CENA = 90;
+const dzis = () => new Date().toISOString().slice(0, 10);
 
 export function Kosztorys({ idz, poZapisie }: { idz: Idz; poZapisie: () => void }) {
   const pozycje = useLiveQuery(() => db.pozycje.where('projektId').equals(PROJEKT.id).toArray(), []);
+  const [komunikat, setKomunikat] = useState<string | null>(null);
+  const [eksportuje, setEksportuje] = useState(false);
   if (!pozycje) return <main className="main" />;
-  const suma = pozycje.reduce((s, p) => s + Math.round(p.ilosc * p.cenaJednGrosze), 0);
-  const dzis = Date.now();
+  const grupy = grupuj(pozycje);
+  const s = sumy(pozycje);
+  const teraz = Date.now();
+  let lp = 0;
+
+  const pokaz = (t: string) => { setKomunikat(t); window.setTimeout(() => setKomunikat(null), 5000); };
+
+  async function zmien(p: PozycjaKosztorysu, pole: 'ilosc' | 'cena', tekst: string) {
+    if (pole === 'cena' && tekst.trim() === '') return;
+    const v = parsePl(tekst);
+    if (Number.isNaN(v) || v < 0) return;
+    if (pole === 'ilosc' && v !== p.ilosc && v > 0) await db.pozycje.update(p.id!, { ilosc: v });
+    if (pole === 'cena' && (toGrosze(v) !== p.cenaJednGrosze || brakCeny(p))) await db.pozycje.update(p.id!, { cenaJednGrosze: toGrosze(v), zrodloCeny: 'cena własna', dataCeny: dzis() });
+    poZapisie();
+  }
+
+  async function excel() {
+    setEksportuje(true);
+    try {
+      const plik = await kosztorysXlsx(PROJEKT.nazwa, pozycje!);
+      const wynik = await zapiszPlik(`Kosztorys ${PROJEKT.nazwa} ${dzis()}.xlsx`, plik, { name: 'Excel', extensions: ['xlsx'] }, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      if (wynik) pokaz(wynik === 'pobrano' ? 'Plik Excel pobrany.' : `Zapisano: ${wynik}`);
+    } catch (e) {
+      pokaz(`Nie udało się zapisać: ${String(e)}`);
+    } finally {
+      setEksportuje(false);
+    }
+  }
 
   return (
     <main className="main">
       <div className="container">
         <div className="page-head">
-          <h1>Kosztorys</h1>
-          <span className="muted" style={{ fontSize: 13 }}>ceny brutto 23%, ze źródłem i datą</span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <h1>Kosztorys</h1>
+            <span className="muted" style={{ fontSize: 13 }}>Ceny brutto 23%, ze źródłem i datą. Kliknij ilość lub cenę, żeby ją zmienić.</span>
+          </div>
+          {pozycje.length > 0 && (
+            <div className="row">
+              <button type="button" className={`btn${eksportuje ? ' busy' : ''}`} disabled={eksportuje} onClick={excel}>{eksportuje && <span className="spinner" aria-hidden="true" />}Excel</button>
+              <button type="button" className="btn" onClick={() => window.print()}>Drukuj / PDF</button>
+            </div>
+          )}
         </div>
+
         {pozycje.length === 0 ? (
           <section className="card empty">
             <h2>Kosztorys jest pusty</h2>
-            <p className="lead">Policz ilości w kalkulatorze i dodaj je jednym kliknięciem.</p>
-            <button type="button" className="btn primary" onClick={() => idz('kalkulatory')}>Otwórz kalkulator</button>
+            <p className="lead">Policz ilości w kalkulatorze albo dodaj pozycję ręcznie poniżej.</p>
+            <button type="button" className="btn" onClick={() => idz('kalkulatory')}>Otwórz kalkulatory</button>
           </section>
         ) : (
           <section className="card" style={{ padding: 0, overflowX: 'auto' }}>
-            <table className="table">
+            <table className="table est">
+              <colgroup>
+                <col style={{ width: 56 }} /><col /><col style={{ width: 120 }} /><col style={{ width: 72 }} /><col style={{ width: 144 }} /><col style={{ width: 144 }} /><col style={{ width: 72 }} />
+              </colgroup>
               <thead>
-                <tr><th>Pozycja</th><th className="num">Ilość</th><th>Jedn.</th><th className="num">Cena jedn.</th><th className="num">Wartość</th><th>Źródło ceny</th><th aria-label="Akcje" /></tr>
+                <tr><th>Lp.</th><th>Pozycja</th><th className="num inp">Ilość</th><th>Jedn.</th><th className="num inp">Cena jedn.</th><th className="num">Wartość</th><th aria-label="Akcje" /></tr>
               </thead>
-              <tbody>
-                {pozycje.map((p) => {
-                  const stara = (dzis - Date.parse(p.dataCeny)) / 86400000 > DNI_STARA_CENA;
-                  return (
-                    <tr key={p.id}>
-                      <td>{p.nazwa}</td>
-                      <td className="num">{fmtPl(p.ilosc, 0)}</td>
-                      <td>{p.jednostka}</td>
-                      <td className="num">{fmtZl(p.cenaJednGrosze)}</td>
-                      <td className="num">{fmtZl(Math.round(p.ilosc * p.cenaJednGrosze))}</td>
-                      <td className="muted" style={{ fontSize: 12 }}>{p.zrodloCeny}, {p.dataCeny}{stara && <span style={{ color: 'var(--warn)', marginLeft: 8 }}>stara cena</span>}</td>
-                      <td><button type="button" className="btn link" onClick={async () => { await db.pozycje.delete(p.id!); poZapisie(); }}>Usuń</button></td>
-                    </tr>
-                  );
-                })}
-              </tbody>
+              {grupy.map((g) => (
+                <tbody key={g.etap}>
+                  <tr className="group-row"><td colSpan={5}>{g.nazwa}</td><td className="num">{fmtZl(g.suma)}</td><td /></tr>
+                  {g.pozycje.map((p) => {
+                    lp++;
+                    const stara = !!p.dataCeny && (teraz - Date.parse(p.dataCeny)) / 86400000 > DNI_STARA_CENA;
+                    const bez = brakCeny(p);
+                    return (
+                      <tr key={p.id}>
+                        <td className="muted">{lp}</td>
+                        <td>
+                          <div>{p.nazwa}</div>
+                          <div className="cell-sub">
+                            {p.zrodloIlosci === 'kalkulator' ? 'kalkulator' : 'wpisane ręcznie'} · {bez ? <span className="warn-text">brak ceny – wpisz</span> : `${p.zrodloCeny}${p.dataCeny ? `, ${miesiacRok(p.dataCeny)}` : ''}`}
+                            {stara && !bez && <span className="warn-text"> · stara cena</span>}
+                          </div>
+                        </td>
+                        <td className="num"><input key={`i${p.id}-${p.ilosc}`} className="cell-input num" defaultValue={fmtPl(p.ilosc, p.ilosc % 1 ? 2 : 0)} aria-label={`Ilość: ${p.nazwa}`} onBlur={(e) => zmien(p, 'ilosc', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></td>
+                        <td>{p.jednostka}</td>
+                        <td className="num"><input key={`c${p.id}-${p.cenaJednGrosze}-${p.zrodloCeny}`} className={`cell-input num${bez ? ' missing' : ''}`} defaultValue={bez ? '' : fmtPl(p.cenaJednGrosze / 100)} placeholder="wpisz" aria-label={`Cena: ${p.nazwa}`} onBlur={(e) => zmien(p, 'cena', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></td>
+                        <td className="num">{bez ? '–' : fmtZl(wartoscPozycji(p))}</td>
+                        <td><button type="button" className="btn link" onClick={async () => { await db.pozycje.delete(p.id!); poZapisie(); }}>Usuń</button></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              ))}
               <tfoot>
-                <tr><td colSpan={4} style={{ fontWeight: 600 }}>Razem brutto</td><td className="num" style={{ fontWeight: 600 }}>{fmtZl(suma)}</td><td className="muted" colSpan={2}>netto {fmtZl(nettoFrom23(suma))}</td></tr>
+                <tr><td /><td className="muted">Netto</td><td colSpan={3} /><td className="num">{fmtZl(s.netto)}</td><td /></tr>
+                <tr><td /><td className="muted">VAT 23%</td><td colSpan={3} /><td className="num">{fmtZl(s.vat)}</td><td /></tr>
+                <tr className="total-row"><td /><td>Razem brutto</td><td colSpan={3} /><td className="num">{fmtZl(s.brutto)}</td><td /></tr>
               </tfoot>
             </table>
           </section>
         )}
+
+        <NowaPozycja poZapisie={poZapisie} />
       </div>
+      {komunikat && <div className="toast" role="status">{komunikat}</div>}
+      <Wydruk pozycje={pozycje} />
     </main>
+  );
+}
+
+function NowaPozycja({ poZapisie }: { poZapisie: () => void }) {
+  const [nazwa, setNazwa] = useState('');
+  const [ilosc, setIlosc] = useState('');
+  const [jedn, setJedn] = useState('szt.');
+  const [cena, setCena] = useState('');
+  const [etap, setEtap] = useState<Etap>('stan-surowy');
+  const [blad, setBlad] = useState<Record<string, string>>({});
+
+  async function dodaj() {
+    const il = parsePl(ilosc), c = cena.trim() === '' ? NaN : parsePl(cena);
+    const b: Record<string, string> = {};
+    if (!nazwa.trim()) b.nazwa = 'Wpisz nazwę.';
+    if (!(il > 0)) b.ilosc = 'Wpisz ilość.';
+    if (cena.trim() !== '' && !(c >= 0)) b.cena = 'Wpisz cenę albo zostaw puste.';
+    setBlad(b);
+    if (Object.keys(b).length) return;
+    const bez = Number.isNaN(c);
+    await db.pozycje.add({
+      projektId: PROJEKT.id, nazwa: nazwa.trim(), ilosc: il, jednostka: jedn, cenaJednGrosze: bez ? 0 : toGrosze(c), zapas: 0, etap,
+      zrodloIlosci: 'reczna', zrodloCeny: bez ? 'brak ceny' : 'cena własna', dataCeny: bez ? '' : dzis(), dodano: new Date().toISOString(),
+    });
+    setNazwa(''); setIlosc(''); setCena('');
+    poZapisie();
+  }
+
+  const pole = (label: string, id: string, value: string, set: (v: string) => void, unit?: string, mono = true) => (
+    <label className="field">
+      <span className="field-label">{label}</span>
+      <span className={`input${blad[id] ? ' invalid' : ''}`}>
+        <input type="text" inputMode={mono ? 'decimal' : 'text'} value={value} onChange={(e) => set(e.target.value)} style={mono ? undefined : { fontFamily: 'var(--font)' }} onKeyDown={(e) => e.key === 'Enter' && dodaj()} />
+        {unit && <span className="unit">{unit}</span>}
+      </span>
+      {blad[id] && <span className="field-error">{blad[id]}</span>}
+    </label>
+  );
+
+  return (
+    <section className="card">
+      <h2>Dodaj pozycję ręcznie</h2>
+      <div className="add-grid">
+        {pole('Nazwa', 'nazwa', nazwa, setNazwa, undefined, false)}
+        {pole('Ilość', 'ilosc', ilosc, setIlosc)}
+        <label className="field">
+          <span className="field-label">Jedn.</span>
+          <select className="select" value={jedn} onChange={(e) => setJedn(e.target.value)}>{JEDNOSTKI.map((j) => <option key={j}>{j}</option>)}</select>
+        </label>
+        {pole('Cena jedn. brutto', 'cena', cena, setCena, 'zł')}
+        <label className="field">
+          <span className="field-label">Etap</span>
+          <select className="select" value={etap} onChange={(e) => setEtap(e.target.value as Etap)}>{ETAPY.map((e) => <option key={e.id} value={e.id}>{e.nazwa}</option>)}</select>
+        </label>
+      </div>
+      <div className="row"><button type="button" className="btn primary" onClick={dodaj}>Dodaj pozycję</button></div>
+    </section>
   );
 }

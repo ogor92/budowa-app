@@ -185,3 +185,63 @@ a.btn { text-decoration: none; }
   .price-row { grid-template-columns: minmax(0, 1fr) 140px; }
   .prices-head span { width: 140px; }
 }
+
+/* Kosztorys */
+.table.est { table-layout: fixed; }
+.table.est td { height: auto; padding: 8px 12px; vertical-align: middle; }
+.table.est th:first-child, .table.est td:first-child { padding-left: 24px; }
+.table.est th:last-child, .table.est td:last-child { padding-right: 24px; text-align: right; }
+.table.est th.inp { padding-right: 21px; }
+.group-row td { background: var(--bg); font-weight: 600; }
+.group-row td:first-child { padding-left: 24px; }
+.cell-sub { font-size: 12px; line-height: 16px; color: var(--text-2); }
+.warn-text { color: var(--warn); }
+.cell-input { width: 100%; height: 28px; padding: 0 8px; border: 1px solid transparent; border-radius: var(--r-field); background: transparent; font-family: var(--mono); }
+.cell-input.num { text-align: right; }
+.cell-input:hover { border-color: var(--border); }
+.cell-input:focus { border-color: var(--accent); background: var(--surface); outline: none; }
+.cell-input.missing { border: 1px dashed var(--border); }
+.table.est tfoot td { border-bottom: 0; }
+.table.est tfoot tr:first-child td { border-top: 1px solid var(--border); }
+.total-row td { font-weight: 600; font-size: 16px; }
+.add-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) 96px minmax(0, 1.4fr) minmax(0, 1.4fr); gap: 12px; align-items: start; }
+@media (max-width: 760px) { .add-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .add-grid .field:first-child { grid-column: 1 / -1; } }
+
+/* Wydruk (A4) – wg makiety */
+.print-only { display: none; }
+@page { size: A4; margin: 15mm; }
+@media print {
+  html, body, #root { height: auto; background: #FFFFFF !important; }
+  .app > *:not(.body), .nav, .calc-list, .toast { display: none !important; }
+  .body { display: block; }
+  .main { padding: 0; }
+  .main > *:not(.print-only) { display: none !important; }
+  .print-only { display: block; }
+}
+.print-page { color: #1C1E21; font-size: 11px; line-height: 16px; font-family: var(--font); }
+.print-page .mono { font-family: var(--mono); }
+.pr-head { display: flex; justify-content: space-between; align-items: flex-end; padding-bottom: 16px; border-bottom: 2px solid #2B59C3; margin-bottom: 24px; }
+.pr-title { display: flex; flex-direction: column; gap: 4px; }
+.pr-title h1 { font-size: 24px; line-height: 32px; }
+.pr-eyebrow { font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #2B59C3; }
+.pr-meta { margin: 0; display: grid; grid-template-columns: auto auto; column-gap: 12px; row-gap: 2px; text-align: right; }
+.pr-meta dt { color: #5F636B; }
+.pr-meta dd { margin: 0; }
+.pr-table { width: 100%; border-collapse: collapse; }
+.pr-table th { padding: 0 8px 8px 0; text-align: left; font-weight: 600; color: #5F636B; border-bottom: 1px solid #1C1E21; }
+.pr-table th:first-child { padding-left: 8px; }
+.pr-table th:last-child { padding-right: 8px; }
+.pr-table .r { text-align: right; }
+.pr-table .c-lp { width: 24px; } .pr-table .c-il { width: 64px; } .pr-table .c-j { width: 44px; } .pr-table .c-c { width: 88px; } .pr-table .c-w { width: 96px; }
+.pr-group td { background: #F4F3EF; padding: 8px; font-weight: 600; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.pr-item td { padding: 8px 8px 8px 0; vertical-align: top; border-bottom: 1px solid #E2E0DA; }
+.pr-item td:first-child { padding-left: 8px; }
+.pr-item td:last-child { padding-right: 8px; }
+.pr-item { break-inside: avoid; }
+.pr-sub { font-size: 9px; color: #5F636B; }
+.pr-sum-wrap { display: flex; justify-content: flex-end; margin-top: 24px; break-inside: avoid; }
+.pr-sum { width: 280px; margin: 0; padding-right: 8px; display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; column-gap: 16px; }
+.pr-sum dt { color: #5F636B; }
+.pr-sum dd { margin: 0; text-align: right; }
+.pr-sum .pr-total { padding-top: 8px; border-top: 1px solid #1C1E21; font-size: 13px; font-weight: 600; color: #1C1E21; }
+.pr-foot { margin-top: 32px; padding-top: 12px; border-top: 1px solid #E2E0DA; color: #5F636B; font-size: 9px; }

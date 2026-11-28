@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { db } from '../db/schema';
+import { zapiszPlik } from '../lib/zapisz';
 import { ustawMotyw, wczytajMotyw, type Motyw } from '../ui/motyw';
 import { KartaAktualizacji } from '../ui/Aktualizacje';
 
@@ -8,10 +9,7 @@ export function Ustawienia() {
 
   async function eksport() {
     const dane = { wersja: 1, data: new Date().toISOString(), projekty: await db.projekty.toArray(), pozycje: await db.pozycje.toArray(), ceny: await db.ceny.toArray(), kalkulacje: await db.kalkulacje.toArray() };
-    const url = URL.createObjectURL(new Blob([JSON.stringify(dane, null, 2)], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url; a.download = `budowa-kopia-${dane.data.slice(0, 10)}.json`; a.click();
-    URL.revokeObjectURL(url);
+    await zapiszPlik(`budowa-kopia-${dane.data.slice(0, 10)}.json`, JSON.stringify(dane, null, 2), { name: 'Kopia JSON', extensions: ['json'] }, 'application/json');
   }
 
   return (
