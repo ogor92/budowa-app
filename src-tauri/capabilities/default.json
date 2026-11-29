@@ -10,6 +10,29 @@
     "updater:default",
     "process:allow-restart",
     "dialog:allow-save",
-    "fs:allow-write-file"
+    "fs:allow-write-file",
+    {
+      "identifier": "http:default",
+      "allow": [
+        {
+          "url": "https://archon.pl/*"
+        },
+        {
+          "url": "https://*.archon.pl/*"
+        },
+        {
+          "url": "https://extradom.pl/*"
+        },
+        {
+          "url": "https://*.extradom.pl/*"
+        },
+        {
+          "url": "https://*.wpcdn.pl/*"
+        },
+        {
+          "url": "https://*.wpimg.pl/*"
+        }
+      ]
+    }
   ]
 }

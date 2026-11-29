@@ -25,7 +25,7 @@ describe('porównanie z Archon', () => {
       bloczki: run('bloczki', [{ id: 'bloczek', nazwa: 'H+H 24 cm (62,5×25)', ilosc: 900 }]),
       elewacja: run('elewacja', [{ id: 'eps', nazwa: 'Styropian biały 20 cm (paczka 0,3 m³)', ilosc: 135 }]),
       poddasze: run('poddasze', [{ id: 'welna1', nazwa: 'Wełna mineralna 15 cm, rolka 4,5 m²', ilosc: 24 }, { id: 'welna2', nazwa: 'Wełna mineralna 10 cm, rolka 6,0 m²', ilosc: 18 }]),
-    });
+    }, { bloczki: 900, eps: 43.22, dachowka: 185.42, welna: 208.59, beton: 48.58 });
     expect(w[0].program).toBe(900);
     expect(roznicaProc(w[0])).toBe(0);
     expect(w[1].program).toBe(40.5); // 135 × 0,3

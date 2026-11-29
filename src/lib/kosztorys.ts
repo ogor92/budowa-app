@@ -38,8 +38,8 @@ export function sumy(pozycje: PozycjaKosztorysu[]) {
 /** „10.2026” z daty ISO. */
 export const miesiacRok = (iso: string) => (iso && iso.length >= 7 ? `${iso.slice(5, 7)}.${iso.slice(0, 4)}` : '');
 
-import zestawienie from '../../data/zestawienie-dom-w-anyzku-7e.json';
 import type { Etap as EtapT } from '../db/schema';
+import type { PozycjaZestawienia } from '../projekt';
 
 /** Zapas na docinki i stłuczki dla pozycji z zestawienia (Archon podaje ilości prawie bez zapasu). */
 export function zapasDlaPozycji(nazwa: string): number {
@@ -49,10 +49,9 @@ export function zapasDlaPozycji(nazwa: string): number {
 }
 
 /** Pozycje zestawienia materiałów z projektu, gotowe do kosztorysu (bez cen = „brak ceny”). */
-export function pozycjeZProjektu(projektId: string, teraz: string): Omit<PozycjaKosztorysu, 'id'>[] {
-  return zestawienie.pozycje.map((z) => ({
+export function pozycjeZProjektu(projektId: string, teraz: string, zestawienie: PozycjaZestawienia[]): Omit<PozycjaKosztorysu, 'id'>[] {
+  return zestawienie.map((z) => ({
     projektId, nazwa: z.nazwa, ilosc: z.ilosc, jednostka: z.jednostka, cenaJednGrosze: z.cenaGrosze ?? 0, zapas: zapasDlaPozycji(z.nazwa),
     etap: z.etap as EtapT, zrodloIlosci: 'projekt' as const, zrodloCeny: z.zrodloCeny ?? 'brak ceny', dataCeny: z.dataCeny ?? '', dodano: teraz,
   }));
 }
-export const ILE_W_ZESTAWIENIU = zestawienie.pozycje.length;

@@ -51,6 +51,14 @@ const SIATKA = 0.1;
 const KOLEJNOSC: Record<TypSciany, number> = { dzialowa: 0, nosna: 1, zewn: 2 };
 const PROG_PX = 10;
 
+/** Pusty rzut kondygnacji z danymi dachu z karty projektu (kąt, ścianka kolankowa, kalenica). */
+function nowyRzut(k: Kondygnacja): Rzut {
+  const r = pustyRzut(PROJEKT.id, k, PROJEKT.kalenica === 'pionowa' ? 'pionowa' : 'pozioma');
+  if (k !== 'poddasze') return r;
+  const kol = PROJEKT.konstrukcja.sciankaKolankowaCm;
+  return { ...r, ...(PROJEKT.katDachu ? { kat: PROJEKT.katDachu } : {}), ...(kol ? { kolankowa: kol / 100 } : {}) };
+}
+
 export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygnacja; idz: Idz; poZapisie: () => void }) {
   const [rz, setRz] = useState<Rzut | null>(null);
   const historia = useRef<Rzut[]>([]);
@@ -80,14 +88,14 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   const [blad, setBlad] = useState('');
   const [pytajWyczysc, setPytajWyczysc] = useState(false);
   const kartaWym = PROJEKT.wymiaryM;
-  const [rozWym, setRozWym] = useState<[string, string]>([fmtPl(kartaWym.szerokosc, 2), fmtPl(kartaWym.dlugosc, 2)]);
+  const [rozWym, setRozWym] = useState<[string, string]>([kartaWym.szerokosc ? fmtPl(kartaWym.szerokosc, 2) : '', kartaWym.dlugosc ? fmtPl(kartaWym.dlugosc, 2) : '']);
   const [rozpoznaje, setRozpoznaje] = useState(false);
   const [raport, setRaport] = useState<{ sciany: number; okna: number; drzwi: number; pokoje: number; nazwane: number; ostrzezenia: string[] } | null>(null);
 
   /* ── wczytanie i zapis ── */
   useEffect(() => {
     let ok = true;
-    db.rzuty.get(`${PROJEKT.id}:${kondygnacja}`).then((r) => { if (ok) { zapisany.current = null; setRz(r ?? pustyRzut(PROJEKT.id, kondygnacja, PROJEKT.kalenica === 'pionowa' ? 'pionowa' : 'pozioma')); historia.current = []; przyszlosc.current = []; setWybor(null); setLancuch([]); } });
+    db.rzuty.get(`${PROJEKT.id}:${kondygnacja}`).then((r) => { if (ok) { zapisany.current = null; setRz(r ?? nowyRzut(kondygnacja)); historia.current = []; przyszlosc.current = []; setWybor(null); setLancuch([]); if (r?.podklad && !r.sciany.length && !r.pokoje.length) setNarz('rozpoznaj'); } });
     setRaport(null);
     return () => { ok = false; };
   }, [kondygnacja]);
@@ -534,8 +542,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
             <button type="button" className="btn small danger" disabled={!rz.sciany.length && !rz.pokoje.length && !rz.otwory.length} title={`Usuń wszystko z rzutu: ${poddasze ? 'poddasze' : 'parter'}`} onClick={() => setPytajWyczysc(true)}>Wyczyść</button>
           </div>
           <div className="row" style={{ gap: 8 }}>
-            {rz.podklad && <span className="muted" style={{ fontSize: 12, maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Podkład: {rz.podklad.nazwa}</span>}
-            <button type="button" className={`btn small${wczytuje ? ' busy' : ''}`} disabled={wczytuje} onClick={() => plikRef.current?.click()}>{wczytuje && <span className="spinner" aria-hidden="true" />}{rz.podklad ? 'Zmień zrzut' : 'Wgraj zrzut'}</button>
+            <button type="button" className={`btn small${wczytuje ? ' busy' : ''}`} disabled={wczytuje} title={rz.podklad ? `Podkład: ${rz.podklad.nazwa}` : undefined} onClick={() => plikRef.current?.click()}>{wczytuje && <span className="spinner" aria-hidden="true" />}{rz.podklad ? 'Zmień zrzut' : 'Wgraj zrzut'}</button>
             <input ref={plikRef} type="file" hidden accept="image/*,application/pdf" onChange={(e) => { wybranoPlik(e.target.files?.[0]); e.target.value = ''; }} />
             <button type="button" className="btn small" aria-label="Pomniejsz" onClick={() => setWidok((w) => ({ ...w, zoom: Math.max(8, w.zoom / 1.25), x: rozmiar.w / 2 - (rozmiar.w / 2 - w.x) / 1.25, y: rozmiar.h / 2 - (rozmiar.h / 2 - w.y) / 1.25 }))}>−</button>
             <span className="zoom-pct">{zoomPct}%</span>

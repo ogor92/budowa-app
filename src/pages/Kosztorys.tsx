@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Etap, type PozycjaKosztorysu } from '../db/schema';
 import { PROJEKT } from '../projekt';
 import { fmtPl, fmtZl, parsePl, toGrosze } from '../lib/num';
-import { brakCeny, ETAPY, grupuj, ILE_W_ZESTAWIENIU, JEDNOSTKI, miesiacRok, pozycjeZProjektu, sumy, wartoscPozycji } from '../lib/kosztorys';
+import { brakCeny, ETAPY, grupuj, JEDNOSTKI, miesiacRok, pozycjeZProjektu, sumy, wartoscPozycji } from '../lib/kosztorys';
 import { kosztorysXlsx } from '../lib/eksportExcel';
 import { zapiszPlik } from '../lib/zapisz';
 import { Wydruk } from '../ui/Wydruk';
@@ -36,7 +36,8 @@ export function Kosztorys({ idz, poZapisie }: { idz: Idz; poZapisie: () => void 
   }
   async function wczytaj() {
     if ((await db.pozycje.where('projektId').equals(PROJEKT.id).filter((p) => p.zrodloIlosci === 'projekt').count()) > 0) return;
-    const nowe = pozycjeZProjektu(PROJEKT.id, new Date().toISOString());
+    const nowe = pozycjeZProjektu(PROJEKT.id, new Date().toISOString(), PROJEKT.zestawienie?.pozycje ?? []);
+    if (!nowe.length) return;
     await db.pozycje.bulkAdd(nowe);
     poZapisie();
     pokaz(`Dodano ${nowe.length} pozycji z zestawienia projektu. Ceny ma ${nowe.filter((x) => !brakCeny(x)).length} z nich – resztę uzupełnisz z ofert.`);
@@ -82,7 +83,7 @@ export function Kosztorys({ idz, poZapisie }: { idz: Idz; poZapisie: () => void 
           </div>
           {pozycje.length > 0 && (
             <div className="row">
-              {zProjektu.length ? <button type="button" className="btn ghost" style={potwierdzUsun ? { color: 'var(--err)' } : undefined} onClick={usunZestawienie}>{potwierdzUsun ? `Na pewno usunąć ${zProjektu.length} pozycji?` : 'Usuń zestawienie z projektu'}</button> : <button type="button" className="btn" onClick={wczytajZestawienie}>Wczytaj zestawienie z projektu</button>}
+              {zProjektu.length ? <button type="button" className="btn ghost" style={potwierdzUsun ? { color: 'var(--err)' } : undefined} onClick={usunZestawienie}>{potwierdzUsun ? `Na pewno usunąć ${zProjektu.length} pozycji?` : 'Usuń zestawienie z projektu'}</button> : PROJEKT.zestawienie?.pozycje.length ? <button type="button" className="btn" onClick={wczytajZestawienie}>Wczytaj zestawienie z projektu</button> : null}
               <button type="button" className={`btn${eksportuje ? ' busy' : ''}`} disabled={eksportuje} onClick={excel}>{eksportuje && <span className="spinner" aria-hidden="true" />}Excel</button>
               <button type="button" className="btn" onClick={() => window.print()}>Drukuj / PDF</button>
             </div>
@@ -92,8 +93,13 @@ export function Kosztorys({ idz, poZapisie }: { idz: Idz; poZapisie: () => void 
         {pozycje.length === 0 ? (
           <section className="card empty">
             <h2>Kosztorys jest pusty</h2>
-            <p className="lead">Wczytaj {ILE_W_ZESTAWIENIU} pozycji z zestawienia materiałów projektu {PROJEKT.nazwa} albo policz ilości w kalkulatorach.</p>
-            <div className="row"><button type="button" className="btn primary" onClick={wczytajZestawienie}>Wczytaj zestawienie z projektu</button><button type="button" className="btn" onClick={() => idz('kalkulatory')}>Otwórz kalkulatory</button></div>
+            {PROJEKT.zestawienie?.pozycje.length ? <>
+              <p className="lead">Wczytaj {PROJEKT.zestawienie.pozycje.length} pozycji z zestawienia materiałów projektu {PROJEKT.nazwa} albo policz ilości w kalkulatorach.</p>
+              <div className="row"><button type="button" className="btn primary" onClick={wczytajZestawienie}>Wczytaj zestawienie z projektu</button><button type="button" className="btn" onClick={() => idz('kalkulatory')}>Otwórz kalkulatory</button></div>
+            </> : <>
+              <p className="lead">Projekt {PROJEKT.nazwa} nie ma jeszcze zestawienia materiałów. Policz ilości w kalkulatorach albo dodaj pozycje ręcznie poniżej.</p>
+              <div className="row"><button type="button" className="btn primary" onClick={() => idz('kalkulatory')}>Otwórz kalkulatory</button></div>
+            </>}
           </section>
         ) : (
           <section className="card" style={{ padding: 0, overflowX: 'auto' }}>

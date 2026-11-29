@@ -16,6 +16,10 @@ export function Pulpit({ idz }: { idz: Idz }) {
   const budzet = projekt?.budzetGrosze ?? 0;
   const suma = pozycje.reduce((s, p) => s + Math.round(p.ilosc * p.cenaJednGrosze), 0);
   const p = PROJEKT.powierzchnie;
+  const ka = PROJEKT.kosztyArchon;
+  const kosztBiura = ka ? (ka.razem ?? (ka.etapy[0] ? [ka.etapy[0][3], ka.etapy[0][4]] : null)) : null;
+  const tysZl = (g: number) => fmtPl(Math.round(g / 100000), 0);
+  const tekst = (v: string) => v || '–';
   const pusty = pozycje.length === 0;
 
   return (
@@ -38,7 +42,7 @@ export function Pulpit({ idz }: { idz: Idz }) {
             ) : pusty ? (
               <>
                 <h2 className="card-title">Zacznij kosztorys</h2>
-                <p className="lead">Wczytaj zestawienie materiałów z projektu Archon do kosztorysu albo policz ilości w kalkulatorach.</p>
+                <p className="lead">{PROJEKT.zestawienie ? `Wczytaj zestawienie materiałów z projektu ${PROJEKT.biuro ?? ''} do kosztorysu albo policz ilości w kalkulatorach.` : 'Policz ilości w kalkulatorach albo wpisz pozycje ręcznie.'}</p>
                 <div className="grow" />
                 <div className="row"><button type="button" className="btn primary" onClick={() => idz('kosztorys')}>Otwórz kosztorys</button></div>
               </>
@@ -72,12 +76,12 @@ export function Pulpit({ idz }: { idz: Idz }) {
           <section className="card stat span4">
             <span className="muted" style={{ fontSize: 13 }}>Powierzchnia użytkowa</span>
             <span className="stat-value">{fmtPl(p.uzytkowaM2, 2)} m²</span>
-            <span className="muted" style={{ fontSize: 12 }}>parter {fmtPl(p.parterM2, 2)} · poddasze {fmtPl(p.poddaszeM2, 2)}</span>
+            <span className="muted" style={{ fontSize: 12 }}>{p.parterM2 && p.poddaszeM2 ? `parter ${fmtPl(p.parterM2, 2)} · poddasze ${fmtPl(p.poddaszeM2, 2)}` : `zabudowa ${p.zabudowyM2 ? `${fmtPl(p.zabudowyM2, 2)} m²` : '–'}`}</span>
           </section>
           <section className="card stat span4">
-            <span className="muted" style={{ fontSize: 13 }}>Porównanie z Archon</span>
-            <span className="stat-value">{fmtPl(Math.round(PROJEKT.kosztyArchon.razem[0] / 100000), 0)}–{fmtPl(Math.round(PROJEKT.kosztyArchon.razem[1] / 100000), 0)} tys. zł</span>
-            <button type="button" className="btn link" style={{ alignSelf: 'flex-start', height: 18, padding: 0, fontSize: 12 }} onClick={() => idz('porownanie')}>szacunek Archon netto · porównaj z kosztorysem</button>
+            <span className="muted" style={{ fontSize: 13 }}>Porównanie z {PROJEKT.biuro || 'biurem'}</span>
+            <span className="stat-value">{kosztBiura ? (kosztBiura[0] === kosztBiura[1] ? `${tysZl(kosztBiura[0])} tys. zł` : `${tysZl(kosztBiura[0])}–${tysZl(kosztBiura[1])} tys. zł`) : '–'}</span>
+            <button type="button" className="btn link" style={{ alignSelf: 'flex-start', height: 18, padding: 0, fontSize: 12 }} onClick={() => idz('porownanie')}>{kosztBiura ? `szacunek ${PROJEKT.kosztyArchon?.razem ? 'netto' : 'SSZ netto'} · porównaj z kosztorysem` : 'brak szacunku biura'}</button>
           </section>
           <section className="card stat span4">
             <span className="muted" style={{ fontSize: 13 }}>Kosztorys</span>
@@ -88,12 +92,12 @@ export function Pulpit({ idz }: { idz: Idz }) {
           <section className="card span8">
             <h2>Projekt</h2>
             <dl className="facts">
-              <dt>Wymiary</dt><dd className="mono">{fmtPl(PROJEKT.wymiaryM.szerokosc, 2)} × {fmtPl(PROJEKT.wymiaryM.dlugosc, 2)} m · dach {fmtPl(p.dachuM2, 2)} m²</dd>
-              <dt>Ściany</dt><dd>{PROJEKT.konstrukcja.sciany}</dd>
-              <dt>Strop</dt><dd>{PROJEKT.konstrukcja.strop}</dd>
-              <dt>Dach</dt><dd>{PROJEKT.konstrukcja.dach}</dd>
-              <dt>Kubatura</dt><dd className="mono">{fmtPl(p.kubaturaM3, 2)} m³</dd>
-              <dt>Ogrzewanie</dt><dd>{PROJEKT.konstrukcja.ogrzewanie}</dd>
+              <dt>Wymiary</dt><dd className="mono">{PROJEKT.wymiaryM.szerokosc ? `${fmtPl(PROJEKT.wymiaryM.szerokosc, 2)} × ${fmtPl(PROJEKT.wymiaryM.dlugosc, 2)} m` : 'nie wpisano'}{p.dachuM2 ? ` · dach ${fmtPl(p.dachuM2, 2)} m²` : ''}</dd>
+              <dt>Ściany</dt><dd>{tekst(PROJEKT.konstrukcja.sciany)}</dd>
+              <dt>Strop</dt><dd>{tekst(PROJEKT.konstrukcja.strop)}</dd>
+              <dt>Dach</dt><dd>{tekst(PROJEKT.konstrukcja.dach)}</dd>
+              <dt>Kubatura</dt><dd className="mono">{p.kubaturaM3 ? `${fmtPl(p.kubaturaM3, 2)} m³` : '–'}</dd>
+              <dt>Ogrzewanie</dt><dd>{tekst(PROJEKT.konstrukcja.ogrzewanie)}</dd>
             </dl>
           </section>
 

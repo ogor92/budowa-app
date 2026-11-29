@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import zestawienieProjektu from '../../data/zestawienie-dom-w-anyzku-7e.json';
+import type { DaneProjektu } from '../projekt';
 
 /** Etap 1: dane trzymane lokalnie w przeglądarce (IndexedDB). Kopia zapasowa: eksport JSON. */
 
@@ -16,6 +17,8 @@ export interface Projekt {
   budzetGrosze?: number;
   /** Rezerwa jako procent budżetu, np. 10. */
   rezerwaProc?: number;
+  /** Karta projektu (powierzchnie, konstrukcja, pomieszczenia, koszty biura, zestawienie). Brak = stary rekord. */
+  dane?: DaneProjektu;
 }
 
 /** Plan etapu w budżecie i harmonogramie. Miesiące w formacie yyyy-mm. */

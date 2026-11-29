@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { IconCalc, IconCheck, IconChevron, IconHome, IconList, IconSearch, IconSettings, IconSpark, IconWallet, IconPlan } from './ui/icons';
+import { IconCalc, IconCheck, IconHome, IconList, IconSearch, IconSettings, IconSpark, IconWallet, IconPlan } from './ui/icons';
 import { Pulpit } from './pages/Pulpit';
 import { Kalkulator } from './pages/Kalkulator';
 import { Kosztorys } from './pages/Kosztorys';
@@ -7,8 +7,8 @@ import { Budzet } from './pages/Budzet';
 import { RzutDomu } from './pages/Rzut';
 import { Ustawienia } from './pages/Ustawienia';
 import { Porownanie } from './pages/Porownanie';
-import { PROJEKT } from './projekt';
-import { db } from './db/schema';
+import { JEST_PROJEKT, PROJEKT } from './projekt';
+import { MenuProjektow, Powitanie } from './ui/Projekty';
 import { PrzyciskAktualizacji } from './ui/Aktualizacje';
 import { sprawdzWTle } from './lib/aktualizacje';
 
@@ -32,12 +32,6 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  useEffect(() => {
-    db.projekty.get(PROJEKT.id).then((p) => {
-      if (!p) db.projekty.put({ id: PROJEKT.id, nazwa: PROJEKT.nazwa, region: 'lubelskie', vatDomyslny: 23, robocizna: false, utworzono: new Date().toISOString() });
-    });
-  }, []);
-
   useEffect(() => { sprawdzWTle(); }, []);
 
   const idz = (s: Strona, kalkId?: string) => { window.location.hash = kalkId ? `/${s}/${kalkId}` : `/${s}`; };
@@ -50,7 +44,7 @@ export function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <button type="button" className="btn ghost" style={{ color: 'var(--text)', fontWeight: 600, padding: '0 12px' }}>{PROJEKT.nazwa}<IconChevron /></button>
+        {JEST_PROJEKT ? <MenuProjektow zarzadzaj={() => idz('ustawienia')} /> : <span style={{ fontWeight: 600, padding: '0 12px' }}>Budowa</span>}
         <div className="topbar-center">
           <label className="search">
             <IconSearch />
@@ -62,7 +56,7 @@ export function App() {
         <span className="saved"><IconCheck color="var(--ok)" />Zapisano {zapisano}</span>
         <button type="button" className="btn small" title="Asystent AI – etap 8"><IconSpark color="var(--accent)" />Asystent<span className="mono muted" style={{ fontSize: 12 }}>Ctrl J</span></button>
       </header>
-      <div className="body">
+      {!JEST_PROJEKT ? <div className="body"><Powitanie /></div> : <div className="body">
         <nav className="nav" aria-label="Moduły">
           {nav('pulpit', 'Pulpit', <IconHome />)}
           <div className="nav-group eyebrow">Planuj</div>
@@ -70,7 +64,7 @@ export function App() {
           <div className="nav-group eyebrow">Licz</div>
           {nav('kalkulatory', 'Kalkulatory', <IconCalc />)}
           {nav('kosztorys', 'Kosztorys', <IconList />)}
-          {nav('porownanie', 'Porównanie z Archon', <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M2.5 13.5V6M6.5 13.5V2.5M10.5 13.5V8M14 13.5H1.5" /></svg>)}
+          {nav('porownanie', PROJEKT.biuro ? `Porównanie z ${PROJEKT.biuro}` : 'Porównanie kosztów', <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M2.5 13.5V6M6.5 13.5V2.5M10.5 13.5V8M14 13.5H1.5" /></svg>)}
           <div className="nav-group eyebrow">Prowadź budowę</div>
           {nav('budzet', 'Budżet i harmonogram', <IconWallet />)}
           <div className="nav-spacer" />
@@ -83,7 +77,7 @@ export function App() {
         {strona === 'budzet' && <Budzet widok={kalk === 'harmonogram' ? 'harmonogram' : 'budzet'} idz={idz} poZapisie={oznaczZapis} />}
         {strona === 'porownanie' && <Porownanie idz={idz} />}
         {strona === 'ustawienia' && <Ustawienia poZapisie={oznaczZapis} />}
-      </div>
+      </div>}
     </div>
   );
 }

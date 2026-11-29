@@ -8,6 +8,7 @@ import './ui/theme.css';
 import { isTauri } from '@tauri-apps/api/core';
 import { App } from './App';
 import { wczytajMotyw, zastosujMotyw } from './ui/motyw';
+import { zaladujProjekt } from './projekt';
 
 zastosujMotyw(wczytajMotyw());
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => zastosujMotyw(wczytajMotyw()));
@@ -17,8 +18,13 @@ if (!isTauri()) {
   import('virtual:pwa-register').then(({ registerSW }) => registerSW({ immediate: true }));
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// Najpierw bieżący projekt z bazy (wszystkie ekrany czytają PROJEKT), potem program.
+zaladujProjekt()
+  .catch((e) => console.error('Nie udało się wczytać projektu', e))
+  .finally(() => {
+    createRoot(document.getElementById('root')!).render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+  });
