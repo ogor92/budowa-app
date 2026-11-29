@@ -556,6 +556,29 @@ function rozpoznajZProgiem(obraz: ObrazSzary, opcje: OpcjeRozpoznania, prog: num
   const udzialScian = (nr: number) => { const a = bs.get(nr) ?? 0, b = bl.get(nr) ?? 0; return a + b ? a / (a + b) : 0; };
   const pokojeNr = bezWyspy.filter((k) => udzialScian(k.o.nr) >= 0.6).map((k) => k.o.nr);
   lab.set(rozrost(new Set(pokojeNr)));
+  // Pomieszczenia pocięte kreskami (szafy, łuki drzwi, schody) na kawałki mniejsze niż 0,8 m² nie dostały ziarna.
+  // Wolne miejsce zamknięte ścianami, którego nikt nie zajął, to też pomieszczenie (np. wiatrołap z szafą).
+  {
+    const pokojeSet = new Set(pokojeNr), zewn = zewnetrzne;
+    const wolne = (k: number) => !sciana[k] && !pokojeSet.has(lab[k]) && !zewn.has(lab[k]);
+    const odw = new Uint8Array(pw * ph);
+    let nowyNr = Math.max(...obszary.map((o) => o.nr)) + 1;
+    for (let k0 = 0; k0 < pw * ph; k0++) {
+      if (odw[k0] || !wolne(k0)) continue;
+      const komp: number[] = [k0]; odw[k0] = 1; let brzeg = false, przySc = 0, przyInnych = 0;
+      for (let q = 0; q < komp.length; q++) {
+        const k = komp[q], x = k % pw, y = (k - x) / pw;
+        if (x === 0 || y === 0 || x === pw - 1 || y === ph - 1) brzeg = true;
+        for (const z of [x > 0 ? k - 1 : -1, x < pw - 1 ? k + 1 : -1, k - pw, k + pw]) {
+          if (z < 0 || z >= pw * ph) continue;
+          if (wolne(z)) { if (!odw[z]) { odw[z] = 1; komp.push(z); } } else if (sciana[z]) przySc++; else przyInnych++;
+        }
+      }
+      if (brzeg || komp.length * G * G < 1.5 || przySc / Math.max(1, przySc + przyInnych) < 0.7) continue;
+      for (const k of komp) lab[k] = nowyNr;
+      pokojeNr.push(nowyNr++);
+    }
+  }
   const wielokaty = pokojeNr.map(naPunkty);
   // Nazwy: najpierw napisy z PDF leżące w pokoju, potem dopasowanie po powierzchni do karty.
   const naM = (n: Napis): Napis => ({ t: n.t, x: ((n.x - grupa!.x0) / bw) * szerM, y: ((n.y - grupa!.y0) / bh) * wysM });
