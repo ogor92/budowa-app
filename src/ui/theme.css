@@ -512,3 +512,25 @@ a.btn { text-decoration: none; }
   .ed-top { flex-wrap: nowrap; overflow-x: auto; }
   .ed-top > .row { flex-wrap: nowrap; flex: none; }
 }
+
+/* Rzut na komputerze: menu zwinięte do ikon, lista narzędzi z podpisami i skrótami (jak na makiecie) */
+.rail-head { display: none; }
+@media (min-width: 901px) {
+  .app.waska .nav { flex-basis: 64px; padding: 16px 8px; align-items: center; }
+  .app.waska .nav-l, .app.waska .nav-group { display: none; }
+  .app.waska .nav-item { width: 48px; height: 40px; padding: 0; justify-content: center; }
+  .app.waska .nav-item svg { width: 18px; height: 18px; }
+  .tool-rail { flex: 0 0 216px; padding: 16px 12px; align-items: stretch; gap: 4px; }
+  .rail-head { display: block; padding: 0 4px 4px; }
+  .layer-sw { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: var(--r-btn); border: 1px solid var(--border); background: var(--bg); }
+  .layer-sw .tool { width: auto; height: 32px; flex-direction: row; gap: 0; font-size: 12px; border-radius: 6px; }
+  .layer-sw .tool svg { display: none; }
+  .tool-rail .rail-sep { width: 100%; margin: 8px 0; }
+  .tool-rail > .tool { width: 100%; height: 40px; padding: 0 8px; flex-direction: row; justify-content: flex-start; gap: 12px; font-size: 13px; border: 1px solid transparent; }
+  .tool-rail > .tool svg { flex: none; }
+  .tool-rail > .tool .tool-n { flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tool-rail > .tool[aria-pressed='true'] { box-shadow: none; border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+}
+.tool kbd { font: 11px/16px var(--mono); color: var(--text-2); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; font-weight: 400; }
+@media (max-width: 900px) { .tool kbd { display: none; } }
+@media (max-width: 900px) { .ed-float.r { top: auto; bottom: 16px; } }

@@ -42,6 +42,8 @@ const NARZ_EL: [NarzEl, string, string][] = [
   ['sw', 'Światło', 'M8 3a5 5 0 100 10 5 5 0 000-10zM4.5 4.5l7 7M11.5 4.5l-7 7'],
   ['rg', 'Rozdzielnica', 'M5 2h6v12H5zM7 5h2'],
 ];
+/** Skróty klawiszowe narzędzi warstw instalacji (Ściany mają swoje w NARZEDZIA). */
+const KLAW_EL: Partial<Record<NarzEl, string>> = { zaznacz: 'V', gn: 'G', gn2: '2', ded: 'E', sila: 'F', gnl: 'I', wl: 'L', sw: 'S', rg: 'B' };
 const PODP_EL: Record<NarzEl, string> = {
   zaznacz: 'kliknij ścianę – jej widok pod rzutem; symbol – zaznacz i przeciągnij.',
   gn: 'kliknij przy ścianie, po stronie pokoju.', gn2: 'kliknij przy ścianie, po stronie pokoju.', ded: 'gniazdo na osobnym obwodzie (pralka, zmywarka…) – kliknij przy ścianie.',
@@ -65,6 +67,7 @@ const NARZ_WK: [NarzWK, string, string][] = [
   ['wyjscie', 'Wyjście', 'M2 8h9M8 5l3 3-3 3M13 2v12'],
   ['zrodlo', 'Kotłownia', 'M4 2h8v12H4zM8 5a2 2 0 100 4 2 2 0 000-4z'],
 ];
+const KLAW_WK: Record<NarzWK, string> = { zaznacz: 'V', wc: 'C', um: 'U', pr: 'P', wa: 'A', zl: 'Z', zm: 'M', pk: 'K', pion: 'I', wyjscie: 'X', zrodlo: 'O' };
 const PODP_WK: Record<NarzWK, string> = {
   zaznacz: 'kliknij ścianę – jej widok pod rzutem; przybór – zaznacz i przeciągnij.',
   wc: 'kliknij przy ścianie, po stronie łazienki – WC do 1 m od pionu.', um: 'kliknij przy ścianie.', pr: 'kliknij przy ścianie – odpływ liniowy wzdłuż ściany.', wa: 'kliknij przy ścianie.',
@@ -255,7 +258,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
     const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
     const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
     // Na górze pływa pasek branż i powiększenia (64 px) – rzut mieści się pod nim, z równym marginesem po bokach i u dołu.
-    const GORA = 64, M = 48;
+    const GORA = 72, M = 56;
     const zoom = Math.max(8, Math.min(200, Math.min((rozmiar.w - 2 * M) / Math.max(1, maxX - minX), (rozmiar.h - GORA - 2 * M) / Math.max(1, maxY - minY))));
     setWidok({ zoom, x: (rozmiar.w - (maxX - minX) * zoom) / 2 - minX * zoom, y: GORA + (rozmiar.h - GORA - (maxY - minY) * zoom) / 2 - minY * zoom });
   }, [rz, rozmiar]);
@@ -506,11 +509,15 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
       if (e.key === 'Escape') { if (lancuch.length) zakonczLancuch(); else { setWybor(null); setNarz('zaznacz'); } return; }
       // Tylko Delete – Backspace po wpisaniu nazwy pokoju usuwał pokój.
       if (warstwa === 'wk') {
+        const kw = (Object.keys(KLAW_WK) as NarzWK[]).find((k) => KLAW_WK[k].toLowerCase() === e.key.toLowerCase());
+        if (kw && !e.ctrlKey && !e.metaKey && !e.altKey) { setNarzWK(kw); return; }
         if (e.key === 'Delete' && wybPrz) { usunPrz(wybPrz); e.preventDefault(); }
         if (e.key === 'Escape') { setWybPrz(null); setNarzWK('zaznacz'); }
         return;
       }
       if (warstwa === 'el') {
+        const ke = (Object.keys(KLAW_EL) as NarzEl[]).find((k) => KLAW_EL[k]!.toLowerCase() === e.key.toLowerCase());
+        if (ke && !e.ctrlKey && !e.metaKey && !e.altKey) { setNarzEl(ke); return; }
         if (e.key === 'Delete' && wybUrz) { usunUrz(wybUrz); e.preventDefault(); }
         if (e.key === 'Escape') { setWybUrz(null); setNarzEl('zaznacz'); }
         return;
@@ -826,6 +833,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   return (
     <main className="editor">
       <div className="tool-rail" role="toolbar" aria-label="Narzędzia">
+        <span className="rail-head eyebrow">Narzędzia</span>
         <div className="layer-sw" role="tablist" aria-label="Warstwa">
           <button type="button" role="tab" className="tool" aria-selected={warstwa === 'sciany'} aria-pressed={warstwa === 'sciany'} title="Ściany, okna, pokoje" onClick={() => { setWarstwa('sciany'); setWybUrz(null); setWybPrz(null); setScianaEl(null); }}>
             <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M2 2h12v12H2zM2 8h6V2" /></svg>Ściany
@@ -841,19 +849,19 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
         {warstwa === 'wk' && NARZ_WK.map(([id, nazwa, ik]) => (
           <button key={id} type="button" className="tool" aria-pressed={narzWK === id} title={id in NAZWY_PRZ ? NAZWY_PRZ[id as RodzajPrz] : nazwa} onClick={() => { setNarzWK(id); setBlad(''); }}>
             <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d={ik} /></svg>
-            {nazwa}
+            <span className="tool-n">{nazwa}</span><kbd>{KLAW_WK[id]}</kbd>
           </button>
         ))}
         {warstwa === 'el' && NARZ_EL.map(([id, nazwa, ik]) => (
           <button key={id} type="button" className="tool" aria-pressed={narzEl === id} title={id === 'zaznacz' ? nazwa : NAZWY_URZ[id as RodzajUrz] ?? nazwa} onClick={() => { setNarzEl(id); setBlad(''); }}>
             <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d={ik} /></svg>
-            {nazwa}
+            <span className="tool-n">{nazwa}</span>{KLAW_EL[id] && <kbd>{KLAW_EL[id]}</kbd>}
           </button>
         ))}
         {warstwa === 'sciany' && NARZEDZIA.map(([id, nazwa, k]) => (
           <button key={id} type="button" className="tool" aria-pressed={narz === id} title={`${nazwa} (${k})`} onClick={() => { setNarz(id); zakonczLancuch(); }}>
             <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true" strokeDasharray={id === 'pokoj' ? '2 2' : undefined}><path d={IKONY[id]} /></svg>
-            {nazwa}
+            <span className="tool-n">{nazwa}</span><kbd>{k}</kbd>
           </button>
         ))}
       </div>
@@ -885,7 +893,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
 
         <div className="ed-stage">
         <div className="ed-float l" role="group" aria-label="Widoczne branże">
-          {([['kon', 'Ściany', 'var(--wall-edge)'], ['el', 'Elektryka', 'var(--amber)'], ['woda', 'Woda', 'var(--woda-zimna)'], ['kan', 'Kanalizacja', 'var(--kanal)']] as const).map(([k, n, c]) => (
+          {([['kon', 'Konstrukcja', 'var(--wall-edge)'], ['el', 'Elektryka', 'var(--amber)'], ['woda', 'Woda', 'var(--woda-zimna)'], ['kan', 'Kanalizacja', 'var(--kanal)']] as const).map(([k, n, c]) => (
             <button key={k} type="button" className="lpill" aria-pressed={pokaz[k]} style={{ '--c': c } as React.CSSProperties} title={pokaz[k] ? `Ukryj: ${n}` : `Pokaż: ${n}`} onClick={() => setPokaz((p) => ({ ...p, [k]: !p[k] }))}><i />{n}</button>
           ))}
         </div>
@@ -922,6 +930,24 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
                 </g>
               );
             })}
+            {pokaz.kon && rz.sciany.length > 0 && (() => {
+              // Wymiary zewnętrzne (po licach ścian zewnętrznych): nad rzutem i z prawej, jak na makiecie.
+              const pol = (sc: Sciana) => TYPY_SCIAN[sc.typ].grubosc / 2;
+              const x0 = Math.min(...rz.sciany.map((sc) => Math.min(sc.a.x, sc.b.x) - pol(sc))), x1 = Math.max(...rz.sciany.map((sc) => Math.max(sc.a.x, sc.b.x) + pol(sc)));
+              const y0 = Math.min(...rz.sciany.map((sc) => Math.min(sc.a.y, sc.b.y) - pol(sc))), y1 = Math.max(...rz.sciany.map((sc) => Math.max(sc.a.y, sc.b.y) + pol(sc)));
+              const A = ek({ x: x0, y: y0 }), B = ek({ x: x1, y: y1 });
+              const yl = A.y - 24, xl = B.x + 24;
+              const st = { stroke: 'var(--wall-edge)', strokeWidth: 1, opacity: 0.7 } as const;
+              const tx = { fill: 'var(--wall-edge)', fontSize: 12, fontFamily: 'var(--mono)' } as const;
+              return (
+                <g style={{ pointerEvents: 'none' }}>
+                  <line x1={A.x} y1={yl} x2={B.x} y2={yl} style={st} /><line x1={A.x} y1={yl - 6} x2={A.x} y2={yl + 6} style={st} /><line x1={B.x} y1={yl - 6} x2={B.x} y2={yl + 6} style={st} />
+                  <text x={(A.x + B.x) / 2} y={yl - 8} textAnchor="middle" style={tx}>{fmtPl(x1 - x0, 2)} m</text>
+                  <line x1={xl} y1={A.y} x2={xl} y2={B.y} style={st} /><line x1={xl - 6} y1={A.y} x2={xl + 6} y2={A.y} style={st} /><line x1={xl - 6} y1={B.y} x2={xl + 6} y2={B.y} style={st} />
+                  <text x={xl + 8} y={(A.y + B.y) / 2} textAnchor="middle" transform={`rotate(90 ${xl + 8} ${(A.y + B.y) / 2})`} style={tx}>{fmtPl(y1 - y0, 2)} m</text>
+                </g>
+              );
+            })()}
             {wybranaSciana && (['a', 'b'] as const).map((k) => { const p = ek(wybranaSciana[k]); return <rect key={k} x={p.x - 5} y={p.y - 5} width={10} height={10} style={{ fill: 'var(--surface)', stroke: 'var(--accent)', strokeWidth: 2, cursor: 'move' }} />; })}
             {rz.pokoje.map((p) => {
               const c = ek(srodekWielokata(p.punkty)); const z = zest.pokoje.find((x) => x.pokoj.id === p.id)!;
@@ -1111,7 +1137,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
 
       <aside className="inspector" aria-label="Właściwości">
         {blad && <p className="field-error" style={{ fontSize: 14 }}>{blad}</p>}
-        {warstwa !== 'sciany' && <KosztorysNaZywo etap="instalacje" />}
+        <KosztorysNaZywo etap={warstwa === 'sciany' ? 'stan-surowy' : 'instalacje'} />
         {warstwa === 'wk' ? (
           <PanelWodKan rz={rz} inst={instWK} kan={kan} woda={wod} czynniki={czynnikiWK} setCzynniki={setCzynnikiWK}
             uzasadnienie={uzasadnienieWK(instWK, kan, wod, czynnikiWK, rz)} kontrole={kontroleWK(kan, instWK, rz)} zestawienie={zestWK}

@@ -1,6 +1,6 @@
 # Stan projektu
 
-Ostatnia aktualizacja: 29.11.2026, 20:30 (wersja 0.12.1)
+Ostatnia aktualizacja: 29.11.2026, 20:40 (wersja 0.12.2)
 
 ## Zrobione
 - Szkielet PWA (React + TS + Vite, vite-plugin-pwa, ikony, manifest).
@@ -53,6 +53,8 @@ Ostatnia aktualizacja: 29.11.2026, 20:30 (wersja 0.12.1)
 
 - 0.12.1 (29.11): poprawki po przeglądzie dwóch agentów (architekt + tester UI). Dane: zapis rzutu od razu przy zamknięciu okna / zmianie ekranu / kondygnacji, komunikat przy błędzie zapisu (brak miejsca), `navigator.storage.persist()`, granica błędów (`GranicaBledow`) zamiast białego ekranu, pdf.worker (.mjs) w pamięci offline PWA. Spójność: `lib/spojnosc.ts` `bezSierot` – instalacje na usuniętych ścianach znikają (po usunięciu ściany, Wyczyść, Rozpoznaj; także przy wczytaniu), nie liczą się w kosztorysie (3 testy). UI: menu projektów nad resztą (z-index paska), okno „Nowy projekt” przez portal (było ucięte), pasek górny i menu stoją, przewija się tylko treść (Ustawienia zawsze widoczne), rzut dopasowuje się sam przy otwarciu i zmianie okna (dopóki nie przesuniesz ręcznie), w przygaszonych warstwach bez napisów, długie nazwy pokoi skracane do szerokości pokoju, pasek rzutu równe 32 px bez skakania, pływające ramki 16 px od krawędzi, kafelki narzędzi 48 px, „Cofnij/Ponów” same ikony < 1360 px, pasek stanu w jednej linii, „Usuń” w kosztorysie szare, powiadomienie nieprzezroczyste, telefon: jeden przewijany wiersz przycisków rzutu.
   - Do zrobienia z raportów: podział Rzut.tsx i useMemo, PROJEKT tylko do odczytu + zapis w transakcji, podkład jako Blob (v6), CSP i przypięte akcje CI, Worker dla Rozpoznaj; UI: nachodzące napisy pion/studzienka, nagłówek widoku ściany, Budżet przy 1280 px, kafelki szybkich kalkulatorów, netto/brutto w karcie wyniku kalkulatora, nagłówek tabeli kosztorysu przyklejony.
+
+- 0.12.2 (29.11): rzut bliżej makiety (Robert: „Ok” na dorobienie różnic). Na ekranie rzutu menu programu zwinięte do ikon (64 px), lista narzędzi 216 px: nagłówek „Narzędzia”, zakładki Ściany / Elektryka / Woda, wiersze z ikoną, nazwą i skrótem klawiszowym (nowe skróty dla elektryki: V G 2 E F I L S B i wody: V C U P A Z M K I X O). Linie wymiarów zewnętrznych nad rzutem i z prawej (po licach ścian). Pigułka „Konstrukcja”. Kosztorys na żywo także w warstwie Ściany (wyróżniony etap Stan surowy), 5 etapów. Telefon: powiększenie na dole, nie zasłania wymiaru.
 
 ## Następny krok
 - 29.11 po 0.12.0: Robert ogląda nowy wygląd w programie (Windows i telefon). Dalej: makieta „kliknij pokój → nazwa z listy karty”, wiatrołap i spiżarnia w Rozpoznaj, ściany zewnętrzne we wcięciu.

@@ -22,7 +22,7 @@ export function KosztorysNaZywo({ etap }: { etap?: string }) {
   const zCena = pozycje.filter((p) => p.cenaJednGrosze > 0).length;
   const razem = PROJEKT.kosztyArchon?.razem;
   const tys = (g: number) => Math.round(g / 100 / 1000).toLocaleString('pl-PL');
-  const pokaz = [...grupy].sort((a, b) => b.suma - a.suma).slice(0, 4);
+  const pokaz = [...grupy].sort((a, b) => b.suma - a.suma).slice(0, 5);
   const ten = etap ? grupy.find((g) => g.etap === etap) : undefined;
   if (ten && !pokaz.includes(ten)) pokaz[pokaz.length - 1] = ten;
   return (

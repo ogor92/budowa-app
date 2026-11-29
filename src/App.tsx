@@ -38,11 +38,12 @@ export function App() {
   const oznaczZapis = useCallback(() => setZapisano(new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })), []);
 
   const nav = (s: Strona, label: string, icon: React.ReactNode) => (
-    <button type="button" className="nav-item" aria-current={strona === s ? 'page' : undefined} onClick={() => idz(s)}>{icon}{label}</button>
+    <button type="button" className="nav-item" aria-current={strona === s ? 'page' : undefined} title={label} onClick={() => idz(s)}>{icon}<span className="nav-l">{label}</span></button>
   );
 
   return (
-    <div className="app">
+    // Na rzucie menu zwija się do ikon – więcej miejsca na rzut i listę narzędzi (jak na makiecie).
+    <div className={strona === 'rzut' ? 'app waska' : 'app'}>
       <header className="topbar">
         {JEST_PROJEKT ? <MenuProjektow zarzadzaj={() => idz('ustawienia')} /> : <span style={{ fontWeight: 600, padding: '0 12px' }}>Budowa</span>}
         <div className="topbar-center">
