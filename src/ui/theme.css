@@ -1,4 +1,3 @@
-/* Motyw „Papier kreślarski”. Wszystkie odstępy w krokach 4 px. Kolory tylko z tych zmiennych. */
 /* Motyw „Plan nocny” (od 0.12): granat z siatką kreślarską, szklane panele, kolor = branża.
    Ciemny jest domyślny, jasny – ta sama siatka na jasnym tle. Odstępy w krokach 4 px. Kolory tylko z tych zmiennych. */
 :root {
@@ -71,22 +70,22 @@ h2 { font-size: 16px; line-height: 24px; font-weight: 600; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Układ */
-.app { min-height: 100%; display: flex; flex-direction: column; }
-.topbar { height: 48px; padding: 0 16px; background: var(--glass); backdrop-filter: blur(14px); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 16px; }
+.app { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+.topbar { position: relative; z-index: 30; flex: none; height: 48px; padding: 0 16px; background: var(--glass); backdrop-filter: blur(14px); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 16px; }
 .topbar-center { flex: 1; display: flex; justify-content: center; }
 .search { width: 480px; max-width: 100%; height: 28px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r-btn); background: var(--bg); color: var(--text-2); display: flex; align-items: center; gap: 8px; }
 .search input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 13px; outline: none; color: var(--text); }
 .saved { font-size: 12px; color: var(--text-2); display: flex; align-items: center; gap: 4px; }
-.body { flex: 1; display: flex; flex-wrap: wrap; }
+.body { flex: 1; min-height: 0; display: flex; overflow: hidden; }
 .nav { flex: 0 0 232px; padding: 16px 12px; background: var(--glass); backdrop-filter: blur(14px); border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
 .nav-group { padding: 16px 12px 4px; }
 .nav-item { height: 32px; padding: 0 12px; border: 0; border-radius: var(--r-btn); background: transparent; color: var(--text); text-decoration: none; display: flex; align-items: center; gap: 12px; cursor: pointer; text-align: left; width: 100%; }
 .nav-item:hover { background: var(--accent-soft); }
 .nav-item[aria-current='page'] { background: var(--accent-soft); color: var(--accent); font-weight: 600; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
 .nav-spacer { flex: 1; }
-.main { flex: 999 1 560px; min-width: 0; padding: 32px; }
+.main { flex: 999 1 560px; min-width: 0; padding: 32px; overflow-y: auto; }
 .container { max-width: 1104px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
-.page-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .grid12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; }
 .span4 { grid-column: span 4; } .span6 { grid-column: span 6; } .span8 { grid-column: span 8; } .span12 { grid-column: span 12; }
 
@@ -308,7 +307,7 @@ a.btn { text-decoration: none; }
 /* Rzut 2D */
 :root { --wall-zewn: #334155; --wall-nosna: #475569; --wall-dzialowa: #64748B; --wall-edge: #0E7490; --room-fill: rgba(255, 255, 255, 0.9); --canvas-dot: #CBD5E1; --woda-zimna: #0369A1; --woda-ciepla: #BE123C; --kanal: #8A6A3F; }
 :root[data-theme='dark'] { --wall-zewn: #0B111C; --wall-nosna: #0B111C; --wall-dzialowa: #0E1626; --wall-edge: #22D3EE; --room-fill: rgba(15, 23, 42, 0.72); --canvas-dot: #16233A; --woda-zimna: #38BDF8; --woda-ciepla: #FB7185; --kanal: #C8A57A; }
-.editor { flex: 999 1 560px; min-width: 0; display: flex; height: calc(100vh - 48px); min-height: 560px; }
+.editor { flex: 999 1 560px; min-width: 0; display: flex; height: 100%; min-height: 0; }
 .tool-rail { flex: 0 0 72px; padding: 12px 8px; background: var(--glass); backdrop-filter: blur(14px); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .tool { width: 56px; height: 56px; border: 0; border-radius: 8px; background: transparent; color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; cursor: pointer; }
 .tool:hover { background: var(--accent-soft); }
@@ -358,7 +357,7 @@ a.btn { text-decoration: none; }
 .plan { margin: 0; height: 160px; padding: 8px; border: 1px solid var(--border); border-radius: var(--r-btn); background: var(--surface); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
 .plan img { flex: 1; min-height: 0; max-width: 100%; object-fit: contain; }
 .plan figcaption { font-size: 12px; color: var(--text-2); }
-.proj-menu { position: absolute; top: 52px; left: 8px; z-index: 40; width: 360px; padding: 8px; background: var(--glass); backdrop-filter: blur(16px); box-shadow: var(--shadow); border: 1px solid var(--border); border-radius: var(--r-card); display: flex; flex-direction: column; gap: 4px; }
+.proj-menu { position: absolute; top: 52px; left: 16px; z-index: 40; width: 360px; padding: 8px; background: var(--glass); backdrop-filter: blur(16px); box-shadow: var(--shadow); border: 1px solid var(--border); border-radius: var(--r-card); display: flex; flex-direction: column; gap: 4px; }
 .proj-menu .eyebrow { padding: 8px 12px 4px; }
 .proj-item { height: 56px; padding: 0 12px; border: 0; border-radius: var(--r-btn); background: transparent; color: var(--text); text-align: left; display: grid; grid-template-columns: 32px minmax(0, 1fr) 16px; align-items: center; gap: 12px; cursor: pointer; }
 .proj-item:hover { background: var(--bg); }
@@ -464,4 +463,52 @@ a.btn { text-decoration: none; }
   .inspector { flex: none; width: 100%; border-left: 0; border-top: 1px solid var(--border); overflow: visible; }
   .wallview { flex-basis: 300px; }
   .k3d-hint { white-space: normal; text-align: center; height: auto; padding: 8px 12px; width: calc(100% - 24px); }
+}
+
+/* Poprawki po teście UI (0.12.1) */
+.nav { overflow-y: auto; }
+.calc-list { overflow-y: auto; }
+.calc-main { overflow-y: auto; }
+.table.est thead th { position: sticky; top: 0; z-index: 2; background: var(--surface); }
+.btn.link.del { color: var(--text-2); }
+.btn.link.del:hover { color: var(--err); }
+.toast { background: var(--surface); }
+.proj-akcja { color: var(--text); }
+.proj-akcja svg { color: var(--accent); flex: none; }
+.modal input::placeholder { color: var(--text-2); opacity: 0.6; }
+.empty .row { flex-wrap: wrap; justify-content: center; }
+/* Rzut: równe 32 px w pasku, bez skakania przy przełączaniu */
+.seg { padding: 1px; }
+.seg button, .seg button[aria-pressed='true'] { font-weight: 600; }
+.seg button[aria-pressed='false'] { font-weight: 500; }
+.ed-top .btn.small { height: 32px; }
+.ed-float { top: 16px; padding: 3px; }
+.ed-float.l { left: 16px; }
+.ed-float.r { right: 16px; }
+.lpill { height: 32px; }
+.ed-float.r button { height: 32px; min-width: 32px; }
+.tool-rail .tool { height: 48px; gap: 2px; }
+.ed-status { white-space: nowrap; }
+.ed-status > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1360px) { .ed-top .btn .lbl { display: none; } .ed-top .btn.small { padding: 0 8px; } }
+:root { --dim: 0.45; }
+:root[data-theme='dark'] { --dim: 0.3; }
+@media (max-width: 760px) { .empty .row .btn { width: 100%; } .btn { height: auto; min-height: 32px; } }
+@media (max-width: 900px) {
+  .body { flex-direction: column; overflow-y: auto; }
+  .nav { flex: none; }
+  .main { overflow: visible; }
+  .editor { height: auto; }
+  .ed-float.r { top: 64px; }
+}
+.przygaszone { opacity: var(--dim); pointer-events: none; }
+.przygaszone text { display: none; }
+@media (max-width: 900px) {
+  .nav { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+  .nav-group, .nav-spacer { display: none; }
+  .nav-item { width: auto; flex: 0 0 auto; }
+}
+@media (max-width: 900px) {
+  .ed-top { flex-wrap: nowrap; overflow-x: auto; }
+  .ed-top > .row { flex-wrap: nowrap; flex: none; }
 }

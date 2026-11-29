@@ -131,7 +131,7 @@ export function Kosztorys({ idz, poZapisie }: { idz: Idz; poZapisie: () => void 
                         <td>{p.jednostka}</td>
                         <td className="num"><input key={`c${p.id}-${p.cenaJednGrosze}-${p.zrodloCeny}-${reset}`} className={`cell-input num${bez ? ' missing' : ''}`} defaultValue={bez ? '' : fmtPl(p.cenaJednGrosze / 100)} placeholder="wpisz" aria-label={`Cena: ${p.nazwa}`} onBlur={(e) => zmien(p, 'cena', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></td>
                         <td className="num">{bez ? '–' : fmtZl(wartoscPozycji(p))}</td>
-                        <td><button type="button" className="btn link" onClick={async () => { await db.pozycje.delete(p.id!); poZapisie(); }}>Usuń</button></td>
+                        <td><button type="button" className="btn link del" onClick={async () => { await db.pozycje.delete(p.id!); poZapisie(); }}>Usuń</button></td>
                       </tr>
                     );
                   })}

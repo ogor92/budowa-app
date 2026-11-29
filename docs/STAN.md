@@ -1,6 +1,6 @@
 # Stan projektu
 
-Ostatnia aktualizacja: 29.11.2026, 20:15 (wersja 0.12.0)
+Ostatnia aktualizacja: 29.11.2026, 20:30 (wersja 0.12.1)
 
 ## Zrobione
 - Szkielet PWA (React + TS + Vite, vite-plugin-pwa, ikony, manifest).
@@ -50,6 +50,9 @@ Ostatnia aktualizacja: 29.11.2026, 20:15 (wersja 0.12.0)
   - Wynik na rzucie Archon: Salon + jadalnia + kuchnia + korytarz 55,4 m², Pokój 11,8, Łazienka 4,5, Kotłownia 6,7. Nie wychodzą: wiatrołap (wejście we wnęce bez ściany frontowej w modelu) i spiżarnia pod schodami – do dorysowania narzędziem Pokój albo do poprawy później.
 
 - 0.12.0 (29.11): nowy wygląd „Plan nocny” (makieta zaakceptowana: https://claude.ai/artifact/UQhwenf32YK1AqaKb7qNhf). `theme.css`: granat #070B12 z siatką kreślarską, szklane panele (--glass + blur), akcent cyjan, główny przycisk z gradientem, bursztyn (--amber) dla kosztów i elektryki; ciemny domyślny (motyw.ts), jasny wariant na tych samych zmiennych. Rzut: ściany z cyjanowym konturem i poświatą, siatka tła idzie za przesuwaniem i powiększeniem (1 m / 10 cm), pływający pasek branż (Ściany / Elektryka / Woda / Kanalizacja – włącz/wyłącz; aktywna warstwa wyraźna, pozostałe przygaszone jak kalka), pływające powiększenie, przełącznik Rzut / 3D. Nowe: `Kondygnacja3D` (cała kondygnacja, ściany prześwietlone, kable w podłodze/stropie, rury wody, kanalizacja pod posadzką, pion ponad strop; scena przebudowywana tylko przy zmianie danych) i `KosztorysNaZywo` (suma brutto, wycenione X z Y, szacunek biura, największe etapy; w panelu warstw Elektryka i Woda). Telefon: rzut na całą szerokość, narzędzia w poziomym pasku, panel pod rzutem (wcześniej rzutu nie było widać).
+
+- 0.12.1 (29.11): poprawki po przeglądzie dwóch agentów (architekt + tester UI). Dane: zapis rzutu od razu przy zamknięciu okna / zmianie ekranu / kondygnacji, komunikat przy błędzie zapisu (brak miejsca), `navigator.storage.persist()`, granica błędów (`GranicaBledow`) zamiast białego ekranu, pdf.worker (.mjs) w pamięci offline PWA. Spójność: `lib/spojnosc.ts` `bezSierot` – instalacje na usuniętych ścianach znikają (po usunięciu ściany, Wyczyść, Rozpoznaj; także przy wczytaniu), nie liczą się w kosztorysie (3 testy). UI: menu projektów nad resztą (z-index paska), okno „Nowy projekt” przez portal (było ucięte), pasek górny i menu stoją, przewija się tylko treść (Ustawienia zawsze widoczne), rzut dopasowuje się sam przy otwarciu i zmianie okna (dopóki nie przesuniesz ręcznie), w przygaszonych warstwach bez napisów, długie nazwy pokoi skracane do szerokości pokoju, pasek rzutu równe 32 px bez skakania, pływające ramki 16 px od krawędzi, kafelki narzędzi 48 px, „Cofnij/Ponów” same ikony < 1360 px, pasek stanu w jednej linii, „Usuń” w kosztorysie szare, powiadomienie nieprzezroczyste, telefon: jeden przewijany wiersz przycisków rzutu.
+  - Do zrobienia z raportów: podział Rzut.tsx i useMemo, PROJEKT tylko do odczytu + zapis w transakcji, podkład jako Blob (v6), CSP i przypięte akcje CI, Worker dla Rozpoznaj; UI: nachodzące napisy pion/studzienka, nagłówek widoku ściany, Budżet przy 1280 px, kafelki szybkich kalkulatorów, netto/brutto w karcie wyniku kalkulatora, nagłówek tabeli kosztorysu przyklejony.
 
 ## Następny krok
 - 29.11 po 0.12.0: Robert ogląda nowy wygląd w programie (Windows i telefon). Dalej: makieta „kliknij pokój → nazwa z listy karty”, wiatrołap i spiżarnia w Rozpoznaj, ściany zewnętrzne we wcięciu.

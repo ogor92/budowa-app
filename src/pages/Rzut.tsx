@@ -43,7 +43,7 @@ const NARZ_EL: [NarzEl, string, string][] = [
   ['rg', 'Rozdzielnica', 'M5 2h6v12H5zM7 5h2'],
 ];
 const PODP_EL: Record<NarzEl, string> = {
-  zaznacz: 'kliknij ścianę – pod rzutem jej widok i 3D; kliknij symbol, żeby go zaznaczyć i przeciągnąć.',
+  zaznacz: 'kliknij ścianę – jej widok pod rzutem; symbol – zaznacz i przeciągnij.',
   gn: 'kliknij przy ścianie, po stronie pokoju.', gn2: 'kliknij przy ścianie, po stronie pokoju.', ded: 'gniazdo na osobnym obwodzie (pralka, zmywarka…) – kliknij przy ścianie.',
   sila: 'gniazdo 400 V (płyta indukcyjna) – kliknij przy ścianie.', gnl: 'gniazdo bryzgoszczelne do łazienki – kliknij przy ścianie.', tv: 'kliknij przy ścianie.',
   wl: 'kliknij przy ścianie, obok drzwi od strony klamki.', wl2: 'kliknij przy ścianie.', sw: 'kliknij w pokoju – punkt światła na suficie.', rg: 'kliknij przy ścianie – tu będzie rozdzielnica (wys. 150 cm).',
@@ -66,7 +66,7 @@ const NARZ_WK: [NarzWK, string, string][] = [
   ['zrodlo', 'Kotłownia', 'M4 2h8v12H4zM8 5a2 2 0 100 4 2 2 0 000-4z'],
 ];
 const PODP_WK: Record<NarzWK, string> = {
-  zaznacz: 'kliknij ścianę – pod rzutem jej widok i 3D; kliknij przybór, żeby go zaznaczyć i przeciągnąć.',
+  zaznacz: 'kliknij ścianę – jej widok pod rzutem; przybór – zaznacz i przeciągnij.',
   wc: 'kliknij przy ścianie, po stronie łazienki – WC do 1 m od pionu.', um: 'kliknij przy ścianie.', pr: 'kliknij przy ścianie – odpływ liniowy wzdłuż ściany.', wa: 'kliknij przy ścianie.',
   zl: 'kliknij przy ścianie kuchni.', zm: 'kliknij przy ścianie, obok zlewu.', pk: 'kliknij przy ścianie (pralnia, kotłownia albo łazienka).',
   pion: 'kliknij w łazience, przy WC – tu będzie pion Ø110.', wyjscie: 'kliknij ścianę zewnętrzną od strony oczyszczalni, szamba albo przyłącza.', zrodlo: 'kliknij przy ścianie kotłowni – wodomierz, zasobnik i rozdzielacz.',
@@ -101,6 +101,15 @@ const PODPOWIEDZI: Record<Narzedzie, string> = {
 };
 
 const SIATKA = 0.1;
+/** Nazwa pokoju mieszcząca się w jego szerokości (px): „Salon + jadalnia + kuchnia + korytarz” → „Salon + jadalnia…”. */
+function nazwaWPokoju(n: string, szer: number, font: number): string {
+  const miesci = (t: string) => t.length * font * 0.58 <= szer;
+  if (miesci(n)) return n;
+  const czesci = n.split(' + ');
+  for (let k = czesci.length - 1; k >= 1; k--) { const t = `${czesci.slice(0, k).join(' + ')} …`; if (miesci(t)) return t; }
+  const ile = Math.max(3, Math.floor(szer / (font * 0.58)) - 1);
+  return `${n.slice(0, ile)}…`;
+}
 /** Kolejność rysowania: ściany zewnętrzne na wierzchu, żeby działowe nie wchodziły w ich lico. */
 const KOLEJNOSC: Record<TypSciany, number> = { dzialowa: 0, nosna: 1, zewn: 2 };
 const PROG_PX = 10;
@@ -127,7 +136,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   const [przec, setPrzec] = useState<Przeciaganie | null>(null);
   const [skalaTryb, setSkalaTryb] = useState<'dlugosc' | 'powierzchnia'>('powierzchnia');
   const [skalaWartosc, setSkalaWartosc] = useState('');
-  const [rozmiar, setRozmiar] = useState({ w: 800, h: 600 });
+  const [rozmiar, setRozmiar] = useState({ w: 0, h: 0 });
   const [shift, setShift] = useState(false);
   const plotno = useRef<HTMLDivElement>(null);
   const plikRef = useRef<HTMLInputElement>(null);
@@ -251,10 +260,13 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
     setWidok({ zoom, x: (rozmiar.w - (maxX - minX) * zoom) / 2 - minX * zoom, y: GORA + (rozmiar.h - GORA - (maxY - minY) * zoom) / 2 - minY * zoom });
   }, [rz, rozmiar]);
   const dopasowano = useRef(false);
+  /** Użytkownik sam przesunął albo przybliżył – wtedy zmiana rozmiaru okna nie dopasowuje widoku. */
+  const reczny = useRef(false);
+  useEffect(() => { if (dopasowano.current && !reczny.current && rozmiar.w > 100) dopasuj(true); }, [rozmiar.w, rozmiar.h]); // eslint-disable-line react-hooks/exhaustive-deps
   const [doDopasowania, setDoDopasowania] = useState<false | true | 'rzut'>(false);
   useEffect(() => { if (doDopasowania) { setDoDopasowania(false); dopasuj(doDopasowania === 'rzut'); } }, [doDopasowania, dopasuj]);
   useEffect(() => { if (rz && !dopasowano.current && rozmiar.w > 100) { dopasowano.current = true; dopasuj(true); } }, [rz, rozmiar, dopasuj]);
-  useEffect(() => { dopasowano.current = false; }, [kondygnacja]);
+  useEffect(() => { dopasowano.current = false; reczny.current = false; }, [kondygnacja]);
 
   /* ── przyciąganie ── */
   const konce = rz ? rz.sciany.flatMap((s) => [s.a, s.b]) : [];
@@ -412,7 +424,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   function onMove(e: React.PointerEvent) {
     if (!rz) return;
     const q = swiat(e.clientX, e.clientY);
-    if (przec?.rodzaj === 'przesun') { setWidok((w) => ({ ...w, x: przec.pan0.x + e.clientX - przec.x0, y: przec.pan0.y + e.clientY - przec.y0 })); return; }
+    if (przec?.rodzaj === 'przesun') { reczny.current = true; setWidok((w) => ({ ...w, x: przec.pan0.x + e.clientX - przec.x0, y: przec.pan0.y + e.clientY - przec.y0 })); return; }
     if (przec?.rodzaj === 'koniec') {
       const inne = rz.sciany.flatMap((s) => (['a', 'b'] as const).filter((k) => !przec.ids.some((i) => i.id === s.id && i.koniec === k)).map((k) => s[k]));
       const p = przyciagnij(q, { orto: false, siatka: e.shiftKey ? 0 : SIATKA, konce: e.shiftKey ? [] : inne, prog: PROG_PX / widok.zoom });
@@ -467,6 +479,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   }
 
   function onWheel(e: React.WheelEvent) {
+    reczny.current = true;
     const r = plotno.current!.getBoundingClientRect();
     const mx = e.clientX - r.left, my = e.clientY - r.top;
     const f = Math.exp(-e.deltaY * 0.0015);
@@ -857,10 +870,10 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
             </div>
             <span className="ed-sep" aria-hidden="true" />
             <button type="button" className="btn small" disabled={!historia.current.length} title="Cofnij (Ctrl+Z)" onClick={cofnij}>
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M5 3L2 6l3 3M2 6h8a4 4 0 010 8H7" /></svg>Cofnij
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M5 3L2 6l3 3M2 6h8a4 4 0 010 8H7" /></svg><span className="lbl">Cofnij</span>
             </button>
             <button type="button" className="btn small" disabled={!przyszlosc.current.length} title="Ponów (Ctrl+Y)" onClick={ponow}>
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M11 3l3 3-3 3M14 6H6a4 4 0 000 8h3" /></svg>Ponów
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M11 3l3 3-3 3M14 6H6a4 4 0 000 8h3" /></svg><span className="lbl">Ponów</span>
             </button>
             <button type="button" className="btn small danger" disabled={!rz.sciany.length && !rz.pokoje.length && !rz.otwory.length} title={`Usuń wszystko z rzutu: ${poddasze ? 'poddasze' : 'parter'}`} onClick={() => setPytajWyczysc(true)}>Wyczyść</button>
           </div>
@@ -877,10 +890,10 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
           ))}
         </div>
         {!widok3d && <div className="ed-float r" role="group" aria-label="Powiększenie">
-          <button type="button" aria-label="Pomniejsz" onClick={() => setWidok((w) => ({ ...w, zoom: Math.max(8, w.zoom / 1.25), x: rozmiar.w / 2 - (rozmiar.w / 2 - w.x) / 1.25, y: rozmiar.h / 2 - (rozmiar.h / 2 - w.y) / 1.25 }))}>−</button>
+          <button type="button" aria-label="Pomniejsz" onClick={() => (reczny.current = true) && setWidok((w) => ({ ...w, zoom: Math.max(8, w.zoom / 1.25), x: rozmiar.w / 2 - (rozmiar.w / 2 - w.x) / 1.25, y: rozmiar.h / 2 - (rozmiar.h / 2 - w.y) / 1.25 }))}>−</button>
           <span className="zoom-pct">{zoomPct}%</span>
-          <button type="button" aria-label="Powiększ" onClick={() => setWidok((w) => ({ ...w, zoom: Math.min(400, w.zoom * 1.25), x: rozmiar.w / 2 - (rozmiar.w / 2 - w.x) * 1.25, y: rozmiar.h / 2 - (rozmiar.h / 2 - w.y) * 1.25 }))}>+</button>
-          <button type="button" onClick={() => dopasuj()}>Dopasuj</button>
+          <button type="button" aria-label="Powiększ" onClick={() => (reczny.current = true) && setWidok((w) => ({ ...w, zoom: Math.min(400, w.zoom * 1.25), x: rozmiar.w / 2 - (rozmiar.w / 2 - w.x) * 1.25, y: rozmiar.h / 2 - (rozmiar.h / 2 - w.y) * 1.25 }))}>+</button>
+          <button type="button" onClick={() => { reczny.current = false; dopasuj(); }}>Dopasuj</button>
         </div>}
         {widok3d && <Kondygnacja3D rz={rz} el={pokaz.el ? instEl : null} trasy={pokaz.el ? trasyEl3d : []} wk={instWK} kan={pokaz.kan ? kan : null} woda={pokaz.woda ? wod : null} kon={pokaz.kon} czynniki={czynniki} />}
         <div ref={plotno} className="ed-canvas" style={{ display: widok3d ? 'none' : undefined, cursor: przec?.rodzaj === 'przesun' ? 'grabbing' : narz === 'zaznacz' ? 'default' : 'crosshair', '--gm': `${widok.zoom}px`, '--gs': `${widok.zoom / 10}px`, '--gx': `${widok.x}px`, '--gy': `${widok.y}px` } as React.CSSProperties}
@@ -915,7 +928,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
               const maly = widok.zoom < 30;
               return (
                 <g key={`l${p.id}`} style={{ pointerEvents: 'none' }}>
-                  <text x={c.x} y={warstwa !== 'sciany' ? c.y + 24 : c.y - (poddasze ? 8 : 2)} textAnchor="middle" style={{ fill: warstwa !== 'sciany' ? 'var(--text-2)' : 'var(--text)', fontSize: maly ? 11 : 13, fontWeight: 600, fontFamily: 'var(--font)' }}>{p.nazwa}</text>
+                  <text x={c.x} y={warstwa !== 'sciany' ? c.y + 24 : c.y - (poddasze ? 8 : 2)} textAnchor="middle" style={{ fill: warstwa !== 'sciany' ? 'var(--text-2)' : 'var(--text)', fontSize: maly ? 11 : 13, fontWeight: 600, fontFamily: 'var(--font)' }}><title>{p.nazwa}</title>{nazwaWPokoju(p.nazwa, (Math.max(...p.punkty.map((q) => q.x)) - Math.min(...p.punkty.map((q) => q.x))) * widok.zoom - 16, maly ? 11 : 13)}</text>
                   {warstwa === 'sciany' && <text x={c.x} y={c.y + 14} textAnchor="middle" style={{ fill: 'var(--text-2)', fontSize: maly ? 10 : 12, fontFamily: 'var(--mono)' }}>{fz(z.pole)} m²</text>}
                   {poddasze && warstwa === 'sciany' && <text x={c.x} y={c.y + 30} textAnchor="middle" style={{ fill: 'var(--accent)', fontSize: maly ? 10 : 12, fontFamily: 'var(--mono)' }}>Pu {fz(z.pu)} m²</text>}
                 </g>
@@ -955,7 +968,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
                 );
               }
               if (instEl.rg) { const s = rz.sciany.find((x) => x.id === instEl.rg!.scianaId); if (s) { const l = dlugoscSciany(s); const g = (TYPY_SCIAN[s.typ].grubosc / 2 + 0.12) * instEl.rg.strona; const ux = (s.b.x - s.a.x) / l, uy = (s.b.y - s.a.y) / l; const p = ek({ x: s.a.x + (s.b.x - s.a.x) * instEl.rg.t - uy * g, y: s.a.y + (s.b.y - s.a.y) * instEl.rg.t + ux * g }); el.push(<g key="rg"><title>Rozdzielnica</title><rect x={p.x - 8} y={p.y - 8} width={16} height={16} rx={2} style={{ fill: 'var(--text)' }} /><text x={p.x + 12} y={p.y + 4} style={{ fill: 'var(--text)', fontSize: 11, fontWeight: 600, fontFamily: 'var(--font)', paintOrder: 'stroke', stroke: 'var(--bg)', strokeWidth: 3 }}>RG</text></g>); } }
-              return <g style={{ opacity: warstwa === 'el' ? 1 : 0.3, pointerEvents: warstwa === 'el' ? undefined : 'none' }}>{el}</g>;
+              return <g className={warstwa === 'el' ? undefined : 'przygaszone'}>{el}</g>;
             })()}
 
             {(warstwa === 'wk' || ((pokaz.woda || pokaz.kan) && instWK.przybory.length > 0)) && (() => {
@@ -1002,7 +1015,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
                   </g>,
                 );
               }
-              return <g style={{ opacity: warstwa === 'wk' ? 1 : 0.3, pointerEvents: warstwa === 'wk' ? undefined : 'none' }}>{el}{napisy}</g>;
+              return <g className={warstwa === 'wk' ? undefined : 'przygaszone'}>{el}{warstwa === 'wk' && napisy}</g>;
             })()}
 
             {/* podgląd rysowania */}
@@ -1088,7 +1101,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
         {warstwa === 'el' && scianaWidoku && scianaEl && <WidokSciany rz={rz} inst={instEl} sciana={scianaWidoku} strona={scianaEl.strona} czynniki={czynniki} zamknij={() => setScianaEl(null)} />}
 
         <div className="ed-status">
-          {warstwa === 'wk' ? <span><strong>{NARZ_WK.find((n) => n[0] === narzWK)![1]}:</strong> {PODP_WK[narzWK]}</span> : warstwa === 'el' ? <span><strong>{NARZ_EL.find((n) => n[0] === narzEl)![1]}:</strong> {PODP_EL[narzEl]}</span> : <span>
+          {widok3d ? <span><strong>3D:</strong> widok całej kondygnacji – przyciski nad nim włączają i wyłączają branże.</span> : warstwa === 'wk' ? <span><strong>{NARZ_WK.find((n) => n[0] === narzWK)![1]}:</strong> {PODP_WK[narzWK]}</span> : warstwa === 'el' ? <span><strong>{NARZ_EL.find((n) => n[0] === narzEl)![1]}:</strong> {PODP_EL[narzEl]}</span> : <span>
             <strong>{NARZEDZIA.find((n) => n[0] === narz)![1]}:</strong> {(narz === 'skala' || narz === 'rozpoznaj') && !rz.podklad ? 'najpierw wczytaj podkład.' : narz === 'skala' && skalaTryb === 'powierzchnia' ? 'obrysuj prostokątem pokój z podkładu (dwa narożniki), potem wpisz jego powierzchnię z tabeli.' : PODPOWIEDZI[narz]}
             {wpis && <> · długość: <span className="typed">{wpis} m</span></>}
           </span>}

@@ -51,8 +51,8 @@ export function MenuProjektow({ zarzadzaj }: { zarzadzaj: () => void }) {
           })}
           <div className="proj-sep" />
           <button type="button" role="menuitem" className="proj-akcja" onClick={() => { setOtwarte(false); setNowy('link'); }}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>Nowy projekt z linku…</button>
-          <button type="button" role="menuitem" className="proj-akcja" onClick={() => { setOtwarte(false); setNowy('pusty'); }}>Nowy pusty projekt</button>
-          <button type="button" role="menuitem" className="proj-akcja muted" onClick={() => { setOtwarte(false); zarzadzaj(); }}>Zarządzaj projektami…</button>
+          <button type="button" role="menuitem" className="proj-akcja" onClick={() => { setOtwarte(false); setNowy('pusty'); }}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M3.5 2.5h6l3 3v8h-9z" /></svg>Nowy pusty projekt</button>
+          <button type="button" role="menuitem" className="proj-akcja muted" onClick={() => { setOtwarte(false); zarzadzaj(); }}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h11" /></svg>Zarządzaj projektami…</button>
         </div>
       )}
       {nowy && <NowyProjekt tryb={nowy} zamknij={() => setNowy(null)} />}

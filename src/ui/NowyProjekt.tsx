@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { MOZNA_IMPORTOWAC, pobierzObraz, pobierzProjekt, rozpoznajBiuro, type WynikImportu } from '../lib/importProjektu';
 import { utworzProjekt } from '../lib/projekty';
 import { przelaczProjekt, pusteDane } from '../projekt';
@@ -15,12 +16,15 @@ export function NowyProjekt({ tryb, zamknij }: { tryb: TrybNowego; zamknij: () =
     return () => window.removeEventListener('keydown', k);
   }, [zamknij]);
 
-  return (
+  // Okno w <body>: pasek górny ma rozmycie tła, które „zamyka” w sobie elementy fixed (okno było ucięte).
+  return createPortal(
     <div className="modal-backdrop" onPointerDown={(e) => { if (e.target === e.currentTarget) zamknij(); }}>
       <div ref={okno} className="card modal" role="dialog" aria-modal="true" aria-label={tryb === 'link' ? 'Wczytaj projekt z linku' : 'Nowy pusty projekt'}>
         {tryb === 'link' ? <ZLinku zamknij={zamknij} /> : <Pusty zamknij={zamknij} />}
       </div>
-    </div>
+    </div>,
+    document.body,
+
   );
 }
 
