@@ -12,7 +12,7 @@ import { zapiszPlik } from '../lib/zapisz';
 import { jasnoscZRgba, podkladPoRozpoznaniu, rozpoznajRzut, WYMIAR_MAX, WYMIAR_MIN } from '../lib/rozpoznajRzut';
 import type { Idz } from '../App';
 
-type Narzedzie = 'zaznacz' | 'sciana' | 'okno' | 'drzwi' | 'pokoj' | 'wymiar' | 'skala' | 'rozpoznaj';
+type Narzedzie = 'zaznacz' | 'sciana' | 'prostokat' | 'okno' | 'drzwi' | 'pokoj' | 'wymiar' | 'skala' | 'rozpoznaj';
 type Wybor = { rodzaj: 'sciana' | 'otwor' | 'pokoj'; id: string } | null;
 type Przeciaganie =
   | { rodzaj: 'przesun'; x0: number; y0: number; pan0: Punkt }
@@ -22,6 +22,7 @@ type Przeciaganie =
 const IKONY: Record<Narzedzie, string> = {
   zaznacz: 'M3 2l9 5-4 1.2L6.5 13z',
   sciana: 'M2 12L12 2M3.5 13.5L13.5 3.5',
+  prostokat: 'M2.5 3.5h11v9h-11z',
   okno: 'M2 5h12v6H2zM2 8h12',
   drzwi: 'M3 13V3h1M4 3a9 9 0 0 1 9 9',
   pokoj: 'M2.5 2.5h11v11h-11z',
@@ -30,12 +31,13 @@ const IKONY: Record<Narzedzie, string> = {
   rozpoznaj: 'M2 5V2h3M11 2h3v3M14 11v3h-3M5 14H2v-3M5 6h6v4H5z',
 };
 const NARZEDZIA: [Narzedzie, string, string][] = [
-  ['zaznacz', 'Zaznacz', 'V'], ['sciana', 'Ściana', 'W'], ['okno', 'Okno', 'O'], ['drzwi', 'Drzwi', 'D'],
+  ['zaznacz', 'Zaznacz', 'V'], ['sciana', 'Ściana', 'W'], ['prostokat', 'Prostokąt', 'T'], ['okno', 'Okno', 'O'], ['drzwi', 'Drzwi', 'D'],
   ['pokoj', 'Pokój', 'P'], ['wymiar', 'Wymiar', 'M'], ['skala', 'Skala', 'S'], ['rozpoznaj', 'Rozpoznaj', 'R'],
 ];
 const PODPOWIEDZI: Record<Narzedzie, string> = {
   zaznacz: 'kliknij element. Przeciągaj koniec ściany lub okno; tło przesuwa widok.',
-  sciana: 'kliknij punkt początkowy, potem kolejne. Wpisz długość i Enter. Esc kończy.',
+  sciana: 'wciśnij przycisk, przeciągnij i puść – powstaje ściana. Początek przyciąga się do końców innych ścian.',
+  prostokat: 'przeciągnij od narożnika do narożnika – powstają 4 ściany.',
   okno: 'kliknij ścianę w miejscu okna.',
   drzwi: 'kliknij ścianę w miejscu drzwi.',
   pokoj: 'klikaj kolejne narożniki pokoju. Kliknij pierwszy punkt albo Enter, żeby zamknąć.',
@@ -76,6 +78,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   const [nowyPlik, setNowyPlik] = useState<File | null>(null);
   const [zapisujeKopie, setZapisujeKopie] = useState(false);
   const [blad, setBlad] = useState('');
+  const [pytajWyczysc, setPytajWyczysc] = useState(false);
   const kartaWym = PROJEKT.wymiaryM;
   const [rozWym, setRozWym] = useState<[string, string]>([fmtPl(kartaWym.szerokosc, 2), fmtPl(kartaWym.dlugosc, 2)]);
   const [rozpoznaje, setRozpoznaje] = useState(false);
@@ -165,7 +168,21 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
     if (dlugosc(a, b) < 0.05) return;
     const s: Sciana = { id: nowyId(), a, b, typ: typSciany };
     zmien((r) => ({ ...r, sciany: [...r.sciany, s] }));
-    setLancuch([a, b]);
+    setWybor({ rodzaj: 'sciana', id: s.id });
+  }
+
+  /** Prostokąt: 4 ściany wybranego typu, narożniki wspólne (przesuwają się razem). */
+  function dodajProstokat(a: Punkt, b: Punkt) {
+    if (Math.abs(b.x - a.x) < 0.3 || Math.abs(b.y - a.y) < 0.3) return;
+    const n = [a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }];
+    const nowe: Sciana[] = n.map((p, i) => ({ id: nowyId(), a: p, b: n[(i + 1) % 4], typ: typSciany }));
+    zmien((r) => ({ ...r, sciany: [...r.sciany, ...nowe] }));
+    setWybor(null);
+  }
+
+  function wyczysc() {
+    zmien((r) => ({ ...r, sciany: [], otwory: [], pokoje: [] }));
+    setWybor(null); zakonczLancuch(); setRaport(null); setPytajWyczysc(false);
   }
 
   function zamknijPokoj(pkt: Punkt[]) {
@@ -193,10 +210,9 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
 
   function klik(q0: Punkt) {
     if (!rz) return;
-    if (narz === 'sciana') {
-      const q = przyc(q0, lancuch.at(-1));
-      if (!lancuch.length) setLancuch([q]); else dodajSciane(lancuch.at(-1)!, q);
-      setWpis('');
+    if (narz === 'sciana' || narz === 'prostokat') {
+      // Rysowanie przeciąganiem: wciśnięcie = początek, puszczenie (onUp) = koniec.
+      setLancuch([przyc(q0)]);
     } else if (narz === 'pokoj') {
       const q = przyc(q0, lancuch.at(-1));
       if (lancuch.length >= 3 && dlugosc(q, lancuch[0]) <= PROG_PX / widok.zoom) zamknijPokoj(lancuch);
@@ -226,7 +242,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
     if ((e.target as HTMLElement).closest('.ed-empty button')) return;
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     const q = swiat(e.clientX, e.clientY);
-    if (e.button === 1 || (e.button === 0 && narz === 'zaznacz')) {
+    if (e.button === 1 || e.button === 2 || (e.button === 0 && narz === 'zaznacz')) {
       if (e.button === 0) {
         // Uchwyt końca zaznaczonej ściany?
         if (wybor?.rodzaj === 'sciana') {
@@ -275,11 +291,17 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
       });
       return;
     }
-    setKursor(narz === 'sciana' || narz === 'pokoj' || narz === 'wymiar' ? przyc(q, lancuch.at(-1)) : q);
+    setKursor(narz === 'sciana' || narz === 'pokoj' || narz === 'wymiar' ? przyc(q, lancuch.at(-1)) : narz === 'prostokat' ? przyc(q) : q);
   }
 
   function onUp(e: React.PointerEvent) {
     setPrzec(null);
+    if (e.button === 0 && (narz === 'sciana' || narz === 'prostokat') && lancuch.length === 1) {
+      const a = lancuch[0], q = swiat(e.clientX, e.clientY);
+      if (narz === 'sciana') dodajSciane(a, przyc(q, a)); else dodajProstokat(a, przyc(q));
+      zakonczLancuch();
+      return;
+    }
     // Zaznaczanie przeciąganiem: puszczenie przycisku kończy prostokąt (Rozpoznaj od razu liczy).
     const st = zaznStart.current; zaznStart.current = null;
     if (st && Math.hypot(e.clientX - st.cx, e.clientY - st.cy) > 8 && (narz === 'rozpoznaj' || narz === 'skala')) {
@@ -481,8 +503,8 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
 
   /* ── podgląd rysowania ── */
   const ost = lancuch.at(-1);
-  const podglad = kursor && ost && (narz === 'sciana' || narz === 'pokoj' || ((narz === 'wymiar' || narz === 'skala' || narz === 'rozpoznaj') && lancuch.length === 1));
-  const prostokat = (narz === 'skala' && skalaTryb === 'powierzchnia') || narz === 'rozpoznaj';
+  const podglad = kursor && ost && (narz === 'sciana' || narz === 'pokoj' || narz === 'prostokat' || ((narz === 'wymiar' || narz === 'skala' || narz === 'rozpoznaj') && lancuch.length === 1));
+  const prostokat = (narz === 'skala' && skalaTryb === 'powierzchnia') || narz === 'rozpoznaj' || narz === 'prostokat';
   const podgladKoniec = narz === 'sciana' && wpis && kursor && ost && parsePl(wpis) > 0 ? wKierunku(ost, kursor, parsePl(wpis)) : kursor;
 
   return (
@@ -498,8 +520,18 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
 
       <div className="ed-center">
         <div className="ed-top">
-          <div className="seg" role="tablist" aria-label="Kondygnacja">
-            {(['parter', 'poddasze'] as const).map((k) => <button key={k} type="button" role="tab" aria-selected={kondygnacja === k} aria-pressed={kondygnacja === k} onClick={() => idz('rzut', k)}>{k === 'parter' ? 'Parter' : 'Poddasze'}</button>)}
+          <div className="row" style={{ gap: 8 }}>
+            <div className="seg" role="tablist" aria-label="Kondygnacja">
+              {(['parter', 'poddasze'] as const).map((k) => <button key={k} type="button" role="tab" aria-selected={kondygnacja === k} aria-pressed={kondygnacja === k} onClick={() => idz('rzut', k)}>{k === 'parter' ? 'Parter' : 'Poddasze'}</button>)}
+            </div>
+            <span className="ed-sep" aria-hidden="true" />
+            <button type="button" className="btn small" disabled={!historia.current.length} title="Cofnij (Ctrl+Z)" onClick={cofnij}>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M5 3L2 6l3 3M2 6h8a4 4 0 010 8H7" /></svg>Cofnij
+            </button>
+            <button type="button" className="btn small" disabled={!przyszlosc.current.length} title="Ponów (Ctrl+Y)" onClick={ponow}>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M11 3l3 3-3 3M14 6H6a4 4 0 000 8h3" /></svg>Ponów
+            </button>
+            <button type="button" className="btn small danger" disabled={!rz.sciany.length && !rz.pokoje.length && !rz.otwory.length} title={`Usuń wszystko z rzutu: ${poddasze ? 'poddasze' : 'parter'}`} onClick={() => setPytajWyczysc(true)}>Wyczyść</button>
           </div>
           <div className="row" style={{ gap: 8 }}>
             {rz.podklad && <span className="muted" style={{ fontSize: 12, maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Podkład: {rz.podklad.nazwa}</span>}
@@ -514,7 +546,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
 
         <div ref={plotno} className="ed-canvas" style={{ cursor: przec?.rodzaj === 'przesun' ? 'grabbing' : narz === 'zaznacz' ? 'default' : 'crosshair' }}
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { zaznStart.current = null; setPrzec(null); }} onPointerLeave={() => setKursor(null)} onWheel={onWheel}
-          onDoubleClick={() => { if (narz === 'sciana') zakonczLancuch(); }} onContextMenu={(e) => e.preventDefault()}>
+          onContextMenu={(e) => e.preventDefault()}>
           <svg width={rozmiar.w} height={rozmiar.h} role="img" aria-label={`Rzut: ${kondygnacja}`}>
             {rz.podklad?.widoczny && (
               <image href={rz.podklad.obraz} x={ek(rz.podklad).x} y={ek(rz.podklad).y} width={rz.podklad.szerPx * rz.podklad.mNaPx * widok.zoom} height={rz.podklad.wysPx * rz.podklad.mNaPx * widok.zoom} opacity={rz.podklad.krycie} preserveAspectRatio="none" />
@@ -557,7 +589,19 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
 
             {/* podgląd rysowania */}
             {narz === 'pokoj' && lancuch.length > 0 && <polyline points={[...lancuch, ...(kursor ? [kursor] : [])].map((p) => `${ek(p).x},${ek(p).y}`).join(' ')} style={{ fill: 'none', stroke: 'var(--accent)', strokeWidth: 2, strokeDasharray: '6 4' }} />}
-            {podglad && podgladKoniec && narz !== 'pokoj' && (
+            {narz === 'prostokat' && ost && kursor && (() => {
+              const n = [ost, { x: kursor.x, y: ost.y }, kursor, { x: ost.x, y: kursor.y }];
+              const A = ek(ost), B = ek(kursor);
+              const styl = { fill: 'var(--accent)', fontSize: 12, fontFamily: 'var(--mono)', paintOrder: 'stroke', stroke: 'var(--bg)', strokeWidth: 4 } as const;
+              return (
+                <g>
+                  {n.map((p, i) => <path key={i} d={sciezka(obrysSciany({ id: '', a: p, b: n[(i + 1) % 4], typ: typSciany }))} style={{ fill: 'var(--accent)', fillOpacity: 0.35, stroke: 'var(--accent)', strokeWidth: 1 }} />)}
+                  <text x={(A.x + B.x) / 2} y={Math.min(A.y, B.y) - TYPY_SCIAN[typSciany].grubosc * widok.zoom / 2 - 10} textAnchor="middle" style={styl}>{fz(Math.abs(kursor.x - ost.x))} m</text>
+                  <text x={Math.max(A.x, B.x) + TYPY_SCIAN[typSciany].grubosc * widok.zoom / 2 + 10} y={(A.y + B.y) / 2 + 4} style={styl}>{fz(Math.abs(kursor.y - ost.y))} m</text>
+                </g>
+              );
+            })()}
+            {podglad && podgladKoniec && narz !== 'pokoj' && narz !== 'prostokat' && (
               prostokat
                 ? <rect x={Math.min(ek(ost!).x, ek(kursor!).x)} y={Math.min(ek(ost!).y, ek(kursor!).y)} width={Math.abs(ek(kursor!).x - ek(ost!).x)} height={Math.abs(ek(kursor!).y - ek(ost!).y)} style={{ fill: 'var(--accent-soft)', fillOpacity: 0.5, stroke: 'var(--accent)', strokeWidth: 2, strokeDasharray: '6 4' }} />
                 : narz === 'sciana'
@@ -574,6 +618,19 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
             })()}
             {kursor && narz !== 'zaznacz' && <circle cx={ek(kursor).x} cy={ek(kursor).y} r={4} style={{ fill: 'var(--accent)' }} />}
           </svg>
+
+          {pytajWyczysc && (
+            <div className="ed-empty">
+              <div role="alertdialog" aria-label={`Wyczyścić ${poddasze ? 'poddasze' : 'parter'}?`}>
+                <h2>Wyczyścić {poddasze ? 'poddasze' : 'parter'}?</h2>
+                <p className="lead">Usunę wszystkie ściany ({rz.sciany.length}), okna i drzwi ({rz.otwory.length}) oraz pomieszczenia ({rz.pokoje.length}). Podkład zostaje. Możesz to cofnąć przyciskiem „Cofnij”.</p>
+                <div className="row">
+                  <button type="button" className="btn primary danger-fill" onClick={wyczysc}>Wyczyść</button>
+                  <button type="button" className="btn" onClick={() => setPytajWyczysc(false)}>Anuluj</button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {nowyPlik && (
             <div className="ed-empty">
@@ -664,17 +721,23 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
           </section>
         )}
 
-        {narz === 'sciana' && (
+        {(narz === 'sciana' || narz === 'prostokat') && (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <span className="eyebrow accent">Rysujesz ścianę</span>
-            <label className="field"><span className="field-label">Typ</span>
-              <select className="select" value={typSciany} onChange={(e) => setTypSciany(e.target.value as TypSciany)}>{(Object.keys(TYPY_SCIAN) as TypSciany[]).map((t) => <option key={t} value={t}>{TYPY_SCIAN[t].nazwa}</option>)}</select>
-            </label>
-            <p className="muted" style={{ fontSize: 13, lineHeight: '20px' }}>Rysuj po osi ściany. Narożniki domykają się same.</p>
+            <span className="eyebrow accent">{narz === 'sciana' ? 'Rysujesz ścianę' : 'Rysujesz prostokąt'}</span>
+            <div className="wall-types" role="group" aria-label="Typ ściany">
+              {(Object.keys(TYPY_SCIAN) as TypSciany[]).map((t) => (
+                <button key={t} type="button" aria-pressed={typSciany === t} onClick={() => setTypSciany(t)}>
+                  <span className="wt-bar"><i style={{ height: Math.round(TYPY_SCIAN[t].grubosc * 20), background: `var(--wall-${t})` }} /></span>
+                  {t === 'zewn' ? 'Zewnętrzna' : t === 'nosna' ? 'Nośna' : 'Działowa'}
+                  <span className="mono">{Math.round(TYPY_SCIAN[t].grubosc * 100)} cm</span>
+                </button>
+              ))}
+            </div>
+            <p className="muted" style={{ fontSize: 13, lineHeight: '20px' }}>{narz === 'sciana' ? 'Wciśnij, przeciągnij i puść. Rysuj po osi ściany – narożniki domykają się same. Prawy przycisk przesuwa widok.' : 'Przeciągnij od narożnika do narożnika – po puszczeniu powstaną 4 ściany. Wymiary w osi ścian.'}</p>
           </section>
         )}
 
-        {wybranaSciana && narz === 'zaznacz' && (() => {
+        {wybranaSciana && (narz === 'zaznacz' || narz === 'sciana') && (() => {
           const s = wybranaSciana; const l = dlugoscSciany(s);
           const otw = rz.otwory.filter((o) => o.scianaId === s.id);
           const poleOtw = otw.reduce((a, o) => a + o.szer * o.wys, 0);

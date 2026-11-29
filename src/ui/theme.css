@@ -308,6 +308,16 @@ a.btn { text-decoration: none; }
 .inspector { flex: 0 0 320px; padding: 24px; background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; gap: 24px; overflow-y: auto; }
 .inspector h2 { font-size: 16px; }
 .inspector .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ed-top .btn { white-space: nowrap; }
+.ed-sep { width: 1px; height: 20px; background: var(--border); }
+.btn.danger { color: var(--err); }
+.btn.primary.danger-fill { background: var(--err); border-color: var(--err); }
+.wall-types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.wall-types button { height: 64px; border: 1px solid var(--border); border-radius: var(--r-btn); background: var(--surface); color: var(--text); font-size: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.wall-types button[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.wall-types .wt-bar { height: 12px; display: flex; align-items: center; }
+.wall-types i { display: block; width: 32px; border-radius: 1px; }
+.wall-types .mono { font-size: 11px; font-weight: 400; }
 .ed-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .ed-empty > div { pointer-events: auto; max-width: 420px; text-align: center; display: flex; flex-direction: column; gap: 12px; align-items: center; padding: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); }
 .range { width: 100%; accent-color: var(--accent); }
