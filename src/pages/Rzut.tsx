@@ -17,6 +17,7 @@ import { WidokSciany } from '../ui/WidokSciany';
 import { czynnikiWKZKarty, dlLamanej, kanalizacja as liczKan, kontrole as kontroleWK, najblizszeWyjscie, NAZWY_PRZ, punktPrz, punktWyjscia, punktZrodla, SKROT_PRZ, uzasadnienieWK, woda as liczWode, zaproponujWK, zestawienieWK, type CzynnikiWK, type InstalacjaWK, type RodzajPrz } from '../lib/wodkan';
 import { PanelWodKan } from '../ui/PanelWodKan';
 import { Kondygnacja3D } from '../ui/Kondygnacja3D';
+import { bezSierot } from '../lib/spojnosc';
 import { KosztorysNaZywo } from '../ui/KosztorysNaZywo';
 
 type Narzedzie = 'zaznacz' | 'sciana' | 'prostokat' | 'okno' | 'drzwi' | 'pokoj' | 'wymiar' | 'skala' | 'rozpoznaj';
@@ -176,7 +177,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   /* ── wczytanie i zapis ── */
   useEffect(() => {
     let ok = true;
-    db.rzuty.get(`${PROJEKT.id}:${kondygnacja}`).then((r) => { if (ok) { zapisany.current = null; setRz(r ?? nowyRzut(kondygnacja)); historia.current = []; przyszlosc.current = []; setWybor(null); setLancuch([]); if (r?.podklad && !r.sciany.length && !r.pokoje.length) setNarz('rozpoznaj'); } });
+    db.rzuty.get(`${PROJEKT.id}:${kondygnacja}`).then((r) => { if (ok) { zapisany.current = null; setRz(r ? bezSierot(r) : nowyRzut(kondygnacja)); historia.current = []; przyszlosc.current = []; setWybor(null); setLancuch([]); if (r?.podklad && !r.sciany.length && !r.pokoje.length) setNarz('rozpoznaj'); } });
     setRaport(null);
     return () => { ok = false; };
   }, [kondygnacja]);
@@ -215,7 +216,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   }, [zapiszTeraz, kondygnacja]);
 
   const zmien = useCallback((f: (r: Rzut) => Rzut) => {
-    setRz((r) => { if (!r) return r; historia.current.push(r); if (historia.current.length > 100) historia.current.shift(); przyszlosc.current = []; return f(r); });
+    setRz((r) => { if (!r) return r; historia.current.push(r); if (historia.current.length > 100) historia.current.shift(); przyszlosc.current = []; return bezSierot(f(r)); });
   }, []);
   const cofnij = useCallback(() => setRz((r) => { const p = historia.current.pop(); if (!p || !r) return r; przyszlosc.current.push(r); return p; }), []);
   const ponow = useCallback(() => setRz((r) => { const n = przyszlosc.current.pop(); if (!n || !r) return r; historia.current.push(r); return n; }), []);
