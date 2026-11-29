@@ -43,6 +43,7 @@ Ostatnia aktualizacja: 29.11.2026, 14:50 (wersja 0.9.0)
   - Porównanie: nazwa biura z projektu, brak szacunku → pusty stan; ilości biura z `dane.ilosciBiura`.
 
 ## Następny krok
+- 29.11, 15:45: makieta planera instalacji (warstwy Elektryka / Woda i kanalizacja na Rzucie, propozycja per pomieszczenie, obwody, zestawienie do kosztorysu) i palety Ctrl+K – czeka na akceptację: https://claude.ai/artifact/8bZEhbwzknChiDSnXhBgu2
 - 29.11 po 0.9.0: Robert testuje import z linku w programie (Archon, Extradom). Potem: paleta Ctrl+K, planer instalacji (makieta).
 - 29.11 decyzje Roberta: KILKA PROJEKTÓW z przełączaniem (nazwa projektu w górnym pasku), import projektu z linku Archon/Extradom (tylko w programie Windows – przeglądarka blokuje cudze strony), usuwanie projektu i wszystkich danych. Najpierw makieta. Strona Archon ma: powierzchnie, wymiary, dach, technologię, pomieszczenia z metrażami, obrazki rzutów (GIF), koszty; zestawienie materiałów tylko jako plik do pobrania.
 - 29.11: Robert – test 0.7.1 (aktualizacja przyciskiem). Do decyzji: paleta Ctrl+K (makieta) i dolna ściana parteru w Rozpoznaj, potem etap 5 – planer instalacji (makieta).
