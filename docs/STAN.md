@@ -1,6 +1,6 @@
 # Stan projektu
 
-Ostatnia aktualizacja: 29.11.2026, 21:30 (wersja 0.13.1)
+Ostatnia aktualizacja: 29.11.2026, 21:15 (wersja 0.13.2)
 
 ## Zrobione
 - Szkielet PWA (React + TS + Vite, vite-plugin-pwa, ikony, manifest).
@@ -60,8 +60,10 @@ Ostatnia aktualizacja: 29.11.2026, 21:30 (wersja 0.13.1)
 
 - 0.13.1 (29.11): Rozpoznaj – obrys nie-prostokątny i spiżarnia. Ściana, za którą jest dwór (wnęka wejścia, podcień), jest zewnętrzna (promienie poza obrys + obszar „dwór” po pokojach); krótkie grube kawałki w narożach (≥ 30 cm) to ściany; końce ścian dociągane drugi raz po wydłużeniu (4c), także „po czarnym” przez narożnik; otwór przycięty do pustego miejsca; drzwi w ścianie zewnętrznej także po jaśniejszym łuku (próg 0,7). Wolny koniec porządnej ściany (≥ 50 cm) < 60 cm od innej – domknięty bez drzwi (skos pod schodami). Nazwy: pokój z jednymi drzwiami to nie korytarz; ostatni zamknięty pokój bez nazwy + jedna wolna „zamknięta” pozycja karty → ta nazwa. Na rzucie Archon: wszystkie 9 pozycji karty, bez ostrzeżeń; wnęka wejścia z drzwiami 105 i 90 jako zewnętrzne. Test „wnęka wejścia w obrysie”. Znane: spiżarnia wychodzi 3,82 m² (karta 2,33 – część pod schodami), skośna ściana pod schodami zastąpiona prostą.
 
+- 0.13.2 (29.11): porządki – akcje GitHub (release, pages, test) przypięte do SHA commitów (komentarz z tagiem obok); przy aktualizacji akcji podmień SHA (`git ls-remote https://github.com/<akcja> refs/tags/<tag>^{}`).
+
 ## Następny krok
-- 29.11 po 0.13.1: parter rozpoznany w całości. Dalej: poddasze (Robert wybiera) albo refaktor wg architekta.
+- 29.11 po 0.13.2: parter rozpoznany w całości, CI przypięte. Sesja zamknięta (mało limitu). Dalej do wyboru: poddasze albo pozostałe porządki architekta: podział Rzut.tsx (1375 linii) + useMemo, PROJEKT tylko do odczytu + transakcje, podkład jako Blob (db.version 6), CSP, Rozpoznaj w Workerze, klucz źródła w kosztorysie.
 - 29.11 po 0.12.0: Robert ogląda nowy wygląd w programie (Windows i telefon). Dalej: makieta „kliknij pokój → nazwa z listy karty”, wiatrołap i spiżarnia w Rozpoznaj, ściany zewnętrzne we wcięciu.
 - 29.11, 20:00 (zrobione w 0.12.0): makieta nowego wyglądu „Plan nocny” (inspiracja: ArchVolt / Qwen od Roberta): https://claude.ai/artifact/UQhwenf32YK1AqaKb7qNhf. Zawiera: szklane panele nad planem, kolory branż (cyjan ściany, bursztyn elektryka, błękit/róż woda, piasek kanalizacja), warstwy jako przełączniki (aktywna wyraźna, reszta przygaszona), kosztorys na żywo po prawej, inspektor punktu, 3D całej kondygnacji z prześwietlonymi ścianami, jasny wariant. Pominięte z inspiracji: FPS/VRAM, konsola, „eksport IFC”, rekuperacja/podłogówka na sztywno, wymyślone ceny.
 - 29.11 po 0.11.1: Robert sprawdza „Rozpoznaj” na swoim parterze. Do decyzji: makieta „kliknij pokój → nazwa z listy karty”; Robert przyśle wzór wyglądu, który mu się podoba (zrzut z Gemini / innej aplikacji) – przebudowa wyglądu wg wzoru. Później: wiatrołap we wnęce, spiżarnia pod schodami, ściany zewnętrzne we wcięciu (teraz prostokąt obrysu).
