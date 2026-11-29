@@ -45,6 +45,7 @@ Ostatnia aktualizacja: 29.11.2026, 14:50 (wersja 0.10.0)
   - Do zrobienia później: woda i kanalizacja (ta sama mechanika), poddasze ze skosami w widoku ściany (teraz prostokąt o wysokości ścian), trasy kabli omijające inne pomieszczenia (teraz prostokątne odcinki).
 
 ## Następny krok
+- 29.11, 16:45: makieta wody i kanalizacji czeka na akceptację: https://claude.ai/artifact/DDYCMLNJG49rqn83jHkUih (decyzje w DECYZJE.md).
 - 29.11 po 0.10.0: Robert testuje warstwę Elektryka na swoim rzucie. Potem: woda i kanalizacja (makieta), paleta Ctrl+K.
 - 29.11, 15:45: makieta planera instalacji (warstwy Elektryka / Woda i kanalizacja na Rzucie, propozycja per pomieszczenie, obwody, zestawienie do kosztorysu) i palety Ctrl+K – czeka na akceptację: https://claude.ai/artifact/8bZEhbwzknChiDSnXhBgu2
 - 29.11 po 0.9.0: Robert testuje import z linku w programie (Archon, Extradom). Potem: paleta Ctrl+K, planer instalacji (makieta).

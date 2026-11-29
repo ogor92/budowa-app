@@ -13,3 +13,7 @@
 - **Asystent AI:** własny klucz Claude API (osobne rozliczenie, nie plan Pro); decyzja o zakupie – przy etapie 8. Program działa bez AI.
 - **Program na Windows:** instalator .exe (Tauri 2) budowany na GitHubie, aktualizacje jednym przyciskiem z paskiem postępu. Ostrzeżenie SmartScreen (brak płatnego certyfikatu) i osobne dane względem przeglądarki – zaakceptowane przez Roberta.
 - **Budżet (28.11):** wydatki wpisywane ręcznie (faktury ze zdjęciami w etapie 7). Transze kredytu jako opcja z przypomnieniem – Robert osobiście buduje bez kredytu.
+
+## 29.11.2026 – instalacje
+- **Elektryka:** trasy kabli wybiera program (gniazda nisko – podłogą, światło/blat – górą; sufit podwieszany – wszystko górą), z uzasadnieniem; czynniki: strop, podłogówka, sufit podwieszany, poddasze.
+- **Woda i kanalizacja (przed makietą, rozeznanie zrobione):** ścieki do **przydomowej oczyszczalni**; ciepła woda z **pompy ciepła z zasobnikiem** (z cyrkulacją); system rozprowadzenia wody (rozdzielacz/trójniki) **wybiera program** z uzasadnieniem. Zasady: podejścia Ø40 umywalka, Ø50 zlew/prysznic/pralka, Ø110 WC i pion; spadek 2%; WC do 1 m od pionu, reszta do 3 m; na parterze poziom w gruncie; czyszczak na pionie, wywiewka ponad dach; odległości oczyszczalni (osadnik 5 m od okien/drzwi, drenaż 3 m od budynku, 2 m od granicy, 30 m od studni).
