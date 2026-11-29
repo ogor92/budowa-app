@@ -289,6 +289,28 @@ export function dopasujNazwy(pola: number[], karta: [string, number][]): (string
   return wynik;
 }
 
+/** Otwarta strefa (np. salon + kuchnia + korytarz bez ścian): 2–5 pozycji z karty, których suma najlepiej pasuje
+ *  do powierzchni (do 15%; strefa bywa rozpoznana z kawałkiem sąsiedniego pomieszczenia) – tylko salon, jadalnia, kuchnia, korytarz, hol, schody. Nazwa: pozycje od największej, połączone „ + ”, bez powtórzeń. Zwraca też użyte indeksy. */
+export function nazwaStrefy(pole: number, karta: [string, number][]): { nazwa: string; uzyte: number[] } | null {
+  let best: { idx: number[]; r: number } | null = null;
+  // Tylko pomieszczenia, które bywają otwarte (pokój, łazienka, wiatrołap… mają drzwi i ściany).
+  const otwarte = karta.map((_, i) => i).filter((i) => /salon|jadal|kuch|aneks|koryt|hol|komunik|przedpok|schod/i.test(karta[i][0]));
+  const szukaj = (od: number, idx: number[], suma: number) => {
+    if (idx.length >= 2) { const r = Math.abs(suma - pole) / pole; if (r <= 0.15 && (!best || r < best.r - 1e-9)) best = { idx: [...idx], r }; }
+    if (idx.length === 5 || suma > pole * 1.15) return;
+    for (let k = od; k < otwarte.length; k++) { const i = otwarte[k]; idx.push(i); szukaj(k + 1, idx, suma + karta[i][1]); idx.pop(); }
+  };
+  szukaj(0, [], 0);
+  if (!best) return null;
+  const b = best as { idx: number[]; r: number };
+  const slowa: string[] = [];
+  for (const i of [...b.idx].sort((x, y) => karta[y][1] - karta[x][1])) {
+    const nz = slowa.length ? karta[i][0].toLocaleLowerCase('pl') : karta[i][0];
+    if (!slowa.some((w) => w.toLocaleLowerCase('pl') === nz.toLocaleLowerCase('pl'))) slowa.push(nz);
+  }
+  return { nazwa: slowa.join(' + '), uzyte: b.idx };
+}
+
 /** Słowa, które na rzutach oznaczają pomieszczenia (oprócz słów z nazw na karcie). */
 const SLOWA_POKOI = ['salon', 'jadalnia', 'kuchnia', 'pokój', 'pokoj', 'sypialnia', 'gabinet', 'łazienka', 'wc', 'toaleta', 'kotłownia', 'wiatrołap', 'korytarz', 'hol', 'hall', 'spiżarnia', 'pralnia', 'garderoba', 'schody', 'garaż', 'pomieszczenie', 'techniczne', 'gospodarcze', 'antresola', 'strych', 'poddasze'];
 const normuj = (t: string) => t.toLocaleLowerCase('pl').replace(/[^a-ząćęłńóśźż]/g, '');
@@ -318,7 +340,11 @@ export function rozpoznajRzut(obraz: ObrazSzary, opcje: OpcjeRozpoznania): Wynik
   }
   const otsu = progOtsu(obraz.lum);
   const proby = [otsu, ...(otsu < 190 ? [200] : [])].map((p) => rozpoznajZProgiem(obraz, opcje, p));
-  const ocena = (r: WynikRozpoznania) => (r.sciany.filter((s) => s.typ === 'zewn').length === 4 ? 10 : 0) - 3 * r.ostrzezenia.length + Math.min(r.pokoje.length, 15) * 0.5 + Math.min(r.sciany.length, 40) * 0.1;
+  // Z kartą: liczy się, jaka część metrażu z karty trafiła do nazwanych pomieszczeń (meble wzięte za ściany
+  // dają więcej „pokoi”, ale bez nazw).
+  const karta = (opcje.pokojeKarta ?? []).reduce((a, [, p]) => a + p, 0);
+  const nazwane = (r: WynikRozpoznania) => (karta ? Math.min(1, r.pokoje.filter((p) => !/^Pomieszczenie \d+$/.test(p.nazwa)).reduce((a, p) => a + poleWielokata(p.punkty), 0) / karta) : 0);
+  const ocena = (r: WynikRozpoznania) => (r.sciany.filter((s) => s.typ === 'zewn').length === 4 ? 10 : 0) - 3 * r.ostrzezenia.length + Math.min(r.pokoje.length, 15) * 0.5 + Math.min(r.sciany.length, 40) * 0.1 + 10 * nazwane(r);
   return proby.reduce((a, b) => (ocena(b) > ocena(a) ? b : a));
 }
 
@@ -398,6 +424,7 @@ function rozpoznajZProgiem(obraz: ObrazSzary, opcje: OpcjeRozpoznania, prog: num
   });
 
   // 4. Końce ścian: dociągnij do osi ściany prostopadłej, wolne końce cofnij o pół grubości.
+  const wolne: { r: Robocza; koniec: 'od' | 'do' }[] = [];
   const TOL = 0.06;
   for (const r of robocze) {
     const prost = robocze.filter((q) => q.s.poziom !== r.s.poziom && q.od - r.grub / 2 - TOL <= r.os && q.do + r.grub / 2 + TOL >= r.os);
@@ -405,6 +432,32 @@ function rozpoznajZProgiem(obraz: ObrazSzary, opcje: OpcjeRozpoznania, prog: num
       const e = r[koniec];
       const q = prost.filter((p) => Math.abs(p.os - e) <= p.grub / 2 + TOL).sort((p, k) => Math.abs(p.os - e) - Math.abs(k.os - e))[0];
       r[koniec] = q ? q.os : e + (koniec === 'od' ? r.grub / 2 : -r.grub / 2);
+      if (!q && r.typ !== 'zewn') wolne.push({ r, koniec });
+    }
+  }
+  // 4b. Przejścia w drzwiach: wolny koniec ściany działowej, a 60–120 cm dalej w tej samej linii inna ściana
+  //     → ściana dociągnięta do niej, przerwa = drzwi (pokoje po obu stronach przestają się zlewać).
+  for (const { r, koniec } of wolne) {
+    const s = r.s, kier = koniec === 'od' ? -1 : 1, start = koniec === 'od' ? s.a0 : s.a1;
+    const cc = Math.round(s.c - 0.5), pol = Math.max(1, Math.floor(s.t / 2) - 1);
+    const at = (a: number, c: number) => (s.poziom ? sc[c * gw + a] : sc[a * gw + c]) ?? 0;
+    // najpierw zejdź z rysunku tej samej ściany (koniec odcinka bywa przed końcem czarnej plamy)
+    let k0 = 1;
+    while (k0 < 30 && at(start + kier * k0, cc)) k0++;
+    const max = k0 + Math.round(1.5 / G);
+    for (let k = k0 + 1; k <= max; k++) {
+      const a = start + kier * k;
+      if (a < 0 || a >= (s.poziom ? gw : gh)) break;
+      // trafienie: ściana (min. 3 komórki w głąb) w osi albo na jednym z lic – ściana prostopadła może kończyć się tuż obok osi
+      if ([cc, cc - pol, cc + pol].some((c) => at(a, c) && at(a + kier, c) && at(a + kier * 2, c))) {
+        const luka = k - k0;
+        if (luka * G >= 0.6) {
+          const g0 = kier > 0 ? start + k0 : a + 1, g1 = kier > 0 ? a - 1 : start - k0;
+          s.przerwy.push({ g0, g1 });
+          if (kier > 0) { s.a1 = a - 1; r.do = Math.min(s.poziom ? szerM : wysM, doM(a) + G); } else { s.a0 = a + 1; r.od = Math.max(0, doM(a + 1) - G); }
+        }
+        break;
+      }
     }
   }
 
@@ -517,12 +570,24 @@ function rozpoznajZProgiem(obraz: ObrazSzary, opcje: OpcjeRozpoznania, prog: num
   const bezNapisu = wielokaty.map((_, i) => i).filter((i) => !zNapisow[i]);
   const zPola = dopasujNazwy(bezNapisu.map((i) => poleWielokata(wielokaty[i])), kartaWolna);
   const nazwy = wielokaty.map((_, i) => zNapisow[i] ?? zPola[bezNapisu.indexOf(i)] ?? null);
+  // Duże pomieszczenia bez nazwy = otwarta strefa: nazwa z sumy kilku pozycji karty, które zostały wolne.
+  const wolneKarta = kartaWolna.filter(([k]) => !nazwy.includes(k));
+  {
+    for (const i of wielokaty.map((_, i) => i).filter((i) => !nazwy[i]).sort((a, b) => poleWielokata(wielokaty[b]) - poleWielokata(wielokaty[a]))) {
+      const st = nazwaStrefy(poleWielokata(wielokaty[i]), wolneKarta);
+      if (!st) continue;
+      nazwy[i] = st.nazwa;
+      for (const j of [...st.uzyte].sort((a, b) => b - a)) wolneKarta.splice(j, 1);
+    }
+  }
   let nrPokoju = 0;
   const pokoje: Pokoj[] = wielokaty.map((punkty, i) => ({ id: nowyId(), nazwa: nazwy[i] ?? `Pomieszczenie ${++nrPokoju}`, punkty }));
 
   const najwKarta = Math.max(0, ...(opcje.pokojeKarta ?? []).map(([, a]) => a));
-  const sklejone = pokoje.filter((p) => najwKarta > 0 && poleWielokata(p.punkty) > 1.3 * najwKarta);
+  const sklejone = pokoje.filter((p) => najwKarta > 0 && poleWielokata(p.punkty) > 1.3 * najwKarta && !p.nazwa.includes(' + '));
   if (sklejone.length) ostrzezenia.push(`${sklejone.map((p) => p.nazwa).join(', ')} – większe niż jakiekolwiek pomieszczenie z karty. Pewnie kilka pomieszczeń bez ścian między nimi (otwarta strefa) – w razie potrzeby podziel ręcznie.`);
+  const brakujace = [...new Set(wolneKarta.filter(([, a]) => a >= 1.5).map(([k]) => k))];
+  if (brakujace.length && pokoje.length) ostrzezenia.push(`Nie znalazłem: ${brakujace.join(', ')} – dorysuj ${brakujace.length > 1 ? 'je' : 'to pomieszczenie'} narzędziem „Pokój” (np. gdy wejście nie ma ściany z drzwiami albo pomieszczenie jest pod schodami).`);
   if (!sciany.some((s) => s.typ === 'zewn')) ostrzezenia.push('Nie rozpoznałem ścian zewnętrznych – narysuj je ręcznie.');
   if (opcje.pokojeKarta?.length && nazwy.filter(Boolean).length < Math.min(pokoje.length, opcje.pokojeKarta.length) / 2) ostrzezenia.push('Większości pomieszczeń nie udało się dopasować do tabeli z karty – nazwy wpisz ręcznie.');
 

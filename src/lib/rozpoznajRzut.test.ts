@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dopasujNazwy, nazwyZNapisow, obrysObszaru, podkladPoRozpoznaniu, rozpoznajRzut, type ObrazSzary } from './rozpoznajRzut';
+import { dopasujNazwy, nazwaStrefy, nazwyZNapisow, obrysObszaru, podkladPoRozpoznaniu, rozpoznajRzut, type ObrazSzary } from './rozpoznajRzut';
 import { dlugoscSciany, poleWielokata } from './rzut';
 
 /* Sztuczny rzut 9 × 12 m (50 px/m, 1 m marginesu), rysowany jak na karcie projektu:
@@ -41,10 +41,10 @@ const karta: [string, number][] = [['Salon', 29.55], ['Pokój', 21.67], ['Gabine
 describe.each([['czarne ściany', false], ['szare ściany z ociepleniem', true]])('rozpoznawanie rzutu: %s', (_, szare) => {
   const wynik = rozpoznajRzut(rysunek(szare), { wymiary: [12, 9], pokojeKarta: karta });
 
-  it('obrys i skala: 9 × 12 m bez ostrzeżeń', () => {
+  it('obrys i skala: 9 × 12 m ; jedyne ostrzeżenie – brak spiżarni z karty (nie ma jej na rysunku)', () => {
     expect(wynik.szerM).toBe(9);
     expect(wynik.wysM).toBe(12);
-    expect(wynik.ostrzezenia).toEqual([]);
+    expect(wynik.ostrzezenia).toEqual([expect.stringMatching(/^Nie znalazłem: Spiżarnia –/)]);
     expect(wynik.obrys.x0).toBeCloseTo(OFF * PX, -1);
     expect(wynik.obrys.x1 - wynik.obrys.x0).toBeCloseTo(9 * PX, -1);
   });
@@ -139,5 +139,18 @@ describe('podkład po rozpoznaniu', () => {
     expect(p.mNaPx).toBeCloseTo(0.01, 9);
     expect(p.x + (100 + 10 / 0.5) * p.mNaPx).toBeCloseTo(0, 9);
     expect(p.y + (200 + 5 / 0.5) * p.mNaPx).toBeCloseTo(0, 9);
+  });
+});
+
+describe('nazwa otwartej strefy', () => {
+  const karta: [string, number][] = [['Wiatrołap', 5.29], ['Korytarz', 3.11], ['Kuchnia', 13.38], ['Salon + jadalnia', 30.85], ['Korytarz', 1.0], ['Pokój', 11.68]];
+  it('suma salonu, kuchni i obu korytarzy (48,34 m²) – od największej, bez powtórzeń', () => {
+    expect(nazwaStrefy(48.0, karta)).toEqual({ nazwa: 'Salon + jadalnia + kuchnia + korytarz', uzyte: [1, 2, 3, 4] });
+  });
+  it('rzut Archon: strefa rozpoznana z kawałkiem spiżarni (51,05 m²) – nadal salon, kuchnia, korytarze', () => {
+    expect(nazwaStrefy(51.05, [...karta, ['Spiżarnia', 2.33]])?.nazwa).toBe('Salon + jadalnia + kuchnia + korytarz');
+  });
+  it('nic nie pasuje w 15% → null', () => {
+    expect(nazwaStrefy(80, karta)).toBeNull();
   });
 });

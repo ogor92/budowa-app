@@ -97,6 +97,12 @@ export async function zaladujProjekt() {
   const p = lista.find((x) => x.id === id) ?? [...lista].sort((a, b) => a.utworzono.localeCompare(b.utworzono))[0];
   PROJEKT = daneZRekordu(p);
   JEST_PROJEKT = true;
+  // 29.11.2026: tabela pomieszczeń parteru z archon.pl (Korytarz 3,11, Spiżarnia 2,33, Kotłownia 6,49, Korytarz 1,00 zamiast „opis nieczytelny”).
+  const parter = PROJEKT.pomieszczenia.parter;
+  if (p.id === PROJEKT_WBUDOWANY.id && parter?.some(([n]) => /nieczytelny/.test(n))) {
+    PROJEKT = { ...PROJEKT, pomieszczenia: { ...PROJEKT.pomieszczenia, parter: PROJEKT_WBUDOWANY.pomieszczenia.parter }, powierzchnie: { ...PROJEKT.powierzchnie, parterM2: PROJEKT_WBUDOWANY.powierzchnie.parterM2 } };
+    await db.projekty.update(p.id, { dane: PROJEKT });
+  }
 }
 
 /** Przełącza bieżący projekt (program przeładowuje się, żeby wszystkie ekrany wzięły nowe dane). */

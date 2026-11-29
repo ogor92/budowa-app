@@ -16,7 +16,7 @@
   "kubaturaM3": 749.3,
   "dachuM2": 183.67,
   "wysokoscBudynkuM": 8.83,
-  "parterM2": 78.41,
+  "parterM2": 78.56,
   "poddaszeM2": 74.94
  },
  "minDzialkaM": "20,00 × 17,00 (po adaptacji 14,50 × 20,00)",
@@ -32,40 +32,40 @@
  "pomieszczenia": {
   "parter": [
    [
-    "Salon + jadalnia",
-    30.85
+    "Wiatrołap",
+    5.29
+   ],
+   [
+    "Korytarz",
+    3.11
    ],
    [
     "Kuchnia",
     13.38
    ],
    [
+    "Salon + jadalnia",
+    30.85
+   ],
+   [
+    "Korytarz",
+    1.0
+   ],
+   [
     "Pokój",
     11.68
    ],
    [
-    "Kotłownia",
-    6.33
-   ],
-   [
-    "Wiatrołap",
-    5.29
+    "Spiżarnia",
+    2.33
    ],
    [
     "Łazienka",
     4.43
    ],
    [
-    "Korytarz",
-    3.03
-   ],
-   [
-    "Spiżarnia",
-    2.42
-   ],
-   [
-    "Pomieszczenie (opis nieczytelny na karcie)",
-    1.0
+    "Kotłownia",
+    6.49
    ]
   ],
   "poddasze": [

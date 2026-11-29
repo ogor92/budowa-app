@@ -165,6 +165,8 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   const kartaWym = PROJEKT.wymiaryM;
   const [rozWym, setRozWym] = useState<[string, string]>([kartaWym.szerokosc ? fmtPl(kartaWym.szerokosc, 2) : '', kartaWym.dlugosc ? fmtPl(kartaWym.dlugosc, 2) : '']);
   const [rozpoznaje, setRozpoznaje] = useState(false);
+  /** Wymiary do skali: z karty projektu (bez wpisywania); pola pokazujemy, gdy karty brak albo po „Zmień”. */
+  const [edytujWym, setEdytujWym] = useState(!(kartaWym.szerokosc > 0 && kartaWym.dlugosc > 0));
   const [raport, setRaport] = useState<{ sciany: number; okna: number; drzwi: number; pokoje: number; nazwane: number; ostrzezenia: string[] } | null>(null);
 
   /* ── wczytanie i zapis ── */
@@ -1083,13 +1085,23 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
         {narz === 'rozpoznaj' && rz.podklad && (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <span className="eyebrow accent">Rozpoznaj rzut</span>
-            <p className="muted" style={{ fontSize: 13, lineHeight: '20px' }}>Przeciągnij myszą prostokąt wokół całego rzutu {poddasze ? 'poddasza' : 'parteru'}, z zapasem. Po puszczeniu przycisku program sam znajdzie ściany, okna, drzwi i pomieszczenia, a nazwy dobierze po powierzchni z karty projektu.</p>
-            <div className="fields">
-              {(['Szerokość budynku', 'Długość budynku'] as const).map((l, i) => (
-                <label key={l} className="field"><span className="field-label">{l}</span><span className="input"><input value={rozWym[i]} inputMode="decimal" onChange={(e) => setRozWym((v) => (i ? [v[0], e.target.value] : [e.target.value, v[1]]))} /><span className="unit">m</span></span></label>
-              ))}
-            </div>
-            <span className="muted" style={{ fontSize: 12, lineHeight: '18px' }}>Wymiary zewnętrzne z karty (z ociepleniem).{rz.sciany.length || rz.pokoje.length ? ' Obecne ściany i pokoje zostaną zastąpione – Ctrl+Z cofa.' : ''}</span>
+            <p className="muted" style={{ fontSize: 13, lineHeight: '20px' }}>Przeciągnij myszą prostokąt wokół całego rzutu {poddasze ? 'poddasza' : 'parteru'}, z zapasem. Po puszczeniu przycisku program sam znajdzie ściany, okna, drzwi i pomieszczenia, a nazwy dobierze po powierzchni z karty projektu (otwartą strefę nazwie sumą pomieszczeń, np. „Salon + jadalnia + kuchnia”).</p>
+            {edytujWym ? (
+              <>
+                <div className="fields">
+                  {(['Szerokość budynku', 'Długość budynku'] as const).map((l, i) => (
+                    <label key={l} className="field"><span className="field-label">{l}</span><span className="input"><input value={rozWym[i]} inputMode="decimal" onChange={(e) => setRozWym((v) => (i ? [v[0], e.target.value] : [e.target.value, v[1]]))} /><span className="unit">m</span></span></label>
+                  ))}
+                </div>
+                <span className="muted" style={{ fontSize: 12, lineHeight: '18px' }}>Wymiary zewnętrzne budynku (z ociepleniem) – z nich program liczy skalę rysunku.</span>
+              </>
+            ) : (
+              <div className="row" style={{ justifyContent: 'space-between', gap: 12 }}>
+                <span style={{ fontSize: 13, lineHeight: '20px' }}>Skala z karty projektu: <span className="mono" style={{ whiteSpace: 'nowrap' }}>{rozWym[0]} × {rozWym[1]} m</span></span>
+                <button type="button" className="btn small" onClick={() => setEdytujWym(true)}>Zmień</button>
+              </div>
+            )}
+            {(rz.sciany.length > 0 || rz.pokoje.length > 0) && <span className="muted" style={{ fontSize: 12, lineHeight: '18px' }}>Obecne ściany i pokoje zostaną zastąpione – Ctrl+Z cofa.</span>}
             <button type="button" className={`btn primary big${rozpoznaje ? ' busy' : ''}`} disabled={rozpoznaje || lancuch.length < 2 || !(parsePl(rozWym[0]) > 0 && parsePl(rozWym[1]) > 0)} onClick={() => rozpoznaj()}>{rozpoznaje && <span className="spinner" aria-hidden="true" />}{lancuch.length < 2 ? 'Najpierw zaznacz rzut' : 'Rozpoznaj ponownie'}</button>
           </section>
         )}
