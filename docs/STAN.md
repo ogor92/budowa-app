@@ -1,6 +1,6 @@
 # Stan projektu
 
-Ostatnia aktualizacja: 29.11.2026, 21:15 (wersja 0.13.2)
+Ostatnia aktualizacja: 29.11.2026, 21:15 (wersja 0.13.3)
 
 ## Zrobione
 - Szkielet PWA (React + TS + Vite, vite-plugin-pwa, ikony, manifest).
@@ -62,8 +62,10 @@ Ostatnia aktualizacja: 29.11.2026, 21:15 (wersja 0.13.2)
 
 - 0.13.2 (29.11): porządki – akcje GitHub (release, pages, test) przypięte do SHA commitów (komentarz z tagiem obok); przy aktualizacji akcji podmień SHA (`git ls-remote https://github.com/<akcja> refs/tags/<tag>^{}`).
 
+- 0.13.3 (29.11): porządki – stałe, typy i funkcje pomocnicze edytora (narzędzia, skróty, podpowiedzi, kartaPomieszczen, nazwaWPokoju, nowyRzut) wydzielone do `src/pages/rzutStale.ts`; Rzut.tsx 1375 → 1268 linii. Bez zmian w działaniu.
+
 ## Następny krok
-- 29.11 po 0.13.2: parter rozpoznany w całości, CI przypięte. Sesja zamknięta (mało limitu). Dalej do wyboru: poddasze albo pozostałe porządki architekta: podział Rzut.tsx (1375 linii) + useMemo, PROJEKT tylko do odczytu + transakcje, podkład jako Blob (db.version 6), CSP, Rozpoznaj w Workerze, klucz źródła w kosztorysie.
+- 29.11 po 0.13.2: parter rozpoznany w całości, CI przypięte. Sesja zamknięta (mało limitu). Dalej do wyboru: poddasze albo pozostałe porządki architekta: dalszy podział Rzut.tsx (1268 linii: panele inspektora, warstwy SVG) + useMemo, PROJEKT tylko do odczytu + transakcje, podkład jako Blob (db.version 6), CSP, Rozpoznaj w Workerze, klucz źródła w kosztorysie.
 - 29.11 po 0.12.0: Robert ogląda nowy wygląd w programie (Windows i telefon). Dalej: makieta „kliknij pokój → nazwa z listy karty”, wiatrołap i spiżarnia w Rozpoznaj, ściany zewnętrzne we wcięciu.
 - 29.11, 20:00 (zrobione w 0.12.0): makieta nowego wyglądu „Plan nocny” (inspiracja: ArchVolt / Qwen od Roberta): https://claude.ai/artifact/UQhwenf32YK1AqaKb7qNhf. Zawiera: szklane panele nad planem, kolory branż (cyjan ściany, bursztyn elektryka, błękit/róż woda, piasek kanalizacja), warstwy jako przełączniki (aktywna wyraźna, reszta przygaszona), kosztorys na żywo po prawej, inspektor punktu, 3D całej kondygnacji z prześwietlonymi ścianami, jasny wariant. Pominięte z inspiracji: FPS/VRAM, konsola, „eksport IFC”, rekuperacja/podłogówka na sztywno, wymyślone ceny.
 - 29.11 po 0.11.1: Robert sprawdza „Rozpoznaj” na swoim parterze. Do decyzji: makieta „kliknij pokój → nazwa z listy karty”; Robert przyśle wzór wyglądu, który mu się podoba (zrzut z Gemini / innej aplikacji) – przebudowa wyglądu wg wzoru. Później: wiatrołap we wnęce, spiżarnia pod schodami, ściany zewnętrzne we wcięciu (teraz prostokąt obrysu).
