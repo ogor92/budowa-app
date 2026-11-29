@@ -1,6 +1,6 @@
 # Stan projektu
 
-Ostatnia aktualizacja: 29.11.2026, 20:40 (wersja 0.12.2)
+Ostatnia aktualizacja: 29.11.2026, 20:50 (wersja 0.13.0)
 
 ## Zrobione
 - Szkielet PWA (React + TS + Vite, vite-plugin-pwa, ikony, manifest).
@@ -56,7 +56,10 @@ Ostatnia aktualizacja: 29.11.2026, 20:40 (wersja 0.12.2)
 
 - 0.12.2 (29.11): rzut bliżej makiety (Robert: „Ok” na dorobienie różnic). Na ekranie rzutu menu programu zwinięte do ikon (64 px), lista narzędzi 216 px: nagłówek „Narzędzia”, zakładki Ściany / Elektryka / Woda, wiersze z ikoną, nazwą i skrótem klawiszowym (nowe skróty dla elektryki: V G 2 E F I L S B i wody: V C U P A Z M K I X O). Linie wymiarów zewnętrznych nad rzutem i z prawej (po licach ścian). Pigułka „Konstrukcja”. Kosztorys na żywo także w warstwie Ściany (wyróżniony etap Stan surowy), 5 etapów. Telefon: powiększenie na dole, nie zasłania wymiaru.
 
+- 0.13.0 (29.11): nazwy pomieszczeń z karty (makieta zaakceptowana: https://claude.ai/artifact/66XDRZweer8Tm8ZDzf9Zkg). Zaznaczony pokój → po prawej lista z tabeli karty (numery 1–9 jak na karcie): na górze najbliższa metrażem wolna pozycja, „✓ już na rzucie” (także w strefie „Salon + jadalnia + kuchnia + korytarz”), „ten pokój”, różnica metrażu; kliknięcie nadaje nazwę. Pokój bez nazwy: pomarańczowa obwódka i „?” na rzucie; pasek „Brakuje na rzucie: …” na dole rzutu (warstwa Ściany). Logika w `lib/nazwyPokoi.ts` (3 testy). Rozpoznaj: wolne miejsce zamknięte ścianami (≥ 1,5 m², 70% obwodu ściany), którego nie zajął żaden pokój, to też pokój – na rzucie Archon wychodzi Wiatrołap 5,19 m² z drzwiami wejściowymi. Spiżarnia pod schodami dalej do dorysowania (Pokój + nazwa z listy).
+
 ## Następny krok
+- 29.11 po 0.13.0: Robert: Rozpoznaj na parterze + nazwy z listy. Dalej (wybrał „dokończyć parter”): ściany zewnętrzne we wcięciu przy wejściu (obrys nie-prostokątny), spiżarnia pod schodami. Potem poddasze.
 - 29.11 po 0.12.0: Robert ogląda nowy wygląd w programie (Windows i telefon). Dalej: makieta „kliknij pokój → nazwa z listy karty”, wiatrołap i spiżarnia w Rozpoznaj, ściany zewnętrzne we wcięciu.
 - 29.11, 20:00 (zrobione w 0.12.0): makieta nowego wyglądu „Plan nocny” (inspiracja: ArchVolt / Qwen od Roberta): https://claude.ai/artifact/UQhwenf32YK1AqaKb7qNhf. Zawiera: szklane panele nad planem, kolory branż (cyjan ściany, bursztyn elektryka, błękit/róż woda, piasek kanalizacja), warstwy jako przełączniki (aktywna wyraźna, reszta przygaszona), kosztorys na żywo po prawej, inspektor punktu, 3D całej kondygnacji z prześwietlonymi ścianami, jasny wariant. Pominięte z inspiracji: FPS/VRAM, konsola, „eksport IFC”, rekuperacja/podłogówka na sztywno, wymyślone ceny.
 - 29.11 po 0.11.1: Robert sprawdza „Rozpoznaj” na swoim parterze. Do decyzji: makieta „kliknij pokój → nazwa z listy karty”; Robert przyśle wzór wyglądu, który mu się podoba (zrzut z Gemini / innej aplikacji) – przebudowa wyglądu wg wzoru. Później: wiatrołap we wnęce, spiżarnia pod schodami, ściany zewnętrzne we wcięciu (teraz prostokąt obrysu).

@@ -18,6 +18,7 @@ import { czynnikiWKZKarty, dlLamanej, kanalizacja as liczKan, kontrole as kontro
 import { PanelWodKan } from '../ui/PanelWodKan';
 import { Kondygnacja3D } from '../ui/Kondygnacja3D';
 import { bezSierot } from '../lib/spojnosc';
+import { BEZ_NAZWY, brakujaceZKarty, wierszeKarty } from '../lib/nazwyPokoi';
 import { KosztorysNaZywo } from '../ui/KosztorysNaZywo';
 
 type Narzedzie = 'zaznacz' | 'sciana' | 'prostokat' | 'okno' | 'drzwi' | 'pokoj' | 'wymiar' | 'skala' | 'rozpoznaj';
@@ -104,6 +105,10 @@ const PODPOWIEDZI: Record<Narzedzie, string> = {
 };
 
 const SIATKA = 0.1;
+/** Pomieszczenia z karty projektu dla kondygnacji (poddasze: powierzchnia podłogi, nie Pu). */
+function kartaPomieszczen(k: Kondygnacja): [string, number][] {
+  return ((k === 'poddasze' ? PROJEKT.podlogaPoddasza?.pomieszczenia : undefined) ?? PROJEKT.pomieszczenia[k] ?? []).map((x) => [String(x[0]), Number(x[1])] as [string, number]);
+}
 /** Nazwa pokoju mieszcząca się w jego szerokości (px): „Salon + jadalnia + kuchnia + korytarz” → „Salon + jadalnia…”. */
 function nazwaWPokoju(n: string, szer: number, font: number): string {
   const miesci = (t: string) => t.length * font * 0.58 <= szer;
@@ -691,7 +696,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
       const px = ctx.getImageData(0, 0, c.width, c.height).data;
       const lum = jasnoscZRgba(px);
       // Poddasze: nazwy dopasowujemy do powierzchni podłogi (w nawiasach na karcie), nie do Pu.
-      const karta = ((kondygnacja === 'poddasze' ? PROJEKT.podlogaPoddasza?.pomieszczenia : undefined) ?? PROJEKT.pomieszczenia[kondygnacja] ?? []).map((k) => [String(k[0]), Number(k[1])] as [string, number]);
+      const karta = kartaPomieszczen(kondygnacja);
       const napisy = (p.teksty ?? []).map((n) => ({ t: n.t, x: (n.x - x0) * f, y: (n.y - y0) * f })).filter((n) => n.x >= 0 && n.y >= 0 && n.x < c.width && n.y < c.height);
       const w = rozpoznajRzut({ w: c.width, h: c.height, lum }, { wymiary: [wym[0], wym[1]], pokojeKarta: karta, napisy });
       if (aktualnyId.current !== idStart) return;
@@ -810,6 +815,8 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   const zestEl = warstwa === 'el' ? zestawienieEl(trasyEl, instEl, rz, czynniki) : [];
   const trasyEl3d = widok3d && pokaz.el && !pokazEl ? liczTrasy(instEl, rz, czynniki) : trasyEl;
   const scianaWidoku = scianaEl ? rz.sciany.find((x) => x.id === scianaEl.id) : undefined;
+  const kartaK = kartaPomieszczen(rz.kondygnacja);
+  const brakuje = rz.pokoje.length ? brakujaceZKarty(kartaK, rz.pokoje) : [];
   const instWK = rz.wodkan ?? PUSTA_WK;
   const kan = liczKan(instWK, rz);
   const wod = liczWode(instWK, rz, czynnikiWK);
@@ -897,6 +904,9 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
             <button key={k} type="button" className="lpill" aria-pressed={pokaz[k]} style={{ '--c': c } as React.CSSProperties} title={pokaz[k] ? `Ukryj: ${n}` : `Pokaż: ${n}`} onClick={() => setPokaz((p) => ({ ...p, [k]: !p[k] }))}><i />{n}</button>
           ))}
         </div>
+        {!widok3d && warstwa === 'sciany' && brakuje.length > 0 && (
+          <div className="ed-float b" role="status"><b>Brakuje na rzucie:</b><span>{brakuje.map(([n, a]) => `${n} ${fz(a)} m²`).join(' · ')}</span><span className="muted">narysuj narzędziem <b className="acc">Pokój (P)</b></span></div>
+        )}
         {!widok3d && <div className="ed-float r" role="group" aria-label="Powiększenie">
           <button type="button" aria-label="Pomniejsz" onClick={() => (reczny.current = true) && setWidok((w) => ({ ...w, zoom: Math.max(8, w.zoom / 1.25), x: rozmiar.w / 2 - (rozmiar.w / 2 - w.x) / 1.25, y: rozmiar.h / 2 - (rozmiar.h / 2 - w.y) / 1.25 }))}>−</button>
           <span className="zoom-pct">{zoomPct}%</span>
@@ -912,7 +922,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
               <image href={rz.podklad.obraz} x={ek(rz.podklad).x} y={ek(rz.podklad).y} width={rz.podklad.szerPx * rz.podklad.mNaPx * widok.zoom} height={rz.podklad.wysPx * rz.podklad.mNaPx * widok.zoom} opacity={rz.podklad.krycie} preserveAspectRatio="none" />
             )}
             {rz.pokoje.map((p) => (
-              <path key={p.id} d={sciezka(p.punkty)} style={{ fill: 'var(--room-fill)', stroke: wybranyPokoj?.id === p.id ? 'var(--accent)' : 'none', strokeWidth: 2, strokeDasharray: '6 4' }} />
+              <path key={p.id} d={sciezka(p.punkty)} style={{ fill: wybranyPokoj?.id === p.id ? 'var(--accent-soft)' : 'var(--room-fill)', stroke: wybranyPokoj?.id === p.id ? 'var(--accent)' : BEZ_NAZWY.test(p.nazwa) && warstwa === 'sciany' ? 'var(--amber)' : 'none', strokeWidth: 2, strokeDasharray: '6 4' }} />
             ))}
             {[...rz.sciany].sort((a, b) => KOLEJNOSC[a.typ] - KOLEJNOSC[b.typ]).map((s) => (
               <path key={s.id} d={sciezka(obrysSciany(s))} style={{ fill: wybranaSciana?.id === s.id ? 'var(--accent)' : `var(--wall-${s.typ})`, stroke: 'var(--wall-edge)', strokeWidth: s.typ === 'zewn' ? 1.5 : 1, strokeLinejoin: 'miter', opacity: pokaz.kon || warstwa === 'sciany' ? 1 : 0.3, filter: 'var(--glow)' }} />
@@ -954,9 +964,16 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
               const maly = widok.zoom < 30;
               return (
                 <g key={`l${p.id}`} style={{ pointerEvents: 'none' }}>
+                  {warstwa === 'sciany' && BEZ_NAZWY.test(p.nazwa) ? <>
+                    <circle cx={c.x} cy={c.y - 8} r={12} style={{ fill: 'var(--amber-soft)', stroke: 'var(--amber)' }} />
+                    <text x={c.x} y={c.y - 3} textAnchor="middle" style={{ fill: 'var(--amber)', fontSize: 13, fontWeight: 600, fontFamily: 'var(--font)' }}>?</text>
+                    <text x={c.x} y={c.y + 22} textAnchor="middle" style={{ fill: 'var(--amber)', fontSize: 12, fontFamily: 'var(--font)' }}>bez nazwy</text>
+                    <text x={c.x} y={c.y + 38} textAnchor="middle" style={{ fill: 'var(--amber)', fontSize: 12, fontFamily: 'var(--mono)', opacity: 0.8 }}>{fz(z.pole)} m²</text>
+                  </> : <>
                   <text x={c.x} y={warstwa !== 'sciany' ? c.y + 24 : c.y - (poddasze ? 8 : 2)} textAnchor="middle" style={{ fill: warstwa !== 'sciany' ? 'var(--text-2)' : 'var(--text)', fontSize: maly ? 11 : 13, fontWeight: 600, fontFamily: 'var(--font)' }}><title>{p.nazwa}</title>{nazwaWPokoju(p.nazwa, (Math.max(...p.punkty.map((q) => q.x)) - Math.min(...p.punkty.map((q) => q.x))) * widok.zoom - 16, maly ? 11 : 13)}</text>
                   {warstwa === 'sciany' && <text x={c.x} y={c.y + 14} textAnchor="middle" style={{ fill: 'var(--text-2)', fontSize: maly ? 10 : 12, fontFamily: 'var(--mono)' }}>{fz(z.pole)} m²</text>}
                   {poddasze && warstwa === 'sciany' && <text x={c.x} y={c.y + 30} textAnchor="middle" style={{ fill: 'var(--accent)', fontSize: maly ? 10 : 12, fontFamily: 'var(--mono)' }}>Pu {fz(z.pu)} m²</text>}
+                  </>}
                 </g>
               );
             })}
@@ -1265,7 +1282,27 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
           return (
             <section style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><span className="eyebrow accent">Zaznaczony pokój</span><h2>{p.nazwa}</h2></div>
-              <label className="field"><span className="field-label">Nazwa</span><span className="input"><input key={p.id} defaultValue={p.nazwa} style={{ fontFamily: 'var(--font)' }} onBlur={(e) => { const v = e.target.value.trim(); if (!v) { e.target.value = p.nazwa; return; } if (v !== p.nazwa) zmien((r) => ({ ...r, pokoje: r.pokoje.map((x) => (x.id === p.id ? { ...x, nazwa: v } : x)) })); }} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></span></label>
+              <label className="field"><span className="field-label">Nazwa</span><span className="input"><input key={`${p.id}${p.nazwa}`} defaultValue={BEZ_NAZWY.test(p.nazwa) ? '' : p.nazwa} placeholder="wybierz z listy albo wpisz" style={{ fontFamily: 'var(--font)' }} onBlur={(e) => { const v = e.target.value.trim(); if (!v) { e.target.value = BEZ_NAZWY.test(p.nazwa) ? '' : p.nazwa; return; } if (v !== p.nazwa) zmien((r) => ({ ...r, pokoje: r.pokoje.map((x) => (x.id === p.id ? { ...x, nazwa: v } : x)) })); }} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></span></label>
+              {kartaK.length > 0 && (() => {
+                const w = wierszeKarty(kartaK, rz.pokoje, p.id, z.pole);
+                const zaj = w.filter((x) => x.naRzucie || x.tenPokoj).length;
+                return (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div className="row" style={{ justifyContent: 'space-between' }}><span className="eyebrow">Z karty projektu</span><span className="muted" style={{ fontSize: 12 }}>{zaj} z {w.length} na rzucie</span></div>
+                    <div className="klist" role="list">
+                      {w.map((x) => (
+                        <button key={x.nr} type="button" role="listitem" className={`krow${x.najblizej || x.tenPokoj ? ' best' : ''}${x.naRzucie ? ' used' : ''}`} title={x.naRzucie ? 'Już jest na rzucie – możesz nadać mimo to' : 'Nadaj tę nazwę'}
+                          onClick={() => zmien((r) => ({ ...r, pokoje: r.pokoje.map((q) => (q.id === p.id ? { ...q, nazwa: x.nazwa } : q)) }))}>
+                          <span className="st">{x.naRzucie || x.tenPokoj ? '✓' : x.nr}</span>
+                          <span className="kn"><b>{x.nazwa}</b><small>{x.tenPokoj ? 'ten pokój' : x.naRzucie ? 'już na rzucie' : x.najblizej ? 'najbliżej metrażem' : 'kliknij, żeby nadać'}</small></span>
+                          <span className="km">{fz(x.pole)} m²{!x.naRzucie && x.roznica != null && <small>{x.roznica === 0 ? '=' : `${x.roznica > 0 ? '+' : '−'}${fz(Math.abs(x.roznica))}`}</small>}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <span className="muted" style={{ fontSize: 12, lineHeight: '18px' }}>Numery jak w tabeli na karcie. Metraż na rzucie bywa trochę inny – liczony po osiach ścian.</span>
+                  </div>
+                );
+              })()}
               <dl className="result-list">
                 <dt>Powierzchnia podłogi</dt><dd>{fz(z.pole)} m²</dd>
                 {poddasze && <><dt>Powierzchnia użytkowa</dt><dd>{fz(z.pu)} m²</dd></>}
