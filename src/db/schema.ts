@@ -110,6 +110,8 @@ export interface Rzut {
   kalenica?: 'pozioma' | 'pionowa';
   /** Instalacja elektryczna kondygnacji: gniazda, włączniki, światło, obwody, rozdzielnica. */
   elektryka?: InstalacjaEl;
+  /** Instalacja wodno-kanalizacyjna kondygnacji: przybory, pion, wyjście, źródło wody. */
+  wodkan?: import('../lib/wodkan').InstalacjaWK;
 }
 
 export const db = new Dexie('budowa-app') as Dexie & {

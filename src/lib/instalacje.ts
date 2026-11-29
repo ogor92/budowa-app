@@ -126,8 +126,8 @@ export function typPomieszczenia(nazwa: string): TypPom {
 
 /* ───────────── propozycja: urządzenia i obwody dla całej kondygnacji ───────────── */
 
-interface Lico { s: Sciana; strona: 1 | -1; odcinki: [number, number][]; dl: number }
-function licaPokoju(p: Pokoj, rz: Pick<Rzut, 'sciany' | 'otwory'>): Lico[] {
+export interface Lico { s: Sciana; strona: 1 | -1; odcinki: [number, number][]; dl: number }
+export function licaPokoju(p: Pokoj, rz: Pick<Rzut, 'sciany' | 'otwory'>): Lico[] {
   const out: Lico[] = [];
   for (const s of rz.sciany) for (const strona of [1, -1] as const) {
     const odcinki = odcinkiWPokoju(s, strona, p, rz.otwory);
@@ -138,7 +138,7 @@ function licaPokoju(p: Pokoj, rz: Pick<Rzut, 'sciany' | 'otwory'>): Lico[] {
   return out.sort((a, b) => b.dl - a.dl);
 }
 /** n punktów rozłożonych równo na licach (najpierw najdłuższe), z odstępem min. `min` m. */
-function rozloz(lica: Lico[], n: number): { s: Sciana; strona: 1 | -1; t: number }[] {
+export function rozloz(lica: Lico[], n: number): { s: Sciana; strona: 1 | -1; t: number }[] {
   const razem = lica.reduce((a, x) => a + x.dl, 0);
   if (!razem || n <= 0) return [];
   const wynik: { s: Sciana; strona: 1 | -1; t: number }[] = [];

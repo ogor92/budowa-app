@@ -38,6 +38,7 @@ export interface DaneProjektu {
   zestawienie?: { zrodlo: string; pozycje: PozycjaZestawienia[] };
   /** Czynniki prowadzenia kabli (strop, podłogówka, sufit podwieszany); brak = z karty projektu. */
   instalacjaEl?: import('./lib/instalacje').CzynnikiEl;
+  wodkan?: import('./lib/wodkan').CzynnikiWK;
   uwagi?: string;
 }
 

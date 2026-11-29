@@ -3,18 +3,20 @@ import type { Rzut, Sciana } from '../db/schema';
 import { droga, NAZWY_URZ, naLicu, naScianie, pokojPrzy, zakresLica, type CzynnikiEl, type InstalacjaEl } from '../lib/instalacje';
 import { dlugoscSciany, punktWWielokacie, TYPY_SCIAN } from '../lib/rzut';
 import { fmtPl } from '../lib/num';
+import { CIEPLA, NAZWY_PRZ, przyboryNaScianie, SREDNICA, zo, zw, type InstalacjaWK, type Przybor } from '../lib/wodkan';
 
 /** Widok zaznaczonej ściany pod rzutem: rozwinięcie ściany (2D) z wysokościami i strefami albo pokój w 3D. */
-export function WidokSciany({ rz, inst, sciana, strona, czynniki, zamknij }: { rz: Rzut; inst: InstalacjaEl; sciana: Sciana; strona: 1 | -1; czynniki: CzynnikiEl; zamknij: () => void }) {
+export function WidokSciany({ rz, inst, sciana, strona, czynniki, zamknij, wk }: { rz: Rzut; inst: InstalacjaEl; sciana: Sciana; strona: 1 | -1; czynniki: CzynnikiEl; zamknij: () => void; wk?: InstalacjaWK }) {
   const [tryb, setTryb] = useState<'3d' | '2d'>('3d');
   const zak = zakresWidoku(rz, sciana, strona);
   const pokoj = zak.pokoj;
   const L = zak.L;
   const lista = zak.lista;
+  const ileWK = wk ? przyboryNaScianie(wk, sciana, strona).filter((x) => x.p.t >= zak.t0 - 1e-6 && x.p.t <= zak.t1 + 1e-6).length : 0;
   return (
     <div className="wallview">
       <div className="wv-head">
-        <span className="row" style={{ gap: 8, minWidth: 0 }}><b style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pokoj ? pokoj.nazwa : 'Ściana'} – widok ściany</b><span className="mono muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{fmtPl(L, 2)} m · {lista.length} urządz.</span></span>
+        <span className="row" style={{ gap: 8, minWidth: 0 }}><b style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pokoj ? pokoj.nazwa : 'Ściana'} – widok ściany</b><span className="mono muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{fmtPl(L, 2)} m · {wk ? `${ileWK} ${ileWK === 1 ? 'przybór' : 'przybory'}` : `${lista.length} urządz.`}</span></span>
         <span className="row" style={{ gap: 8 }}>
           <div className="seg" role="group" aria-label="Widok">
             <button type="button" aria-pressed={tryb === '2d'} onClick={() => setTryb('2d')}>Widok ściany</button>
@@ -24,7 +26,7 @@ export function WidokSciany({ rz, inst, sciana, strona, czynniki, zamknij }: { r
         </span>
       </div>
       <div className="wv-body">
-        {tryb === '2d' ? <Sciana2D rz={rz} inst={inst} sciana={sciana} strona={strona} czynniki={czynniki} /> : <Pokoj3D rz={rz} inst={inst} sciana={sciana} strona={strona} czynniki={czynniki} />}
+        {tryb === '2d' ? (wk ? <Sciana2DWK rz={rz} wk={wk} sciana={sciana} strona={strona} /> : <Sciana2D rz={rz} inst={inst} sciana={sciana} strona={strona} czynniki={czynniki} />) : <Pokoj3D rz={rz} inst={inst} sciana={sciana} strona={strona} czynniki={czynniki} wk={wk} />}
       </div>
     </div>
   );
@@ -114,7 +116,7 @@ function Sciana2D({ rz, inst, sciana, strona, czynniki }: { rz: Rzut; inst: Inst
   );
 }
 
-function Pokoj3D({ rz, inst, sciana, strona, czynniki }: { rz: Rzut; inst: InstalacjaEl; sciana: Sciana; strona: 1 | -1; czynniki: CzynnikiEl }) {
+function Pokoj3D({ rz, inst, sciana, strona, czynniki, wk }: { rz: Rzut; inst: InstalacjaEl; sciana: Sciana; strona: 1 | -1; czynniki: CzynnikiEl; wk?: InstalacjaWK }) {
   const ref = useRef<HTMLDivElement>(null);
   const stan = useRef<{ yaw: number; pitch: number; dist: number; render?: () => void; dispose?: () => void }>({ yaw: 0, pitch: 0.45, dist: 8 });
   const [blad, setBlad] = useState('');
@@ -178,7 +180,7 @@ function Pokoj3D({ rz, inst, sciana, strona, czynniki }: { rz: Rzut; inst: Insta
       // urządzenia i kable
       /** Punkt na licu: t wzdłuż całej ściany, przesunięcie ds (m) wzdłuż osi. */
       const P = (t: number, z: number, w = 0.012, ds = 0) => { const p = naLicu(sciana, t + ds / Lc, strona, w); return new THREE.Vector3(p.x - cx, z, p.y - cy); };
-      const lista = zk.lista;
+      const lista = wk ? [] : zk.lista;
       const gora = lista.filter((x) => x.u.rodzaj !== 'sw' && droga(x.u, czynniki, rz.kondygnacja) === 'gora');
       const tuba = (pkt: InstanceType<typeof THREE.Vector3>[], c: string) => {
         const cp = new THREE.CurvePath<InstanceType<typeof THREE.Vector3>>();
@@ -201,8 +203,33 @@ function Pokoj3D({ rz, inst, sciana, strona, czynniki }: { rz: Rzut; inst: Insta
           tuba([f, a, P(s, u.z - 0.05)], c);
         } else tuba([P(s, H - 0.3), P(s, u.z + 0.05)], c);
       }
+      if (wk) {
+        // przybory na zaznaczonej ścianie: bryła, woda z posadzki (zimna / ciepła), odpływ w dół pod posadzkę
+        const zim = kol('--woda-zimna', '#1F7A99').getHex(), cie = kol('--woda-ciepla', '#C2410C').getHex(), kan = kol('--kanal', '#8A5A12').getHex();
+        const rura = (pkt: InstanceType<typeof THREE.Vector3>[], c: number, r: number) => {
+          const cp = new THREE.CurvePath<InstanceType<typeof THREE.Vector3>>();
+          for (let i = 1; i < pkt.length; i++) cp.add(new THREE.LineCurve3(pkt[i - 1], pkt[i]));
+          scene.add(new THREE.Mesh(new THREE.TubeGeometry(cp, 16 * pkt.length, r, 10, false), mat(c)));
+        };
+        const rot = -Math.atan2(uy, ux);
+        for (const { p } of przyboryNaScianie(wk, sciana, strona).filter((x) => x.p.t >= zk.t0 - 1e-6 && x.p.t <= zk.t1 + 1e-6)) {
+          const [w, h, g, z] = BRYLA[p.rodzaj];
+          const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, g), mat(p.rodzaj === 'pr' ? (ciemny ? 0x3a4048 : 0xdcdcdc) : 0xffffff, p.rodzaj === 'pr' ? 0.7 : 1));
+          b.position.copy(P(p.t, z + h / 2, 0.012 + g / 2)); b.rotation.y = rot; scene.add(b);
+          const r = new THREE.LineSegments(new THREE.EdgesGeometry(b.geometry), new THREE.LineBasicMaterial({ color: ciemny ? 0x8a8f96 : 0x9a9690 }));
+          r.position.copy(b.position); r.rotation.copy(b.rotation); scene.add(r);
+          const wz = zw(p);
+          rura([P(p.t, -0.15, 0.03, -0.08), P(p.t, wz, 0.03, -0.08)], zim, 0.012);
+          if (CIEPLA[p.rodzaj]) rura([P(p.t, -0.15, 0.03, 0.08), P(p.t, wz, 0.03, 0.08)], cie, 0.012);
+          const o = zo(p), d = SREDNICA[p.rodzaj] / 2000;
+          rura(o > 0 ? [P(p.t, o, 0.05), P(p.t, -0.3, 0.05), P(p.t, -0.3, 0.6)] : [P(p.t, -0.05, 0.3), P(p.t, -0.3, 0.3), P(p.t, -0.3, 0.8)], kan, Math.max(0.02, d));
+        }
+        if (wk.pion && pokoj && punktWWielokacie(wk.pion, pts)) rura([new THREE.Vector3(wk.pion.x - cx, -0.4, wk.pion.y - cy), new THREE.Vector3(wk.pion.x - cx, H + 0.3, wk.pion.y - cy)], kan, 0.055);
+        const fl = scene.children.find((o) => (o as { geometry?: { type?: string } }).geometry?.type === 'ShapeGeometry');
+        if (fl) { const m = (fl as unknown as { material: { transparent: boolean; opacity: number } }).material; m.transparent = true; m.opacity = 0.55; }
+      }
       // punkty światła w pokoju
-      for (const u of inst.urzadzenia.filter((x) => x.rodzaj === 'sw' && x.x != null && pokoj && punktWWielokacie({ x: x.x, y: x.y! }, pts))) {
+      for (const u of (wk ? [] : inst.urzadzenia).filter((x) => x.rodzaj === 'sw' && x.x != null && pokoj && punktWWielokacie({ x: x.x, y: x.y! }, pts))) {
         const l = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.04, 24), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x333333 }));
         l.position.set(u.x! - cx, H - 0.02, u.y! - cy); scene.add(l);
       }
@@ -223,7 +250,7 @@ function Pokoj3D({ rz, inst, sciana, strona, czynniki }: { rz: Rzut; inst: Insta
       st.dispose = () => { ro.disconnect(); renderer.dispose(); renderer.domElement.remove(); scene.traverse((o) => { const m = o as unknown as { geometry?: { dispose(): void } }; m.geometry?.dispose(); }); };
     })().catch((e) => setBlad(`Nie udało się pokazać 3D: ${String(e)}`));
     return () => { anulowano = true; stan.current.dispose?.(); stan.current.dispose = undefined; };
-  }, [rz, inst, sciana, strona, czynniki]);
+  }, [rz, inst, sciana, strona, czynniki, wk]);
 
   const drag = useRef<[number, number, number, number] | null>(null);
   return (
@@ -234,6 +261,78 @@ function Pokoj3D({ rz, inst, sciana, strona, czynniki }: { rz: Rzut; inst: Insta
       onWheel={(e) => { stan.current.dist = Math.max(3, Math.min(30, stan.current.dist * Math.exp(e.deltaY * 0.001))); stan.current.render?.(); }}>
       {blad && <p className="field-error" style={{ padding: 16 }}>{blad}</p>}
       <span className="wv-hint">przeciągnij, żeby obrócić · kółko – przybliż</span>
+    </div>
+  );
+}
+
+/** Bryła przyboru w 3D: szerokość, wysokość, głębokość, wysokość spodu nad posadzką (m). */
+const BRYLA: Record<Przybor['rodzaj'], [number, number, number, number]> = {
+  wc: [0.38, 0.4, 0.55, 0], um: [0.6, 0.15, 0.45, 0.7], pr: [0.9, 0.02, 0.9, 0], wa: [1.7, 0.55, 0.75, 0], zl: [0.8, 0.2, 0.5, 0.7], zm: [0.6, 0.82, 0.57, 0], pk: [0.6, 0.85, 0.6, 0],
+};
+
+/** Widok ściany dla wody i kanalizacji: przybory, wysokości podejść wody i odpływów. */
+function Sciana2DWK({ rz, wk, sciana, strona }: { rz: Rzut; wk: InstalacjaWK; sciana: Sciana; strona: 1 | -1 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { w: W, h: Hpx } = useRozmiar(ref);
+  const zk = zakresWidoku(rz, sciana, strona);
+  const L = zk.L, H = rz.wysokosc;
+  const k = Math.max(10, Math.min((W - 260) / L, (Hpx - 80) / (H + 0.3)));
+  const x0 = (W - 140 - L * k) / 2, y0 = Hpx - 52;
+  const X = (s: number) => x0 + s * k, Y = (z: number) => y0 - z * k;
+  const lista = przyboryNaScianie(wk, sciana, strona).filter((x) => x.p.t >= zk.t0 - 1e-6 && x.p.t <= zk.t1 + 1e-6);
+  const otwory = rz.otwory.filter((o) => o.scianaId === sciana.id && o.t >= zk.t0 && o.t <= zk.t1);
+  const mono = { fontSize: 11, fontFamily: 'var(--mono)' } as const;
+  return (
+    <div ref={ref} style={{ position: 'absolute', inset: 0 }}>
+      {W > 0 && (
+        <svg width={W} height={Hpx} role="img" aria-label="Widok ściany z podejściami wody i odpływami">
+          <rect x={X(0)} y={Y(H)} width={L * k} height={H * k} style={{ fill: 'var(--room-fill)', stroke: 'var(--wall-zewn)', strokeWidth: 2 }} />
+          <rect x={X(0)} y={Y(0)} width={L * k} height={0.15 * k} style={{ fill: 'var(--accent-soft)' }} />
+          <text x={X(0) - 8} y={Y(-0.075) + 4} textAnchor="end" style={{ fill: 'var(--text-2)', fontSize: 11 }}>pod posadzką</text>
+          {otwory.map((o) => {
+            const sm = zk.lewo(o.t), d = o.typ === 'okno' ? 0.9 : 0, h = Math.min(o.wys, H - d - 0.05);
+            return <rect key={o.id} x={X(sm - o.szer / 2)} y={Y(d + h)} width={o.szer * k} height={h * k} style={{ fill: 'var(--surface)', stroke: o.typ === 'okno' ? 'var(--accent)' : 'var(--text)', strokeWidth: 1.5 }} />;
+          })}
+          {lista.map(({ p }) => {
+            const s = zk.lewo(p.t);
+            const [bw, bh, , bz] = BRYLA[p.rodzaj];
+            const wz = zw(p), o = zo(p), ciepla = CIEPLA[p.rodzaj];
+            const dx = Math.min(0.1, bw / 4);
+            const rura = (sx: number, kol: string, poL: boolean) => (
+              <g key={kol}>
+                <line x1={X(sx)} y1={Y(-0.12)} x2={X(sx)} y2={Y(wz)} style={{ stroke: kol, strokeWidth: 3 }} />
+                <circle cx={X(sx)} cy={Y(wz)} r={5} style={{ fill: 'var(--surface)', stroke: kol, strokeWidth: 2 }} />
+                <text x={X(sx) + (poL ? -10 : 10)} y={Y(wz) + 4} textAnchor={poL ? 'end' : 'start'} style={{ ...mono, fill: 'var(--text-2)' }}>{Math.round(wz * 100)}</text>
+              </g>
+            );
+            return (
+              <g key={p.id}>
+                <title>{NAZWY_PRZ[p.rodzaj]} · woda {Math.round(wz * 100)} cm{o > 0 ? ` · odpływ Ø${SREDNICA[p.rodzaj]} ${Math.round(o * 100)} cm` : ''}</title>
+                <rect x={X(s - bw / 2)} y={Y(bz + Math.max(bh, 0.03))} width={bw * k} height={Math.max(bh, 0.03) * k} rx={4} style={{ fill: p.rodzaj === 'pr' ? 'var(--accent-soft)' : 'var(--surface)', stroke: 'var(--text-2)', strokeWidth: 1 }} />
+                <text x={Math.min(X(L) - 44, Math.max(X(0) + 44, X(s)))} y={Math.max(Y(Math.max(bz + bh, wz)) - 20, Y(H) + 20)} textAnchor="middle" style={{ fill: 'var(--text)', fontSize: 12, fontWeight: 600 }}>{NAZWY_PRZ[p.rodzaj].replace(/ \(.*\)/, '')}</text>
+                {rura(ciepla ? s - dx : s, 'var(--woda-zimna)', true)}
+                {ciepla && rura(s + dx, 'var(--woda-ciepla)', false)}
+                {o > 0 ? (
+                  <g>
+                    <line x1={X(s)} y1={Y(o)} x2={X(s)} y2={Y(-0.15)} style={{ stroke: 'var(--kanal)', strokeWidth: 5, strokeDasharray: '7 4' }} />
+                    <circle cx={X(s)} cy={Y(o)} r={8} style={{ fill: 'var(--surface)', stroke: 'var(--kanal)', strokeWidth: 2 }} />
+                    <text x={X(s)} y={Y(o) + 24} textAnchor="middle" style={{ ...mono, fill: 'var(--kanal)', paintOrder: 'stroke', stroke: 'var(--room-fill)', strokeWidth: 3 }}>Ø{SREDNICA[p.rodzaj]} · {Math.round(o * 100)}</text>
+                  </g>
+                ) : <g><line x1={X(s - Math.min(0.4, bw / 2 - 0.05))} y1={Y(0) + 3} x2={X(s + Math.min(0.4, bw / 2 - 0.05))} y2={Y(0) + 3} style={{ stroke: 'var(--kanal)', strokeWidth: 5 }} /><text x={X(s)} y={Y(-0.15) + 16} textAnchor="middle" style={{ ...mono, fill: 'var(--kanal)' }}>Ø{SREDNICA[p.rodzaj]}</text></g>}
+              </g>
+            );
+          })}
+          {!lista.length && <text x={X(L / 2)} y={Y(H / 2)} textAnchor="middle" style={{ fill: 'var(--text-2)', fontSize: 13 }}>Na tej ścianie nie ma przyborów</text>}
+          <line x1={X(0)} y1={y0 + 32} x2={X(L)} y2={y0 + 32} style={{ stroke: 'var(--text-2)' }} />
+          <text x={X(L / 2)} y={y0 + 46} textAnchor="middle" style={{ ...mono, fill: 'var(--text-2)' }}>{fmtPl(L, 2)} m</text>
+          <g transform={`translate(${X(L) + 24} ${Y(H) + 8})`} style={{ fontSize: 12 }}>
+            <line x1={0} y1={0} x2={24} y2={0} style={{ stroke: 'var(--woda-zimna)', strokeWidth: 3 }} /><text x={32} y={4} style={{ fill: 'var(--text-2)' }}>zimna</text>
+            <line x1={0} y1={20} x2={24} y2={20} style={{ stroke: 'var(--woda-ciepla)', strokeWidth: 3 }} /><text x={32} y={24} style={{ fill: 'var(--text-2)' }}>ciepła</text>
+            <line x1={0} y1={40} x2={24} y2={40} style={{ stroke: 'var(--kanal)', strokeWidth: 4, strokeDasharray: '6 3' }} /><text x={32} y={44} style={{ fill: 'var(--text-2)' }}>odpływ</text>
+          </g>
+        </svg>
+      )}
+      <span className="wv-hint top">wysokości w cm od gotowej posadzki</span>
     </div>
   );
 }

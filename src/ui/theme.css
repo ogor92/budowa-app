@@ -288,8 +288,8 @@ a.btn { text-decoration: none; }
 @media (max-width: 760px) { .span3 { grid-column: span 6; } .add-grid.expense { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 
 /* Rzut 2D */
-:root { --wall-zewn: #3A3F46; --wall-nosna: #5F636B; --wall-dzialowa: #8A8F96; --room-fill: rgba(255, 255, 255, 0.85); --canvas-dot: #D6D3CC; }
-:root[data-theme='dark'] { --wall-zewn: #C9C6C0; --wall-nosna: #A4A8AF; --wall-dzialowa: #7C8088; --room-fill: rgba(31, 34, 38, 0.85); --canvas-dot: #2E3238; }
+:root { --wall-zewn: #3A3F46; --wall-nosna: #5F636B; --wall-dzialowa: #8A8F96; --room-fill: rgba(255, 255, 255, 0.85); --canvas-dot: #D6D3CC; --woda-zimna: #1F7A99; --woda-ciepla: #C2410C; --kanal: #8A5A12; }
+:root[data-theme='dark'] { --wall-zewn: #C9C6C0; --wall-nosna: #A4A8AF; --wall-dzialowa: #7C8088; --room-fill: rgba(31, 34, 38, 0.85); --canvas-dot: #2E3238; --woda-zimna: #5BB6D6; --woda-ciepla: #F08A5D; --kanal: #D9A04A; }
 .editor { flex: 999 1 560px; min-width: 0; display: flex; height: calc(100vh - 40px); min-height: 560px; }
 .tool-rail { flex: 0 0 72px; padding: 12px 8px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .tool { width: 56px; height: 56px; border: 0; border-radius: 8px; background: transparent; color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; cursor: pointer; }
@@ -390,3 +390,9 @@ a.btn { text-decoration: none; }
 .obw .mono { font-size: 12px; color: var(--text-2); }
 .obw-n { display: flex; flex-direction: column; line-height: 18px; }
 .obw-n small { font-size: 12px; color: var(--text-2); }
+
+/* warstwa Woda i kanalizacja */
+.legend-wk { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; font-size: 12px; color: var(--text-2); }
+.legend-wk span { display: flex; align-items: center; gap: 8px; }
+.legend-wk i { width: 24px; flex: none; border-top: 3px solid; }
+.wk-checks { display: flex; flex-direction: column; gap: 8px; }
