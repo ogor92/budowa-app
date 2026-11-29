@@ -1,6 +1,6 @@
 {
   "name": "budowa-app",
-  "version": "0.11.1",
+  "version": "0.12.0",
   "description": "Program do planowania i prowadzenia budowy domu (PWA)",
   "scripts": {
     "dev": "vite",

@@ -17,3 +17,6 @@
 ## 29.11.2026 – instalacje
 - **Elektryka:** trasy kabli wybiera program (gniazda nisko – podłogą, światło/blat – górą; sufit podwieszany – wszystko górą), z uzasadnieniem; czynniki: strop, podłogówka, sufit podwieszany, poddasze.
 - **Woda i kanalizacja (przed makietą, rozeznanie zrobione):** ścieki do **przydomowej oczyszczalni**; ciepła woda z **pompy ciepła z zasobnikiem** (z cyrkulacją); system rozprowadzenia wody (rozdzielacz/trójniki) **wybiera program** z uzasadnieniem. Zasady: podejścia Ø40 umywalka, Ø50 zlew/prysznic/pralka, Ø110 WC i pion; spadek 2%; WC do 1 m od pionu, reszta do 3 m; na parterze poziom w gruncie; czyszczak na pionie, wywiewka ponad dach; odległości oczyszczalni (osadnik 5 m od okien/drzwi, drenaż 3 m od budynku, 2 m od granicy, 30 m od studni).
+
+## 29.11.2026 – wygląd
+- Robert: dotychczasowy wygląd „do dupy”, przysłał inspirację (ArchVolt BIM / obraz z Qwen). Decyzja: własna wersja „Plan nocny” – ciemny granat z siatką kreślarską, szklane panele, kolor = branża, warstwy instalacji jako przełączniki, kosztorys na żywo, 3D z prześwietlonymi ścianami. Bez ozdobników z inspiracji (FPS, VRAM, konsola, eksport IFC, wymyślone ceny). Ciemny motyw domyślny, jasny zostaje.

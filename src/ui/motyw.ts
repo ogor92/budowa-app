@@ -6,7 +6,7 @@ export function wczytajMotyw(): Motyw {
     const m = localStorage.getItem(KLUCZ);
     if (m === 'jasny' || m === 'ciemny' || m === 'systemowy') return m;
   } catch { /* brak dostępu do localStorage */ }
-  return 'systemowy';
+  return 'ciemny'; // od 0.12 domyślnie „Plan nocny”
 }
 
 export function zastosujMotyw(m: Motyw) {
