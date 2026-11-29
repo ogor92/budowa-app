@@ -1,5 +1,5 @@
 import type { Otwor, Pokoj, Punkt, Sciana, TypSciany } from '../db/schema';
-import { nowyId, obrysSciany, poleWielokata, punktWWielokacie, zaokr } from './rzut';
+import { TYPY_SCIAN, nowyId, obrysSciany, poleWielokata, punktWWielokacie, zaokr } from './rzut';
 
 /**
  * Rozpoznawanie rzutu z obrazu (bez AI).
@@ -165,7 +165,7 @@ interface SurowaSciana { poziom: boolean; c: number; t: number; a0: number; a1: 
 function odcinki(m: Uint8Array, w: number, h: number, poziom: boolean): Odcinek[] {
   const A = poziom ? w : h, C = poziom ? h : w;
   const at = (a: number, c: number) => m[poziom ? c * w + a : a * w + c];
-  const tMin = Math.round(0.08 / G), tMax = Math.round(0.6 / G);
+  const tMin = Math.round(0.08 / G), tMax = Math.round(0.7 / G);
   const otwarte: Odcinek[] = [], gotowe: Odcinek[] = [];
   for (let a = 0; a < A; a++) {
     const plastry: { c: number; t: number }[] = [];
@@ -185,7 +185,8 @@ function odcinki(m: Uint8Array, w: number, h: number, poziom: boolean): Odcinek[
     for (let i = otwarte.length - 1; i >= 0; i--) if (otwarte[i].a1 < a) gotowe.push(...otwarte.splice(i, 1));
   }
   gotowe.push(...otwarte);
-  return gotowe.filter((s) => s.a1 - s.a0 + 1 >= Math.max(3, s.t));
+  // krótki kawałek grubej ściany (≥ 30 cm, długość ≥ 70% grubości) też jest ścianą – np. ściana wnęki wejścia między dwoma narożnikami
+  return gotowe.filter((s) => s.a1 - s.a0 + 1 >= (s.t >= 0.3 / G ? 0.7 * s.t : Math.max(3, s.t)));
 }
 
 /** Łączy współliniowe odcinki: przerwa zapełniona (skrzyżowanie) albo pusta 50–360 cm (otwór). */
@@ -210,7 +211,11 @@ function polacz(m: Uint8Array, w: number, ods: Odcinek[], poziom: boolean, czyZe
       if (pelne / dl >= 0.7) { cur.a1 = o.a1; continue; }
       // W ścianie zewnętrznej okna tarasowe bywają bardzo szerokie – każda pusta przerwa to otwór.
       const maxOtw = czyZewn(o) ? Infinity : 3.6;
-      if (dl * G >= 0.5 && dl * G <= maxOtw && pelne / dl < 0.3) { cur.przerwy.push({ g0, g1 }); cur.a1 = o.a1; continue; }
+      if (dl * G >= 0.5 && dl * G <= maxOtw && pelne / dl < 0.3) {
+        // otwór = sam pusty odcinek (bez kawałka ściany prostopadłej przy krawędzi)
+        let p0 = g0, p1 = g1; while (p0 < p1 && at(p0, cc)) p0++; while (p1 > p0 && at(p1, cc)) p1--;
+        cur.przerwy.push({ g0: p0, g1: p1 }); cur.a1 = o.a1; continue;
+      }
       wynik.push(cur); cur = { poziom, c: o.c, t: o.t, a0: o.a0, a1: o.a1, przerwy: [] };
     }
     if (cur) wynik.push(cur);
@@ -219,7 +224,7 @@ function polacz(m: Uint8Array, w: number, ods: Odcinek[], poziom: boolean, czyZe
 }
 
 /** Łuk skrzydła drzwi na surowej masce (przed usunięciem cienkich linii) przy jednym z końców przerwy. */
-function maLukDrzwi(surowa: Uint8Array, w: number, h: number, s: SurowaSciana, p: Przerwa): boolean {
+function maLukDrzwi(surowa: Uint8Array, w: number, h: number, s: SurowaSciana, p: Przerwa, prog = 0.6): boolean {
   const r = p.g1 - p.g0 + 1;
   const ciemny = (x: number, y: number) => {
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
@@ -228,17 +233,18 @@ function maLukDrzwi(surowa: Uint8Array, w: number, h: number, s: SurowaSciana, p
     }
     return false;
   };
-  for (const zawias of [p.g0, p.g1 + 1]) {
+  // skrzydło bywa węższe niż otwór w murze (ościeżnica) – kilka promieni
+  for (const rr of [r, 0.9 * r, 0.8 * r]) for (const zawias of [p.g0, p.g1 + 1]) {
     for (const strona of [-1, 1]) {
       const lico = s.c + strona * (s.t / 2);
       let traf = 0, n = 0;
       for (let k = 2; k <= 13; k++) {
         const fi = (k / 15) * (Math.PI / 2);
-        const da = (zawias === p.g0 ? 1 : -1) * r * Math.cos(fi), dc = strona * r * Math.sin(fi);
+        const da = (zawias === p.g0 ? 1 : -1) * rr * Math.cos(fi), dc = strona * rr * Math.sin(fi);
         const a = zawias + da, c = lico + dc;
         n++; if (s.poziom ? ciemny(a, c) : ciemny(c, a)) traf++;
       }
-      if (traf / n >= 0.6) return true;
+      if (traf / n >= prog) return true;
     }
   }
   return false;
@@ -279,9 +285,14 @@ export function obrysObszaru(lab: Int32Array, w: number, h: number, nr: number):
 }
 
 /** Dopasowanie nazw po powierzchni: najpierw pary o najmniejszej różnicy względnej (do 25%). */
-export function dopasujNazwy(pola: number[], karta: [string, number][]): (string | null)[] {
+const KOMUNIKACJA = /koryt|hol|komunik|przedpok/i;
+/** `jedneDrzwi[i]` – pokój ma tylko jedne drzwi, więc to nie korytarz ani hol. */
+export function dopasujNazwy(pola: number[], karta: [string, number][], jedneDrzwi: boolean[] = []): (string | null)[] {
   const pary: { i: number; j: number; r: number }[] = [];
-  pola.forEach((p, i) => karta.forEach(([, k], j) => { const r = Math.abs(p - k) / k; if (r <= 0.25) pary.push({ i, j, r }); }));
+  pola.forEach((p, i) => karta.forEach(([n, k], j) => {
+    if (jedneDrzwi[i] && KOMUNIKACJA.test(n)) return;
+    const r = Math.abs(p - k) / k; if (r <= 0.25) pary.push({ i, j, r });
+  }));
   pary.sort((a, b) => a.r - b.r);
   const wynik: (string | null)[] = pola.map(() => null);
   const zajete = new Set<number>();
@@ -344,7 +355,7 @@ export function rozpoznajRzut(obraz: ObrazSzary, opcje: OpcjeRozpoznania): Wynik
   // dają więcej „pokoi”, ale bez nazw).
   const karta = (opcje.pokojeKarta ?? []).reduce((a, [, p]) => a + p, 0);
   const nazwane = (r: WynikRozpoznania) => (karta ? Math.min(1, r.pokoje.filter((p) => !/^Pomieszczenie \d+$/.test(p.nazwa)).reduce((a, p) => a + poleWielokata(p.punkty), 0) / karta) : 0);
-  const ocena = (r: WynikRozpoznania) => (r.sciany.filter((s) => s.typ === 'zewn').length === 4 ? 10 : 0) - 3 * r.ostrzezenia.length + Math.min(r.pokoje.length, 15) * 0.5 + Math.min(r.sciany.length, 40) * 0.1 + 10 * nazwane(r);
+  const ocena = (r: WynikRozpoznania) => (r.sciany.filter((s) => s.typ === 'zewn').length >= 4 ? 10 : 0) - 3 * r.ostrzezenia.length + Math.min(r.pokoje.length, 15) * 0.5 + Math.min(r.sciany.length, 40) * 0.1 + 10 * nazwane(r);
   return proby.reduce((a, b) => (ocena(b) > ocena(a) ? b : a));
 }
 
@@ -410,7 +421,7 @@ function rozpoznajZProgiem(obraz: ObrazSzary, opcje: OpcjeRozpoznania, prog: num
   };
   const surowe = [...polacz(sc, gw, odcinki(sc, gw, gh, true), true, przyLicu(true)), ...polacz(sc, gw, odcinki(sc, gw, gh, false), false, przyLicu(false))];
   const doM = (k: number) => (k - MARGINES) * G;
-  type Robocza = { s: SurowaSciana; typ: TypSciany; os: number; od: number; do: number; grub: number };
+  type Robocza = { s: SurowaSciana; typ: TypSciany; os: number; od: number; do: number; grub: number; naObrysie: boolean; ro: number; rd: number };
   const robocze: Robocza[] = surowe.map((s) => {
     const lim = s.poziom ? ny : nx;
     const c0 = s.c - s.t / 2 - MARGINES, c1 = s.c + s.t / 2 - MARGINES;
@@ -420,19 +431,44 @@ function rozpoznajZProgiem(obraz: ObrazSzary, opcje: OpcjeRozpoznania, prog: num
     let typ: TypSciany, os: number, grub: number;
     if (zewnPrzod || zewnTyl) { typ = 'zewn'; grub = GRUB_ZEWN; os = zewnPrzod ? GRUB_ZEWN / 2 : (s.poziom ? wysM : szerM) - GRUB_ZEWN / 2; }
     else { grub = s.t * G; typ = grub <= 0.17 ? 'dzialowa' : 'nosna'; os = doM(s.c); }
-    return { s, typ, os, od: Math.max(0, doM(s.a0)), do: Math.min(dlM, doM(s.a1 + 1)), grub };
+    return { s, typ, os, od: Math.max(0, doM(s.a0)), do: Math.min(dlM, doM(s.a1 + 1)), grub, naObrysie: typ === 'zewn', ro: 0, rd: 0 };
   });
+  // Ściana w głębi obrysu, za którą jest dwór (wnęka wejścia, podcień) – też zewnętrzna.
+  // Promienie prostopadle od lica: większość wychodzi poza obrys (do 3 m) bez trafienia w ścianę.
+  for (const r of robocze) {
+    if (r.typ === 'zewn' || r.grub < 0.2) continue;
+    const s = r.s, lim = s.poziom ? ny : nx, dlug = s.a1 - s.a0 + 1;
+    const at = (a: number, c: number) => (s.poziom ? sc[c * gw + a] : sc[a * gw + c]) ?? 0;
+    for (const kier of [-1, 1]) {
+      const lico = Math.round(kier < 0 ? s.c - s.t / 2 - 1 : s.c + s.t / 2);
+      let wyszly = 0, n = 0;
+      for (let a = s.a0 + 2; a <= s.a1 - 2; a += 3) {
+        n++;
+        for (let k = 0; k <= Math.round(3 / G); k++) {
+          const c = lico + kier * k;
+          if (c - MARGINES < -1 || c - MARGINES > lim + 1) { wyszly++; break; }
+          if (at(a, c)) break;
+        }
+      }
+      if (dlug * G >= 0.3 && n && wyszly / n >= 0.7) { r.typ = 'zewn'; break; }
+    }
+  }
 
   // 4. Końce ścian: dociągnij do osi ściany prostopadłej, wolne końce cofnij o pół grubości.
-  const wolne: { r: Robocza; koniec: 'od' | 'do' }[] = [];
+  const wolne: { r: Robocza; koniec: 'od' | 'do' }[] = [], niedociagniete: { r: Robocza; koniec: 'od' | 'do'; e: number; eDalej: number }[] = [];
   const TOL = 0.06;
+  const dociagnij = (r: Robocza, e: number) => {
+    const prost = robocze.filter((q) => q.s.poziom !== r.s.poziom && Math.min(q.od, q.ro) - r.grub / 2 - TOL <= r.os && Math.max(q.do, q.rd) + r.grub / 2 + TOL >= r.os);
+    return prost.filter((p) => Math.abs(p.os - e) <= p.grub / 2 + TOL).sort((p, k) => Math.abs(p.os - e) - Math.abs(k.os - e))[0];
+  };
+  for (const r of robocze) { r.ro = r.od; r.rd = r.do; }
   for (const r of robocze) {
-    const prost = robocze.filter((q) => q.s.poziom !== r.s.poziom && q.od - r.grub / 2 - TOL <= r.os && q.do + r.grub / 2 + TOL >= r.os);
     for (const koniec of ['od', 'do'] as const) {
       const e = r[koniec];
-      const q = prost.filter((p) => Math.abs(p.os - e) <= p.grub / 2 + TOL).sort((p, k) => Math.abs(p.os - e) - Math.abs(k.os - e))[0];
+      const q = dociagnij(r, e);
       r[koniec] = q ? q.os : e + (koniec === 'od' ? r.grub / 2 : -r.grub / 2);
-      if (!q && r.typ !== 'zewn') wolne.push({ r, koniec });
+      if (!q) niedociagniete.push({ r, koniec, e, eDalej: e });
+      if (!q && !r.naObrysie) wolne.push({ r, koniec });
     }
   }
   // 4b. Przejścia w drzwiach: wolny koniec ściany działowej, a 60–120 cm dalej w tej samej linii inna ściana
@@ -451,14 +487,38 @@ function rozpoznajZProgiem(obraz: ObrazSzary, opcje: OpcjeRozpoznania, prog: num
       // trafienie: ściana (min. 3 komórki w głąb) w osi albo na jednym z lic – ściana prostopadła może kończyć się tuż obok osi
       if ([cc, cc - pol, cc + pol].some((c) => at(a, c) && at(a + kier, c) && at(a + kier * 2, c))) {
         const luka = k - k0;
-        if (luka * G >= 0.6) {
+        // Przerwa węższa niż 60 cm to nie przejście (np. skos ściany pod schodami) – ścianę tylko domykamy,
+        // o ile to porządna ściana (≥ 50 cm), a nie kreska mebla.
+        if (luka * G >= 0.6 || (luka >= 2 && (s.a1 - s.a0 + 1) * G >= 0.5)) {
           const g0 = kier > 0 ? start + k0 : a + 1, g1 = kier > 0 ? a - 1 : start - k0;
-          s.przerwy.push({ g0, g1 });
-          if (kier > 0) { s.a1 = a - 1; r.do = Math.min(s.poziom ? szerM : wysM, doM(a) + G); } else { s.a0 = a + 1; r.od = Math.max(0, doM(a + 1) - G); }
+          if (luka * G >= 0.6) s.przerwy.push({ g0, g1 });
+          // koniec na trafionej ścianie; w 4c dociągnięcie do prostopadłej (albo dalej po czarnym, gdy to narożnik)
+          const b = a, e = kier > 0 ? doM(b + 1) : doM(b);
+          if (kier > 0) s.a1 = b; else s.a0 = b;
+          const i = niedociagniete.findIndex((x) => x.r === r && x.koniec === koniec);
+          if (i >= 0) niedociagniete[i].e = e;
+          if (kier > 0) r.rd = e; else r.ro = e;
+          r[koniec] = Math.min(s.poziom ? szerM : wysM, Math.max(0, e + (kier > 0 ? -r.grub / 2 : r.grub / 2)));
         }
         break;
       }
     }
+  }
+
+  // 4c. Drugie podejście do końców, które nie trafiły w ścianę prostopadłą (ta mogła się wydłużyć w 4b).
+  //     Koniec odcinka bywa przed końcem czarnej plamy (narożnik grubszy niż ściana) – najpierw po czarnym w osi.
+  for (const x of niedociagniete) {
+    const s = x.r.s, kier = x.koniec === 'od' ? -1 : 1, cc = Math.round(s.c - 0.5);
+    const at = (a: number) => (s.poziom ? sc[cc * gw + a] : sc[a * gw + cc]) ?? 0;
+    let b = x.koniec === 'od' ? s.a0 : s.a1;
+    for (let i = 0; i < 50 && at(b + kier); i++) b += kier;
+    const e = kier > 0 ? Math.max(x.e, doM(b + 1)) : Math.min(x.e, doM(b));
+    if (kier > 0) x.r.rd = Math.max(x.r.rd, e); else x.r.ro = Math.min(x.r.ro, e);
+    x.eDalej = e;
+  }
+  for (const { r, koniec, e, eDalej } of niedociagniete) {
+    const q = dociagnij(r, e) ?? dociagnij(r, eDalej);
+    if (q) r[koniec] = q.os;
   }
 
   const sciany: Sciana[] = [], otwory: Otwor[] = [];
@@ -470,7 +530,8 @@ function rozpoznajZProgiem(obraz: ObrazSzary, opcje: OpcjeRozpoznania, prog: num
     sciany.push(s);
     for (const p of r.s.przerwy) {
       const p0 = doM(p.g0), p1 = doM(p.g1 + 1), szer = zaokr(p1 - p0, 2);
-      const drzwi = r.typ !== 'zewn' || maLukDrzwi(surowa, gw, gh, r.s, p);
+      // łuk drzwi bywa jaśniejszy (znak wodny) – na jaśniejszym progu trzeba pewniejszego trafienia
+      const drzwi = r.typ !== 'zewn' || maLukDrzwi(surowa, gw, gh, r.s, p) || maLukDrzwi(linieSurowe, gw, gh, r.s, p, 0.7);
       otwory.push({ id: nowyId(), scianaId: s.id, t: zaokr(((p0 + p1) / 2 - r.od) / dl, 4), typ: drzwi ? 'drzwi' : 'okno', szer, wys: drzwi ? (r.typ === 'zewn' ? 2.1 : 2.0) : 1.5 });
     }
   }
@@ -579,6 +640,42 @@ function rozpoznajZProgiem(obraz: ObrazSzary, opcje: OpcjeRozpoznania, prog: num
       pokojeNr.push(nowyNr++);
     }
   }
+  // Ściana, za którą (po jednej stronie) jest dwór – wnęka wejścia, podcień – to ściana zewnętrzna.
+  // Dwór: obszary zewnętrzne i to, co z nich dostępne bez przechodzenia przez ścianę albo pokój (schodek, kreska progu).
+  const dwor = new Uint8Array(pw * ph);
+  {
+    const pokojeS = new Set(pokojeNr), kol: number[] = [];
+    for (let k = 0; k < pw * ph; k++) if (lab[k] && zewnetrzne.has(lab[k]) && !sciana[k]) { dwor[k] = 1; kol.push(k); }
+    for (let q = 0; q < kol.length; q++) {
+      const k = kol[q], x = k % pw;
+      for (const z of [x > 0 ? k - 1 : -1, x < pw - 1 ? k + 1 : -1, k - pw, k + pw]) {
+        if (z < 0 || z >= pw * ph || dwor[z] || sciana[z] || pokojeS.has(lab[z])) continue;
+        dwor[z] = 1; kol.push(z);
+      }
+    }
+  }
+  for (const s of sciany) {
+    if (s.typ === 'zewn') continue;
+    const poziom = Math.abs(s.a.y - s.b.y) < 1e-6, dl = poziom ? Math.abs(s.b.x - s.a.x) : Math.abs(s.b.y - s.a.y);
+    if (dl < 0.3) continue;
+    const t = TYPY_SCIAN[s.typ].grubosc / 2;
+    for (const kier of [-1, 1]) {
+      let dwor_ = 0, n = 0;
+      for (let u = 0.1; u <= dl - 0.1; u += 0.1) {
+        n++;
+        const px = poziom ? Math.min(s.a.x, s.b.x) + u : s.a.x, py = poziom ? s.a.y : Math.min(s.a.y, s.b.y) + u;
+        for (let d = t + G; d <= t + 0.3; d += G) {
+          const x = Math.round((poziom ? px : px + kier * d) / G) + MARGINES, y = Math.round((poziom ? py + kier * d : py) / G) + MARGINES;
+          if (x < 0 || y < 0 || x >= pw || y >= ph) { dwor_++; break; }
+          const k = y * pw + x;
+          if (sciana[k]) continue;
+          if (dwor[k]) dwor_++;
+          break;
+        }
+      }
+      if (n && dwor_ / n >= 0.7) { s.typ = 'zewn'; break; }
+    }
+  }
   const wielokaty = pokojeNr.map(naPunkty);
   // Nazwy: najpierw napisy z PDF leżące w pokoju, potem dopasowanie po powierzchni do karty.
   const naM = (n: Napis): Napis => ({ t: n.t, x: ((n.x - grupa!.x0) / bw) * szerM, y: ((n.y - grupa!.y0) / bh) * wysM });
@@ -591,7 +688,15 @@ function rozpoznajZProgiem(obraz: ObrazSzary, opcje: OpcjeRozpoznania, prog: num
     if (i >= 0) kartaWolna.splice(i, 1);
   }
   const bezNapisu = wielokaty.map((_, i) => i).filter((i) => !zNapisow[i]);
-  const zPola = dopasujNazwy(bezNapisu.map((i) => poleWielokata(wielokaty[i])), kartaWolna);
+  // Drzwi przy pokoju: środek otworu przesunięty prostopadle o pół grubości ściany + 10 cm wpada do wielokąta.
+  const drzwiPokoju = wielokaty.map((w) => otwory.filter((o) => {
+    if (o.typ !== 'drzwi') return false;
+    const sc_ = sciany.find((x) => x.id === o.scianaId)!;
+    const cx = sc_.a.x + (sc_.b.x - sc_.a.x) * o.t, cy = sc_.a.y + (sc_.b.y - sc_.a.y) * o.t;
+    const poziom = Math.abs(sc_.a.y - sc_.b.y) < 1e-6, d = TYPY_SCIAN[sc_.typ].grubosc / 2 + 0.1;
+    return [-1, 1].some((k) => punktWWielokacie(poziom ? { x: cx, y: cy + k * d } : { x: cx + k * d, y: cy }, w));
+  }).length);
+  const zPola = dopasujNazwy(bezNapisu.map((i) => poleWielokata(wielokaty[i])), kartaWolna, bezNapisu.map((i) => drzwiPokoju[i] <= 1));
   const nazwy = wielokaty.map((_, i) => zNapisow[i] ?? zPola[bezNapisu.indexOf(i)] ?? null);
   // Duże pomieszczenia bez nazwy = otwarta strefa: nazwa z sumy kilku pozycji karty, które zostały wolne.
   const wolneKarta = kartaWolna.filter(([k]) => !nazwy.includes(k));
@@ -601,6 +706,16 @@ function rozpoznajZProgiem(obraz: ObrazSzary, opcje: OpcjeRozpoznania, prog: num
       if (!st) continue;
       nazwy[i] = st.nazwa;
       for (const j of [...st.uzyte].sort((a, b) => b - a)) wolneKarta.splice(j, 1);
+    }
+  }
+  // Ostatnie zamknięte pomieszczenie bez nazwy i jedna wolna pozycja z karty, która nie bywa otwarta
+  // (spiżarnia, schowek – metraż pod schodami liczony z ograniczeniem wysokości) → ta nazwa.
+  {
+    const bez = wielokaty.map((_, i) => i).filter((i) => !nazwy[i]);
+    const zamkniete = wolneKarta.filter(([k, a]) => a >= 1.5 && !/salon|jadal|kuch|aneks|koryt|hol|komunik|przedpok|schod/i.test(k));
+    if (bez.length === 1 && zamkniete.length === 1) {
+      nazwy[bez[0]] = zamkniete[0][0];
+      wolneKarta.splice(wolneKarta.indexOf(zamkniete[0]), 1);
     }
   }
   let nrPokoju = 0;

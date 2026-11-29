@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dopasujNazwy, nazwaStrefy, nazwyZNapisow, obrysObszaru, podkladPoRozpoznaniu, rozpoznajRzut, type ObrazSzary } from './rozpoznajRzut';
-import { dlugoscSciany, poleWielokata } from './rzut';
+import { dlugoscSciany, poleWielokata, punktWWielokacie } from './rzut';
 
 /* Sztuczny rzut 9 × 12 m (50 px/m, 1 m marginesu), rysowany jak na karcie projektu:
    czarne ściany, okna jako cienkie kreski w przerwie, drzwi z łukiem, linie wymiarowe i meble. */
@@ -129,6 +129,9 @@ describe('pomocnicze', () => {
   });
   it('nazwy po powierzchni: najbliższe pary, bez dubli, poza 25% brak nazwy', () => {
     expect(dopasujNazwy([13, 30, 5], [['Salon', 30.85], ['Kuchnia', 13.38], ['Garaż', 20]])).toEqual(['Kuchnia', 'Salon', null]);
+    // pokój z jednymi drzwiami to nie korytarz
+    expect(dopasujNazwy([3.8], [['Korytarz', 3.11]], [true])).toEqual([null]);
+    expect(dopasujNazwy([3.8], [['Korytarz', 3.11]], [false])).toEqual(['Korytarz']);
   });
 });
 
@@ -152,5 +155,30 @@ describe('nazwa otwartej strefy', () => {
   });
   it('nic nie pasuje w 15% → null', () => {
     expect(nazwaStrefy(80, karta)).toBeNull();
+  });
+});
+
+describe('wnęka wejścia w obrysie', () => {
+  // 9 × 12 m, prawy dolny róg wcięty (x 5–9, y 10,5–12): ściany wnęki zewnętrzne 44 cm, drzwi w ścianie wnęki.
+  const w = 11 * PX, h = 14 * PX, lum = new Uint8Array(w * h).fill(250);
+  const prost = (x0: number, y0: number, x1: number, y1: number, v = 20) => {
+    for (let j = Math.round((y0 + OFF) * PX); j < Math.round((y1 + OFF) * PX); j++) for (let i = Math.round((x0 + OFF) * PX); i < Math.round((x1 + OFF) * PX); i++) lum[j * w + i] = v;
+  };
+  const kropka = (x: number, y: number) => { lum[Math.round((y + OFF) * PX) * w + Math.round((x + OFF) * PX)] = 20; };
+  prost(0, 0, 9, 0.44); prost(0, 0, 0.44, 12); prost(0, 11.56, 5.44, 12); // góra, lewa, dół do wnęki
+  prost(5, 10.5, 5.44, 12); prost(5, 10.5, 9, 10.94); prost(8.56, 0, 9, 10.94); // boki wnęki, prawa
+  prost(0.44, 5.94, 8.56, 6.06); // działowa
+  prost(6.5, 10.5, 7.5, 10.94, 250); // drzwi wejściowe 1 m, łuk do środka
+  for (let f = 0; f <= Math.PI / 2; f += 0.005) kropka(6.5 + Math.cos(-f), 10.5 + Math.sin(-f));
+  const r = rozpoznajRzut({ w, h, lum }, { wymiary: [9, 12] });
+  it('ściany wnęki są zewnętrzne, drzwi wejściowe rozpoznane, wnęka nie jest pokojem', () => {
+    const wneka = r.sciany.find((s) => s.a.y === s.b.y && Math.abs(s.a.y - 10.72) < 0.05)!;
+    expect(wneka.typ).toBe('zewn');
+    expect(Math.min(wneka.a.x, wneka.b.x)).toBeCloseTo(5.22, 1);
+    expect(Math.max(wneka.a.x, wneka.b.x)).toBeCloseTo(8.78, 1);
+    expect(r.sciany.find((s) => s.a.x === s.b.x && Math.abs(s.a.x - 5.22) < 0.05)?.typ).toBe('zewn');
+    expect(r.otwory.filter((o) => o.scianaId === wneka.id).map((o) => o.typ)).toEqual(['drzwi']);
+    expect(r.pokoje.every((p) => !punktWWielokacie({ x: 7, y: 11.5 }, p.punkty))).toBe(true);
+    expect(r.pokoje).toHaveLength(2);
   });
 });

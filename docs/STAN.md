@@ -1,6 +1,6 @@
 # Stan projektu
 
-Ostatnia aktualizacja: 29.11.2026, 20:50 (wersja 0.13.0)
+Ostatnia aktualizacja: 29.11.2026, 21:30 (wersja 0.13.1)
 
 ## Zrobione
 - Szkielet PWA (React + TS + Vite, vite-plugin-pwa, ikony, manifest).
@@ -58,8 +58,10 @@ Ostatnia aktualizacja: 29.11.2026, 20:50 (wersja 0.13.0)
 
 - 0.13.0 (29.11): nazwy pomieszczeń z karty (makieta zaakceptowana: https://claude.ai/artifact/66XDRZweer8Tm8ZDzf9Zkg). Zaznaczony pokój → po prawej lista z tabeli karty (numery 1–9 jak na karcie): na górze najbliższa metrażem wolna pozycja, „✓ już na rzucie” (także w strefie „Salon + jadalnia + kuchnia + korytarz”), „ten pokój”, różnica metrażu; kliknięcie nadaje nazwę. Pokój bez nazwy: pomarańczowa obwódka i „?” na rzucie; pasek „Brakuje na rzucie: …” na dole rzutu (warstwa Ściany). Logika w `lib/nazwyPokoi.ts` (3 testy). Rozpoznaj: wolne miejsce zamknięte ścianami (≥ 1,5 m², 70% obwodu ściany), którego nie zajął żaden pokój, to też pokój – na rzucie Archon wychodzi Wiatrołap 5,19 m² z drzwiami wejściowymi. Spiżarnia pod schodami dalej do dorysowania (Pokój + nazwa z listy).
 
+- 0.13.1 (29.11): Rozpoznaj – obrys nie-prostokątny i spiżarnia. Ściana, za którą jest dwór (wnęka wejścia, podcień), jest zewnętrzna (promienie poza obrys + obszar „dwór” po pokojach); krótkie grube kawałki w narożach (≥ 30 cm) to ściany; końce ścian dociągane drugi raz po wydłużeniu (4c), także „po czarnym” przez narożnik; otwór przycięty do pustego miejsca; drzwi w ścianie zewnętrznej także po jaśniejszym łuku (próg 0,7). Wolny koniec porządnej ściany (≥ 50 cm) < 60 cm od innej – domknięty bez drzwi (skos pod schodami). Nazwy: pokój z jednymi drzwiami to nie korytarz; ostatni zamknięty pokój bez nazwy + jedna wolna „zamknięta” pozycja karty → ta nazwa. Na rzucie Archon: wszystkie 9 pozycji karty, bez ostrzeżeń; wnęka wejścia z drzwiami 105 i 90 jako zewnętrzne. Test „wnęka wejścia w obrysie”. Znane: spiżarnia wychodzi 3,82 m² (karta 2,33 – część pod schodami), skośna ściana pod schodami zastąpiona prostą.
+
 ## Następny krok
-- 29.11 po 0.13.0: Robert: Rozpoznaj na parterze + nazwy z listy. Dalej (wybrał „dokończyć parter”): ściany zewnętrzne we wcięciu przy wejściu (obrys nie-prostokątny), spiżarnia pod schodami. Potem poddasze.
+- 29.11 po 0.13.1: parter rozpoznany w całości. Dalej: poddasze (Robert wybiera) albo refaktor wg architekta.
 - 29.11 po 0.12.0: Robert ogląda nowy wygląd w programie (Windows i telefon). Dalej: makieta „kliknij pokój → nazwa z listy karty”, wiatrołap i spiżarnia w Rozpoznaj, ściany zewnętrzne we wcięciu.
 - 29.11, 20:00 (zrobione w 0.12.0): makieta nowego wyglądu „Plan nocny” (inspiracja: ArchVolt / Qwen od Roberta): https://claude.ai/artifact/UQhwenf32YK1AqaKb7qNhf. Zawiera: szklane panele nad planem, kolory branż (cyjan ściany, bursztyn elektryka, błękit/róż woda, piasek kanalizacja), warstwy jako przełączniki (aktywna wyraźna, reszta przygaszona), kosztorys na żywo po prawej, inspektor punktu, 3D całej kondygnacji z prześwietlonymi ścianami, jasny wariant. Pominięte z inspiracji: FPS/VRAM, konsola, „eksport IFC”, rekuperacja/podłogówka na sztywno, wymyślone ceny.
 - 29.11 po 0.11.1: Robert sprawdza „Rozpoznaj” na swoim parterze. Do decyzji: makieta „kliknij pokój → nazwa z listy karty”; Robert przyśle wzór wyglądu, który mu się podoba (zrzut z Gemini / innej aplikacji) – przebudowa wyglądu wg wzoru. Później: wiatrołap we wnęce, spiżarnia pod schodami, ściany zewnętrzne we wcięciu (teraz prostokąt obrysu).
