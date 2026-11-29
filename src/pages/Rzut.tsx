@@ -185,12 +185,34 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   const poZapisieRef = useRef(poZapisie);
   poZapisieRef.current = poZapisie;
   const zapisany = useRef<Rzut | null>(null);
+  /** Rzut zmieniony, ale jeszcze niezapisany (zapis 400 ms po ostatniej zmianie). */
+  const doZapisu = useRef<Rzut | null>(null);
+  const zapiszTeraz = useCallback(async () => {
+    const r = doZapisu.current; if (!r) return;
+    window.clearTimeout(zapisTimer.current);
+    doZapisu.current = null;
+    try { await db.rzuty.put(r); zapisany.current = r; poZapisieRef.current(); }
+    catch (e) {
+      doZapisu.current = doZapisu.current ?? r;
+      setBlad(`Nie udało się zapisać rzutu${(e as Error)?.name === 'QuotaExceededError' ? ' – brak miejsca na dysku dla programu' : ''}. Zapisz kopię w Ustawieniach, zanim zamkniesz program.`);
+    }
+  }, []);
   useEffect(() => {
     if (!rz) return;
     if (zapisany.current === null) { zapisany.current = rz; return; } // świeżo wczytany – nie zapisuj
+    if (rz === zapisany.current) return;
+    doZapisu.current = rz;
     window.clearTimeout(zapisTimer.current);
-    zapisTimer.current = window.setTimeout(async () => { await db.rzuty.put(rz); zapisany.current = rz; poZapisieRef.current(); }, 400);
-  }, [rz]);
+    zapisTimer.current = window.setTimeout(zapiszTeraz, 400);
+  }, [rz, zapiszTeraz]);
+  // Zamknięcie okna, przejście do innej aplikacji, zmiana ekranu albo kondygnacji – zapisz od razu, bez czekania.
+  useEffect(() => {
+    const ukryto = () => { if (document.visibilityState === 'hidden') void zapiszTeraz(); };
+    const wyjscie = () => { void zapiszTeraz(); };
+    document.addEventListener('visibilitychange', ukryto);
+    window.addEventListener('pagehide', wyjscie);
+    return () => { document.removeEventListener('visibilitychange', ukryto); window.removeEventListener('pagehide', wyjscie); void zapiszTeraz(); };
+  }, [zapiszTeraz, kondygnacja]);
 
   const zmien = useCallback((f: (r: Rzut) => Rzut) => {
     setRz((r) => { if (!r) return r; historia.current.push(r); if (historia.current.length > 100) historia.current.shift(); przyszlosc.current = []; return f(r); });

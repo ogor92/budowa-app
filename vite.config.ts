@@ -15,6 +15,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: null,
       includeAssets: ['icon.svg'],
+      // .mjs = pdf.worker (wczytywanie PDF bez internetu); domyślnie Workbox go pomija.
+      workbox: { globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2}'], maximumFileSizeToCacheInBytes: 3 * 1024 * 1024 },
       manifest: {
         name: 'Budowa – planer budowy domu',
         short_name: 'Budowa',
@@ -22,8 +24,8 @@ export default defineConfig({
         lang: 'pl',
         start_url: '.',
         display: 'standalone',
-        background_color: '#F4F3EF',
-        theme_color: '#F4F3EF',
+        background_color: '#070B12',
+        theme_color: '#070B12',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
