@@ -360,3 +360,33 @@ a.btn { text-decoration: none; }
 @media (max-width: 700px) { .choices, .plans { grid-template-columns: minmax(0, 1fr); } }
 .proj-btn { color: var(--text); font-weight: 600; padding: 0 12px; max-width: 320px; }
 .proj-btn[aria-expanded='true'] { border-color: var(--border); background: var(--bg); }
+
+/* Rzut – warstwa Elektryka */
+.layer-sw { display: flex; flex-direction: column; gap: 4px; }
+.rail-sep { width: 40px; height: 1px; margin: 4px 0; background: var(--border); flex: none; }
+.tool-rail { overflow-y: auto; }
+.tool-rail .tool { flex: none; }
+.wallview { flex: 0 0 340px; min-height: 0; border-top: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; }
+.wv-head { height: 48px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px; border-bottom: 1px solid var(--border); }
+.wv-body { flex: 1; position: relative; min-height: 0; overflow: hidden; }
+.wv-body canvas { display: block; }
+.wv-hint { position: absolute; right: 12px; bottom: 8px; font-size: 12px; color: var(--text-2); pointer-events: none; }
+.wv-hint.top { top: 8px; bottom: auto; }
+.inspector .sec { display: flex; flex-direction: column; gap: 12px; }
+.facts { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.facts-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.facts-chk { display: flex; align-items: center; gap: 8px; }
+.facts-chk input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+.why { display: flex; flex-direction: column; gap: 8px; }
+.why-row { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; font-size: 13px; line-height: 20px; }
+.legend-kable { display: flex; gap: 16px; font-size: 12px; color: var(--text-2); }
+.legend-kable span { display: flex; align-items: center; gap: 8px; }
+.legend-kable i { width: 24px; border-top: 2px solid var(--text-2); }
+.legend-kable i.d { border-top-style: dashed; }
+.obw { width: 100%; min-height: 44px; padding: 4px 8px; border: 0; border-radius: var(--r-btn); background: transparent; color: var(--text); text-align: left; display: grid; grid-template-columns: 12px 32px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 13px; cursor: pointer; }
+.obw:hover { background: var(--bg); }
+.obw[aria-pressed='true'] { background: var(--accent-soft); }
+.obw i { width: 12px; height: 12px; border-radius: 2px; }
+.obw .mono { font-size: 12px; color: var(--text-2); }
+.obw-n { display: flex; flex-direction: column; line-height: 18px; }
+.obw-n small { font-size: 12px; color: var(--text-2); }

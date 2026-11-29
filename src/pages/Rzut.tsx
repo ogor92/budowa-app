@@ -11,13 +11,38 @@ import { utworzKopie } from '../lib/kopia';
 import { zapiszPlik } from '../lib/zapisz';
 import { jasnoscZRgba, podkladPoRozpoznaniu, rozpoznajRzut, WYMIAR_MAX, WYMIAR_MIN } from '../lib/rozpoznajRzut';
 import type { Idz } from '../App';
+import { czynnikiZKarty, NAZWY_URZ, polozenie, pokojPrzy, trasy as liczTrasy, typPomieszczenia, WYS_DOMYSLNA, zaproponuj as proponujEl, zestawienieEl, type CzynnikiEl, type InstalacjaEl, type RodzajUrz, type Urzadzenie } from '../lib/instalacje';
+import { PanelElektryki } from '../ui/PanelElektryki';
+import { WidokSciany } from '../ui/WidokSciany';
 
 type Narzedzie = 'zaznacz' | 'sciana' | 'prostokat' | 'okno' | 'drzwi' | 'pokoj' | 'wymiar' | 'skala' | 'rozpoznaj';
 type Wybor = { rodzaj: 'sciana' | 'otwor' | 'pokoj'; id: string } | null;
 type Przeciaganie =
   | { rodzaj: 'przesun'; x0: number; y0: number; pan0: Punkt }
   | { rodzaj: 'koniec'; z: Punkt; ids: { id: string; koniec: 'a' | 'b' }[] }
-  | { rodzaj: 'otwor'; id: string };
+  | { rodzaj: 'otwor'; id: string }
+  | { rodzaj: 'urz'; id: string };
+
+/* ── warstwa Elektryka ── */
+type NarzEl = 'zaznacz' | RodzajUrz | 'rg';
+const NARZ_EL: [NarzEl, string, string][] = [
+  ['zaznacz', 'Zaznacz', 'M3 2l9 5-4 1.2L6.5 13z'],
+  ['gn', 'Gniazdo', 'M8 3a5 5 0 100 10 5 5 0 000-10z'],
+  ['gn2', 'Podwójne', 'M8 3a5 5 0 100 10 5 5 0 000-10zM8 5.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z'],
+  ['ded', 'Dedyk.', 'M8 3a5 5 0 100 10 5 5 0 000-10zM8 6v4'],
+  ['sila', '400 V', 'M3 3h10v10H3z'],
+  ['gnl', 'IP44', 'M8 3a5 5 0 100 10 5 5 0 000-10zM6 8h4'],
+  ['wl', 'Włącznik', 'M4 4h8v8H4zM8 6v4'],
+  ['sw', 'Światło', 'M8 3a5 5 0 100 10 5 5 0 000-10zM4.5 4.5l7 7M11.5 4.5l-7 7'],
+  ['rg', 'Rozdzielnica', 'M5 2h6v12H5zM7 5h2'],
+];
+const PODP_EL: Record<NarzEl, string> = {
+  zaznacz: 'kliknij ścianę – pod rzutem jej widok i 3D; kliknij symbol, żeby go zaznaczyć i przeciągnąć.',
+  gn: 'kliknij przy ścianie, po stronie pokoju.', gn2: 'kliknij przy ścianie, po stronie pokoju.', ded: 'gniazdo na osobnym obwodzie (pralka, zmywarka…) – kliknij przy ścianie.',
+  sila: 'gniazdo 400 V (płyta indukcyjna) – kliknij przy ścianie.', gnl: 'gniazdo bryzgoszczelne do łazienki – kliknij przy ścianie.', tv: 'kliknij przy ścianie.',
+  wl: 'kliknij przy ścianie, obok drzwi od strony klamki.', wl2: 'kliknij przy ścianie.', sw: 'kliknij w pokoju – punkt światła na suficie.', rg: 'kliknij przy ścianie – tu będzie rozdzielnica (wys. 150 cm).',
+};
+const PUSTA_EL: InstalacjaEl = { urzadzenia: [], obwody: [] };
 
 const IKONY: Record<Narzedzie, string> = {
   zaznacz: 'M3 2l9 5-4 1.2L6.5 13z',
@@ -87,6 +112,19 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   const [zapisujeKopie, setZapisujeKopie] = useState(false);
   const [blad, setBlad] = useState('');
   const [pytajWyczysc, setPytajWyczysc] = useState(false);
+  const [warstwa, setWarstwa] = useState<'sciany' | 'el'>('sciany');
+  const [narzEl, setNarzEl] = useState<NarzEl>('zaznacz');
+  const [wybUrz, setWybUrz] = useState<string | null>(null);
+  const [scianaEl, setScianaEl] = useState<{ id: string; strona: 1 | -1 } | null>(null);
+  const [filtrObw, setFiltrObw] = useState<string | null>(null);
+  const [czynniki, setCzynnikiStan] = useState<CzynnikiEl>(() => PROJEKT.instalacjaEl ?? czynnikiZKarty(PROJEKT.konstrukcja));
+  const [dodanoEl, setDodanoEl] = useState(false);
+  async function setCzynniki(c: CzynnikiEl) {
+    setCzynnikiStan(c);
+    PROJEKT.instalacjaEl = c;
+    const rek = await db.projekty.get(PROJEKT.id);
+    if (rek) { await db.projekty.update(PROJEKT.id, { dane: { ...(rek.dane ?? PROJEKT), instalacjaEl: c } }); poZapisieRef.current(); }
+  }
   const kartaWym = PROJEKT.wymiaryM;
   const [rozWym, setRozWym] = useState<[string, string]>([kartaWym.szerokosc ? fmtPl(kartaWym.szerokosc, 2) : '', kartaWym.dlugosc ? fmtPl(kartaWym.dlugosc, 2) : '']);
   const [rozpoznaje, setRozpoznaje] = useState(false);
@@ -250,6 +288,18 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
     if ((e.target as HTMLElement).closest('.ed-empty button')) return;
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     const q = swiat(e.clientX, e.clientY);
+    if (warstwa === 'el' && e.button === 0) {
+      const t = trafUrz(q);
+      if (narzEl === 'zaznacz' || t) {
+        if (t) { setWybUrz(t); historia.current.push(rz); przyszlosc.current = []; setPrzec({ rodzaj: 'urz', id: t }); return; }
+        setWybUrz(null);
+        const l = najblizszeLico(q, 0.6);
+        if (l) { setScianaEl({ id: l.s.id, strona: l.strona }); return; }
+        setPrzec({ rodzaj: 'przesun', x0: e.clientX, y0: e.clientY, pan0: { x: widok.x, y: widok.y } });
+        return;
+      }
+      klikEl(q); return;
+    }
     if (e.button === 1 || e.button === 2 || (e.button === 0 && narz === 'zaznacz')) {
       if (e.button === 0) {
         // Uchwyt końca zaznaczonej ściany?
@@ -287,6 +337,17 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
       const inne = rz.sciany.flatMap((s) => (['a', 'b'] as const).filter((k) => !przec.ids.some((i) => i.id === s.id && i.koniec === k)).map((k) => s[k]));
       const p = przyciagnij(q, { orto: false, siatka: e.shiftKey ? 0 : SIATKA, konce: e.shiftKey ? [] : inne, prog: PROG_PX / widok.zoom });
       setRz((r) => r && ({ ...r, sciany: r.sciany.map((s) => { const m = przec.ids.filter((i) => i.id === s.id); return m.length ? m.reduce((acc, i) => ({ ...acc, [i.koniec]: p }), s) : s; }) }));
+      return;
+    }
+    if (przec?.rodzaj === 'urz') {
+      setRz((r) => {
+        if (!r?.elektryka) return r;
+        const u = r.elektryka.urzadzenia.find((x) => x.id === przec.id); if (!u) return r;
+        let zm: Partial<Urzadzenie>;
+        if (u.rodzaj === 'sw') zm = { x: q.x, y: q.y };
+        else { const l = najblizszeLico(q); if (!l) return r; zm = { scianaId: l.s.id, t: Math.round(l.t * 1000) / 1000, strona: l.strona }; }
+        return { ...r, elektryka: { ...r.elektryka, urzadzenia: r.elektryka.urzadzenia.map((x) => (x.id === u.id ? { ...x, ...zm } : x)) } };
+      });
       return;
     }
     if (przec?.rodzaj === 'otwor') {
@@ -345,6 +406,11 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
       }
       if (e.key === 'Escape') { if (lancuch.length) zakonczLancuch(); else { setWybor(null); setNarz('zaznacz'); } return; }
       // Tylko Delete – Backspace po wpisaniu nazwy pokoju usuwał pokój.
+      if (warstwa === 'el') {
+        if (e.key === 'Delete' && wybUrz) { usunUrz(wybUrz); e.preventDefault(); }
+        if (e.key === 'Escape') { setWybUrz(null); setNarzEl('zaznacz'); }
+        return;
+      }
       if (e.key === 'Delete' && wybor) { usunWybor(); e.preventDefault(); return; }
       const n = NARZEDZIA.find(([, , k]) => k.toLowerCase() === e.key.toLowerCase());
       if (n) { setNarz(n[0]); zakonczLancuch(); }
@@ -360,6 +426,79 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
     if (wybor.rodzaj === 'otwor') zmien((r) => ({ ...r, otwory: r.otwory.filter((o) => o.id !== wybor.id) }));
     if (wybor.rodzaj === 'pokoj') zmien((r) => ({ ...r, pokoje: r.pokoje.filter((p) => p.id !== wybor.id) }));
     setWybor(null);
+  }
+
+  /* ── warstwa Elektryka: edycja ── */
+  const zmienEl = (f: (e: InstalacjaEl) => InstalacjaEl) => { zmien((r) => ({ ...r, elektryka: f(r.elektryka ?? PUSTA_EL) })); setDodanoEl(false); };
+  /** Najbliższe lico ściany do punktu (do 0,8 m od osi): ściana, położenie t i strona. */
+  function najblizszeLico(q: Punkt, max = 0.8): { s: Sciana; t: number; strona: 1 | -1 } | null {
+    if (!rz) return null;
+    let best: { s: Sciana; t: number; strona: 1 | -1; d: number } | null = null;
+    for (const s of rz.sciany) {
+      const r = rzutNaOdcinek(q, s.a, s.b);
+      if (r.odl > max || r.t <= 0 || r.t >= 1) continue;
+      const ux = s.b.x - s.a.x, uy = s.b.y - s.a.y;
+      const strona: 1 | -1 = ux * (q.y - s.a.y) - uy * (q.x - s.a.x) >= 0 ? 1 : -1;
+      if (!best || r.odl < best.d) best = { s, t: r.t, strona, d: r.odl };
+    }
+    return best;
+  }
+  /** Obwód dla nowego punktu: ten sam rodzaj w tym samym pokoju albo nowy. */
+  function obwodDla(e: InstalacjaEl, rodzaj: RodzajUrz, pokojId: string | null, nazwaPokoju: string): { obwod: string; obwody: InstalacjaEl['obwody'] } {
+    const swiatlo = rodzaj === 'sw' || rodzaj === 'wl' || rodzaj === 'wl2';
+    if (!swiatlo && rodzaj !== 'ded' && rodzaj !== 'sila') {
+      const ten = e.urzadzenia.find((u) => !['sw', 'wl', 'wl2', 'ded', 'sila'].includes(u.rodzaj) && pokojId && (() => { const p = polozenie(u, rz!.sciany); const pk = rz!.pokoje.find((x) => x.id === pokojId); return p && pk && punktWWielokacie(p, pk.punkty); })());
+      if (ten) return { obwod: ten.obwod, obwody: e.obwody };
+    }
+    if (swiatlo) { const o = e.obwody.find((x) => x.przewod === '3×1,5' && /światł|Oświetl/i.test(x.nazwa)); if (o) return { obwod: o.id, obwody: e.obwody }; }
+    const nr = Math.max(0, ...e.obwody.map((o) => Number(o.id.slice(1)) || 0)) + 1;
+    const kolory = ['#C9A227', '#2B8A3E', '#2B59C3', '#0E7490', '#7C3AED', '#DB2777', '#C2410C', '#4D7C0F', '#9333EA', '#0F766E', '#BE123C', '#1D4ED8'];
+    const o = { id: `O${nr}`, nazwa: swiatlo ? 'Oświetlenie' : rodzaj === 'sila' ? `Gniazdo 400 V – ${nazwaPokoju}` : rodzaj === 'ded' ? `Gniazdo dedykowane – ${nazwaPokoju}` : `Gniazda – ${nazwaPokoju}`, zab: swiatlo ? 'B10' : rodzaj === 'sila' ? 'B16 3F' : 'B16', przewod: (swiatlo ? '3×1,5' : rodzaj === 'sila' ? '5×2,5' : '3×2,5') as InstalacjaEl['obwody'][number]['przewod'], kolor: kolory[(nr - 1) % kolory.length] };
+    return { obwod: o.id, obwody: [...e.obwody, o] };
+  }
+  function klikEl(q: Punkt) {
+    if (!rz) return;
+    if (narzEl === 'sw') {
+      const pk = rz.pokoje.find((p) => punktWWielokacie(q, p.punkty));
+      if (!pk) { setBlad('Punkt światła wstaw w pokoju (najpierw narysuj albo rozpoznaj pokoje).'); return; }
+      setBlad('');
+      const nid = nowyId();
+      zmienEl((e) => { const { obwod, obwody } = obwodDla(e, 'sw', pk.id, pk.nazwa); return { ...e, obwody, urzadzenia: [...e.urzadzenia, { id: nid, rodzaj: 'sw', x: q.x, y: q.y, z: 0, obwod }] }; });
+      setWybUrz(nid); return;
+    }
+    const l = najblizszeLico(q);
+    if (!l) { setBlad('Kliknij bliżej ściany, po stronie pokoju.'); return; }
+    setBlad('');
+    if (narzEl === 'rg') { zmienEl((e) => ({ ...e, rg: { scianaId: l.s.id, t: l.t, strona: l.strona } })); return; }
+    const rodzaj = narzEl as RodzajUrz;
+    const pk = pokojPrzy(l.s, l.t, l.strona, rz.pokoje);
+    const z = rodzaj === 'gn' && pk && typPomieszczenia(pk.nazwa) === 'kuchnia' ? 1.1 : WYS_DOMYSLNA[rodzaj];
+    const nid = nowyId();
+    zmienEl((e) => { const { obwod, obwody } = obwodDla(e, rodzaj, pk?.id ?? null, pk?.nazwa ?? 'bez pokoju'); return { ...e, obwody, urzadzenia: [...e.urzadzenia, { id: nid, rodzaj, scianaId: l.s.id, t: Math.round(l.t * 1000) / 1000, strona: l.strona, z, obwod }] }; });
+    setWybUrz(nid);
+  }
+  function trafUrz(q: Punkt): string | null {
+    if (!rz?.elektryka) return null;
+    const prog = 10 / widok.zoom;
+    let best: { id: string; d: number } | null = null;
+    for (const u of rz.elektryka.urzadzenia) { const p = polozenie(u, rz.sciany); if (!p) continue; const d = dlugosc(p, q); if (d <= prog && (!best || d < best.d)) best = { id: u.id, d }; }
+    return best?.id ?? null;
+  }
+  function usunUrz(id: string) { zmienEl((e) => { const urzadzenia = e.urzadzenia.filter((u) => u.id !== id); return { ...e, urzadzenia, obwody: e.obwody.filter((o) => urzadzenia.some((u) => u.obwod === o.id)) }; }); setWybUrz(null); }
+  async function elDoKosztorysu() {
+    if (!rz) return;
+    const k = rz.kondygnacja;
+    const dopisek = `, ${k}`;
+    const pozycje = zestawienieEl(trasyEl, instEl, rz, czynniki);
+    const stare = await db.pozycje.where('projektId').equals(PROJEKT.id).filter((p) => p.zrodloIlosci === 'kalkulator' && /– (instalacja elektryczna|kable w podłodze)/.test(p.nazwa) && p.nazwa.endsWith(dopisek)).toArray();
+    const teraz = new Date().toISOString();
+    await db.transaction('rw', db.pozycje, async () => {
+      // Ceny wpisane wcześniej zostają przy tej samej pozycji.
+      const cena = new Map(stare.map((p) => [p.nazwa, p]));
+      await db.pozycje.bulkDelete(stare.map((p) => p.id!));
+      await db.pozycje.bulkAdd(pozycje.map((z) => { const n = `${z.nazwa}${dopisek}`; const st = cena.get(n); return { projektId: PROJEKT.id, nazwa: n, ilosc: z.ilosc, jednostka: z.jednostka, cenaJednGrosze: st?.cenaJednGrosze ?? 0, zapas: 0, etap: 'instalacje' as const, zrodloIlosci: 'kalkulator' as const, zrodloCeny: st?.zrodloCeny ?? 'brak ceny', dataCeny: st?.dataCeny ?? '', dodano: teraz }; }));
+    });
+    setDodanoEl(true); poZapisie();
   }
 
   /* ── rozpoznawanie rzutu z podkładu ── */
@@ -501,6 +640,11 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
 
   aktualnyId.current = rz.id;
   const zest = zestawienie(rz);
+  const instEl = rz.elektryka ?? PUSTA_EL;
+  const trasyEl = warstwa === 'el' ? liczTrasy(instEl, rz, czynniki) : [];
+  const zestEl = warstwa === 'el' ? zestawienieEl(trasyEl, instEl, rz, czynniki) : [];
+  const scianaWidoku = scianaEl ? rz.sciany.find((x) => x.id === scianaEl.id) : undefined;
+  const wybraneUrz = wybUrz ? instEl.urzadzenia.find((u) => u.id === wybUrz) ?? null : null;
   const wybranaSciana = wybor?.rodzaj === 'sciana' ? rz.sciany.find((s) => s.id === wybor.id) : undefined;
   const wybranyOtwor = wybor?.rodzaj === 'otwor' ? rz.otwory.find((o) => o.id === wybor.id) : undefined;
   const wybranyPokoj = wybor?.rodzaj === 'pokoj' ? rz.pokoje.find((p) => p.id === wybor.id) : undefined;
@@ -518,7 +662,22 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   return (
     <main className="editor">
       <div className="tool-rail" role="toolbar" aria-label="Narzędzia">
-        {NARZEDZIA.map(([id, nazwa, k]) => (
+        <div className="layer-sw" role="tablist" aria-label="Warstwa">
+          <button type="button" role="tab" className="tool" aria-selected={warstwa === 'sciany'} aria-pressed={warstwa === 'sciany'} title="Ściany, okna, pokoje" onClick={() => { setWarstwa('sciany'); setWybUrz(null); setScianaEl(null); }}>
+            <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M2 2h12v12H2zM2 8h6V2" /></svg>Ściany
+          </button>
+          <button type="button" role="tab" className="tool" aria-selected={warstwa === 'el'} aria-pressed={warstwa === 'el'} title="Instalacja elektryczna" onClick={() => { setWarstwa('el'); setWybor(null); setNarz('zaznacz'); zakonczLancuch(); }}>
+            <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z" /></svg>Elektryka
+          </button>
+        </div>
+        <span className="rail-sep" aria-hidden="true" />
+        {warstwa === 'el' && NARZ_EL.map(([id, nazwa, ik]) => (
+          <button key={id} type="button" className="tool" aria-pressed={narzEl === id} title={id === 'zaznacz' ? nazwa : NAZWY_URZ[id as RodzajUrz] ?? nazwa} onClick={() => { setNarzEl(id); setBlad(''); }}>
+            <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d={ik} /></svg>
+            {nazwa}
+          </button>
+        ))}
+        {warstwa === 'sciany' && NARZEDZIA.map(([id, nazwa, k]) => (
           <button key={id} type="button" className="tool" aria-pressed={narz === id} title={`${nazwa} (${k})`} onClick={() => { setNarz(id); zakonczLancuch(); }}>
             <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true" strokeDasharray={id === 'pokoj' ? '2 2' : undefined}><path d={IKONY[id]} /></svg>
             {nazwa}
@@ -583,15 +742,48 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
               const maly = widok.zoom < 30;
               return (
                 <g key={`l${p.id}`} style={{ pointerEvents: 'none' }}>
-                  <text x={c.x} y={c.y - (poddasze ? 8 : 2)} textAnchor="middle" style={{ fill: 'var(--text)', fontSize: maly ? 11 : 13, fontWeight: 600, fontFamily: 'var(--font)' }}>{p.nazwa}</text>
-                  <text x={c.x} y={c.y + 14} textAnchor="middle" style={{ fill: 'var(--text-2)', fontSize: maly ? 10 : 12, fontFamily: 'var(--mono)' }}>{fz(z.pole)} m²</text>
-                  {poddasze && <text x={c.x} y={c.y + 30} textAnchor="middle" style={{ fill: 'var(--accent)', fontSize: maly ? 10 : 12, fontFamily: 'var(--mono)' }}>Pu {fz(z.pu)} m²</text>}
+                  <text x={c.x} y={warstwa === 'el' ? c.y + 24 : c.y - (poddasze ? 8 : 2)} textAnchor="middle" style={{ fill: warstwa === 'el' ? 'var(--text-2)' : 'var(--text)', fontSize: maly ? 11 : 13, fontWeight: 600, fontFamily: 'var(--font)' }}>{p.nazwa}</text>
+                  {warstwa !== 'el' && <text x={c.x} y={c.y + 14} textAnchor="middle" style={{ fill: 'var(--text-2)', fontSize: maly ? 10 : 12, fontFamily: 'var(--mono)' }}>{fz(z.pole)} m²</text>}
+                  {poddasze && warstwa !== 'el' && <text x={c.x} y={c.y + 30} textAnchor="middle" style={{ fill: 'var(--accent)', fontSize: maly ? 10 : 12, fontFamily: 'var(--mono)' }}>Pu {fz(z.pu)} m²</text>}
                 </g>
               );
             })}
             {wybranaSciana && (() => {
               const a = ek(wybranaSciana.a), b = ek(wybranaSciana.b);
               return <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 - TYPY_SCIAN[wybranaSciana.typ].grubosc * widok.zoom / 2 - 10} textAnchor="middle" style={{ fill: 'var(--accent)', fontSize: 12, fontFamily: 'var(--mono)', paintOrder: 'stroke', stroke: 'var(--bg)', strokeWidth: 4 }}>{fz(dlugoscSciany(wybranaSciana))} m</text>;
+            })()}
+
+            {warstwa === 'el' && (() => {
+              const H = rz.wysokosc; void H;
+              const el: React.ReactNode[] = [];
+              if (scianaWidoku && scianaEl) {
+                const s = scianaWidoku; const g = TYPY_SCIAN[s.typ].grubosc / 2 * scianaEl.strona;
+                const ux = (s.b.x - s.a.x) / dlugoscSciany(s), uy = (s.b.y - s.a.y) / dlugoscSciany(s);
+                const a = ek({ x: s.a.x - uy * g, y: s.a.y + ux * g }), b = ek({ x: s.b.x - uy * g, y: s.b.y + ux * g });
+                el.push(<line key="lico" x1={a.x} y1={a.y} x2={b.x} y2={b.y} style={{ stroke: 'var(--accent)', strokeWidth: 6, strokeLinecap: 'round', opacity: 0.85 }} />);
+              }
+              for (const t of trasyEl) {
+                if (filtrObw && filtrObw !== t.obwod.id) continue;
+                t.odcinki.forEach((o, i) => { const a = ek(o.a), b = ek(o.b); el.push(<line key={`${t.obwod.id}-${i}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} style={{ stroke: t.obwod.kolor, strokeWidth: filtrObw ? 3 : 2, strokeDasharray: o.dol ? '6 4' : undefined, opacity: filtrObw ? 1 : 0.85 }} />); });
+              }
+              for (const u of instEl.urzadzenia) {
+                if (filtrObw && filtrObw !== u.obwod) continue;
+                const p0 = polozenie(u, rz.sciany); if (!p0) continue;
+                const p = ek(p0); const c = instEl.obwody.find((o) => o.id === u.obwod)?.kolor ?? 'var(--text)';
+                const wyb = u.id === wybUrz; const sw = wyb ? 3 : 1.6;
+                el.push(
+                  <g key={u.id} transform={`translate(${p.x} ${p.y})`} style={{ cursor: 'pointer' }}>
+                    <title>{NAZWY_URZ[u.rodzaj]}{u.opis ? ` – ${u.opis}` : ''}{u.rodzaj !== 'sw' ? ` · ${Math.round(u.z * 100)} cm` : ''} · {u.obwod}</title>
+                    {wyb && <circle r={12} style={{ fill: 'var(--accent-soft)', stroke: 'var(--accent)', strokeWidth: 1 }} />}
+                    {u.rodzaj === 'sw' ? <><circle r={7} style={{ fill: 'var(--surface)', stroke: c, strokeWidth: sw }} /><path d="M-5 -5L5 5M5 -5L-5 5" style={{ stroke: c, strokeWidth: 1.5 }} /></>
+                      : u.rodzaj === 'wl' || u.rodzaj === 'wl2' ? <><rect x={-5} y={-5} width={10} height={10} style={{ fill: 'var(--surface)', stroke: c, strokeWidth: sw }} /><path d={u.rodzaj === 'wl2' ? 'M-2 -3V3M2 -3V3' : 'M0 -3V3'} style={{ stroke: c, strokeWidth: 1.3 }} /></>
+                      : u.rodzaj === 'sila' ? <rect x={-7} y={-7} width={14} height={14} rx={2} style={{ fill: 'var(--surface)', stroke: c, strokeWidth: sw }} />
+                      : <><circle r={6} style={{ fill: 'var(--surface)', stroke: c, strokeWidth: sw }} />{u.rodzaj === 'gn2' && <circle r={3} style={{ fill: 'none', stroke: c, strokeWidth: 1.2 }} />}{u.rodzaj === 'ded' && <path d="M0 -3V3" style={{ stroke: c, strokeWidth: 1.6 }} />}{u.rodzaj === 'gnl' && <path d="M-3 0H3" style={{ stroke: c, strokeWidth: 1.6 }} />}{u.rodzaj === 'tv' && <path d="M-3 -2H3M0 -2V3" style={{ stroke: c, strokeWidth: 1.3 }} />}</>}
+                  </g>,
+                );
+              }
+              if (instEl.rg) { const s = rz.sciany.find((x) => x.id === instEl.rg!.scianaId); if (s) { const l = dlugoscSciany(s); const g = (TYPY_SCIAN[s.typ].grubosc / 2 + 0.12) * instEl.rg.strona; const ux = (s.b.x - s.a.x) / l, uy = (s.b.y - s.a.y) / l; const p = ek({ x: s.a.x + (s.b.x - s.a.x) * instEl.rg.t - uy * g, y: s.a.y + (s.b.y - s.a.y) * instEl.rg.t + ux * g }); el.push(<g key="rg"><title>Rozdzielnica</title><rect x={p.x - 8} y={p.y - 8} width={16} height={16} rx={2} style={{ fill: 'var(--text)' }} /><text x={p.x + 12} y={p.y + 4} style={{ fill: 'var(--text)', fontSize: 11, fontWeight: 600, fontFamily: 'var(--font)', paintOrder: 'stroke', stroke: 'var(--bg)', strokeWidth: 3 }}>RG</text></g>); } }
+              return <g>{el}</g>;
             })()}
 
             {/* podgląd rysowania */}
@@ -671,17 +863,25 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
           )}
         </div>
 
+        {warstwa === 'el' && scianaWidoku && scianaEl && <WidokSciany rz={rz} inst={instEl} sciana={scianaWidoku} strona={scianaEl.strona} czynniki={czynniki} zamknij={() => setScianaEl(null)} />}
+
         <div className="ed-status">
-          <span>
+          {warstwa === 'el' ? <span><strong>{NARZ_EL.find((n) => n[0] === narzEl)![1]}:</strong> {PODP_EL[narzEl]}</span> : <span>
             <strong>{NARZEDZIA.find((n) => n[0] === narz)![1]}:</strong> {(narz === 'skala' || narz === 'rozpoznaj') && !rz.podklad ? 'najpierw wczytaj podkład.' : narz === 'skala' && skalaTryb === 'powierzchnia' ? 'obrysuj prostokątem pokój z podkładu (dwa narożniki), potem wpisz jego powierzchnię z tabeli.' : PODPOWIEDZI[narz]}
             {wpis && <> · długość: <span className="typed">{wpis} m</span></>}
-          </span>
+          </span>}
           <span className="mono">{shift ? 'bez przyciągania' : '0/90° · siatka 10 cm · Shift: swobodnie'}{kursor && narz !== 'zaznacz' ? ` · ${fz(kursor.x)}; ${fz(kursor.y)}` : ''}</span>
         </div>
       </div>
 
       <aside className="inspector" aria-label="Właściwości">
         {blad && <p className="field-error" style={{ fontSize: 14 }}>{blad}</p>}
+        {warstwa === 'el' ? (
+          <PanelElektryki rz={rz} inst={instEl} trasy={trasyEl} zestawienie={zestEl} czynniki={czynniki} setCzynniki={setCzynniki}
+            wybrane={wybraneUrz} zmienUrz={(id, z) => zmienEl((e) => ({ ...e, urzadzenia: e.urzadzenia.map((u) => (u.id === id ? { ...u, ...z } : u)), obwody: e.obwody }))} usunUrz={usunUrz}
+            filtr={filtrObw} setFiltr={setFiltrObw} dodano={dodanoEl} doKosztorysu={elDoKosztorysu}
+            zaproponuj={() => { zmienEl(() => proponujEl(rz)); setWybUrz(null); setFiltrObw(null); }} />
+        ) : <>
 
         {narz === 'skala' && rz.podklad && (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -840,6 +1040,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
             idz('kalkulatory', 'bloczki');
           }}>Policz bloczki z rzutu</button>
         </section>
+        </>}
       </aside>
     </main>
   );

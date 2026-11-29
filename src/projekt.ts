@@ -36,6 +36,8 @@ export interface DaneProjektu {
   kosztyArchon?: KosztyBiura;
   ilosciBiura?: IlosciBiura;
   zestawienie?: { zrodlo: string; pozycje: PozycjaZestawienia[] };
+  /** Czynniki prowadzenia kabli (strop, podłogówka, sufit podwieszany); brak = z karty projektu. */
+  instalacjaEl?: import('./lib/instalacje').CzynnikiEl;
   uwagi?: string;
 }
 

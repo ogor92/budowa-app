@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie';
 import zestawienieProjektu from '../../data/zestawienie-dom-w-anyzku-7e.json';
 import type { DaneProjektu } from '../projekt';
+import type { InstalacjaEl } from '../lib/instalacje';
 
 /** Etap 1: dane trzymane lokalnie w przeglądarce (IndexedDB). Kopia zapasowa: eksport JSON. */
 
@@ -107,6 +108,8 @@ export interface Rzut {
   kolankowa?: number;
   kat?: number;
   kalenica?: 'pozioma' | 'pionowa';
+  /** Instalacja elektryczna kondygnacji: gniazda, włączniki, światło, obwody, rozdzielnica. */
+  elektryka?: InstalacjaEl;
 }
 
 export const db = new Dexie('budowa-app') as Dexie & {

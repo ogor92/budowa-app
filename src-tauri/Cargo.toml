@@ -1,6 +1,6 @@
 [package]
 name = "budowa"
-version = "0.9.0"
+version = "0.10.0"
 description = "Budowa – planer budowy domu"
 edition = "2021"
 

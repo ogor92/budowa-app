@@ -1,6 +1,6 @@
 # Stan projektu
 
-Ostatnia aktualizacja: 29.11.2026, 14:50 (wersja 0.9.0)
+Ostatnia aktualizacja: 29.11.2026, 14:50 (wersja 0.10.0)
 
 ## Zrobione
 - Szkielet PWA (React + TS + Vite, vite-plugin-pwa, ikony, manifest).
@@ -41,8 +41,11 @@ Ostatnia aktualizacja: 29.11.2026, 14:50 (wersja 0.9.0)
   - Górny pasek: menu projektów (lista, Nowy projekt z linku…, Nowy pusty projekt, Zarządzaj…). Ustawienia → „Projekty i dane”: zmiana nazwy, usuń projekt, usuń wszystkie dane (wpisz USUŃ, przycisk Zapisz kopię).
   - Import z linku (`src/lib/importProjektu.ts`, tylko program Windows – plugin tauri-plugin-http, uprawnienia dla archon.pl, extradom.pl, wpcdn/wpimg): Archon – dane techniczne, pomieszczenia (Pu i podłoga poddasza), rzuty (GIF → podkład, w Rzucie od razu „Rozpoznaj”), strona kosztów (etapy, razem, materiały/robocizna/sprzęt); Extradom – parametry, wymiary elewacji (szer. × dł.), pomieszczenia, koszt SSZ; rzutów Extradom nie ma w HTML (ładowane skryptem). Zestawienie materiałów na stronach jest tylko jako plik do pobrania – nie importujemy. Archon nie podaje wymiarów budynku – do „Rozpoznaj” trzeba je wpisać. Podgląd w trybie dev: `?demo-importu` (zwykły fetch).
   - Porównanie: nazwa biura z projektu, brak szacunku → pusty stan; ilości biura z `dane.ilosciBiura`.
+- 0.10.0 (29.11): ETAP 5 – instalacja elektryczna (makieta zaakceptowana: https://claude.ai/artifact/91ATrmj22q51ajsb4oM15d). Rzut: przełącznik warstw Ściany / Elektryka (u góry paska narzędzi). Narzędzia: gniazdo, podwójne, dedykowane, 400 V, IP44, włącznik, światło, rozdzielnica; przeciąganie symboli wzdłuż ścian, Delete usuwa. „Zaproponuj instalację” (`src/lib/instalacje.ts`): wg typu pomieszczenia z nazwy (kuchnia: 4 gniazda nad blatem 110 cm + zmywarka, piekarnik, płyta 400 V; salon: co ok. 3,5 m + RTV; pokój: co 4 m; łazienka: IP44 120 cm + grzejnik; kotłownia/pralnia: dedykowane), włącznik 20 cm od ościeża drzwi, światło na środku (pokoje > 25 m² – dwa), omijanie okien i drzwi, 30 cm od narożników; obwody (światło B10 3×1,5, gniazda B16 3×2,5, płyta B16 3F 5×2,5), rozdzielnica w kotłowni/korytarzu. Trasy kabli: decyzja Roberta – program wybiera sam: gniazda nisko (<90 cm) podłogą (linia przerywana), światło/włączniki/gniazda nad blatem górą; sufit podwieszany – wszystko górą. Czynniki z karty (strop, podłogówka) do zmiany w panelu, zapis w `dane.instalacjaEl`; panel pokazuje uzasadnienie (strefy DIN 18015-3, podłogówka, strop monolityczny). Kliknięcie ściany: pod rzutem widok ściany (2D: wysokości, strefy, otwory, kable z góry/dołu; tylko część ściany w pokoju) i 3D (three.js, ładowany osobno). Zestawienie (YDYp 3×1,5 / 3×2,5 / 5×2,5 +10%, puszki, peszel dla tras w podłodze) → „Dodaj do kosztorysu” (etap Instalacje, pozycje z dopiskiem kondygnacji, zastępowane przy aktualizacji, ceny zostają).
+  - Do zrobienia później: woda i kanalizacja (ta sama mechanika), poddasze ze skosami w widoku ściany (teraz prostokąt o wysokości ścian), trasy kabli omijające inne pomieszczenia (teraz prostokątne odcinki).
 
 ## Następny krok
+- 29.11 po 0.10.0: Robert testuje warstwę Elektryka na swoim rzucie. Potem: woda i kanalizacja (makieta), paleta Ctrl+K.
 - 29.11, 15:45: makieta planera instalacji (warstwy Elektryka / Woda i kanalizacja na Rzucie, propozycja per pomieszczenie, obwody, zestawienie do kosztorysu) i palety Ctrl+K – czeka na akceptację: https://claude.ai/artifact/8bZEhbwzknChiDSnXhBgu2
 - 29.11 po 0.9.0: Robert testuje import z linku w programie (Archon, Extradom). Potem: paleta Ctrl+K, planer instalacji (makieta).
 - 29.11 decyzje Roberta: KILKA PROJEKTÓW z przełączaniem (nazwa projektu w górnym pasku), import projektu z linku Archon/Extradom (tylko w programie Windows – przeglądarka blokuje cudze strony), usuwanie projektu i wszystkich danych. Najpierw makieta. Strona Archon ma: powierzchnie, wymiary, dach, technologię, pomieszczenia z metrażami, obrazki rzutów (GIF), koszty; zestawienie materiałów tylko jako plik do pobrania.
