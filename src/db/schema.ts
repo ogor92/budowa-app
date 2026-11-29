@@ -1,8 +1,9 @@
 import Dexie, { type EntityTable } from 'dexie';
+import zestawienieProjektu from '../../data/zestawienie-dom-w-anyzku-7e.json';
 
 /** Etap 1: dane trzymane lokalnie w przeglądarce (IndexedDB). Kopia zapasowa: eksport JSON. */
 
-export type Etap = 'fundamenty' | 'stan-surowy' | 'dach' | 'wykonczenie' | 'instalacje' | 'inne';
+export type Etap = 'przylacza' | 'fundamenty' | 'stan-surowy' | 'dach' | 'okna' | 'instalacje' | 'elewacja' | 'wykonczenie' | 'inne';
 
 export interface Projekt {
   id: string;
@@ -153,4 +154,15 @@ db.version(4).stores({}).upgrade(async (tx) => {
     await tx.table('projekty').delete(STARE);
     await tx.table('projekty').put({ ...p, id: NOWE, nazwa: 'Dom w anyżku 7 (E)' });
   }
+});
+
+// v5: nowe etapy „Okna i drzwi zewn. (SSZ)”, „Elewacja”, „Przyłącza i teren” – pozycje z zestawienia projektu
+// i z kalkulatora elewacji przechodzą do nowych etapów (dopasowanie po nazwie). Ręczne pozycje zostają bez zmian.
+db.version(5).stores({}).upgrade(async (tx) => {
+  const etapPoNazwie = new Map(zestawienieProjektu.pozycje.filter((z) => z.etap === 'okna' || z.etap === 'elewacja').map((z) => [z.nazwa, z.etap as Etap]));
+  const elewacjaKalk = /^(Płyta styropianowa EPS|Styropian|Klej do styropianu|Klej do siatki|Siatka z włókna|Łącznik do styropianu|Tynk silikonowy)/;
+  await tx.table('pozycje').toCollection().modify((p: PozycjaKosztorysu) => {
+    if (p.zrodloIlosci === 'projekt') { const e = etapPoNazwie.get(p.nazwa); if (e) p.etap = e; }
+    else if (p.zrodloIlosci === 'kalkulator' && p.etap === 'stan-surowy' && elewacjaKalk.test(p.nazwa)) p.etap = 'elewacja';
+  });
 });

@@ -3,8 +3,8 @@ import { wartoscPozycji } from './kosztorys';
 
 /** Etapy Archon → etapy kosztorysu programu. */
 export const ETAPY_ARCHON: Record<'ssz' | 'wykonczenie' | 'instalacje', Etap[]> = {
-  ssz: ['fundamenty', 'stan-surowy', 'dach'],
-  wykonczenie: ['wykonczenie'],
+  ssz: ['fundamenty', 'stan-surowy', 'dach', 'okna'],
+  wykonczenie: ['elewacja', 'wykonczenie'],
   instalacje: ['instalacje'],
 };
 

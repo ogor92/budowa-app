@@ -11,6 +11,10 @@ describe('porównanie z Archon', () => {
     const w = kosztorysNaEtapyArchon([poz('fundamenty', 1, 123000), poz('dach', 2, 123000), poz('wykonczenie', 1, 12300), poz('inne', 1, 0)]);
     expect(w).toEqual({ ssz: 300000, wykonczenie: 10000, instalacje: 0, razem: 310000, zCena: 3, bezCeny: 1 });
   });
+  it('nowe etapy: okna do SSZ, elewacja do wykończenia, przyłącza tylko do razem', () => {
+    const w = kosztorysNaEtapyArchon([poz('okna', 1, 123000), poz('elewacja', 1, 123000), poz('przylacza', 1, 123000)]);
+    expect(w).toEqual({ ssz: 100000, wykonczenie: 100000, instalacje: 0, razem: 300000, zCena: 3, bezCeny: 0 });
+  });
   it('pokrycie w %', () => {
     expect(pokrycie(6343900, 35360000)).toBe(18);
     expect(pokrycie(1, 0)).toBe(0);

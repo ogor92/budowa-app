@@ -206,7 +206,7 @@ function NowaPozycja({ poZapisie }: { poZapisie: () => void }) {
           <select className="select" value={etap} onChange={(e) => setEtap(e.target.value as Etap)}>{ETAPY.map((e) => <option key={e.id} value={e.id}>{e.nazwa}</option>)}</select>
         </label>
       </div>
-      <div className="row"><button type="button" className="btn primary" onClick={dodaj}>Dodaj pozycję</button></div>
+      <div className="row"><button type="button" className="btn" onClick={dodaj}>Dodaj pozycję</button></div>
     </section>
   );
 }

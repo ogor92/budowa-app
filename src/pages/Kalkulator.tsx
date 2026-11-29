@@ -101,11 +101,12 @@ export function Kalkulator({ id, idzDo, poZapisie }: { id?: string; idzDo: (id: 
       </aside>
 
       <main className="calc-main">
+        {/* Nagłówek na całą szerokość – karta Wymiary i karta Wynik zaczynają się na tej samej wysokości. */}
+        <div style={{ flex: '1 0 100%', display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <h1 className="h-calc">{k.nazwa}</h1>
+          <p className="lead">{k.opis}</p>
+        </div>
         <div className="calc-form">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <h1 className="h-calc">{k.nazwa}</h1>
-            <p className="lead">{k.opis}</p>
-          </div>
 
           <section className="card">
             <h2>Wymiary</h2>

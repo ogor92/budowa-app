@@ -80,7 +80,7 @@ function WidokBudzetu({ projekt, plany, wydatki, transze, pozycje, poZapisie }: 
       <section className="card stat span3">
         <span className="muted" style={{ fontSize: 13 }}>Zaplanowane na etapy</span>
         <span className="stat-value">{zlBezGroszy(s.zaplanowane)} zł</span>
-        <span style={{ fontSize: 12, color: s.planWRezerwie ? 'var(--warn)' : 'var(--text-2)' }}>{s.planWRezerwie ? 'wchodzi w rezerwę' : proc(s.zaplanowane)}</span>
+        <span style={{ fontSize: 12, color: s.planWRezerwie ? 'var(--warn)' : 'var(--text-2)' }}>{s.planWRezerwie ? 'wchodzi w rezerwę' : proc(s.zaplanowane) || `${wiersze.filter((w) => w.planGrosze > 0).length} z ${wiersze.length} etapów`}</span>
       </section>
       <section className="card stat span3">
         <span className="muted" style={{ fontSize: 13 }}>Wydane</span>

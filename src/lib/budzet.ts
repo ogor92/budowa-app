@@ -27,7 +27,8 @@ export function opisTerminu(start?: string, koniec?: string): string {
   return `${mmRRRR(start)}–${mmRRRR(k)}`;
 }
 
-/** Zakres osi harmonogramu: od pierwszego do ostatniego miesiąca (min. 12), z transzami. */
+/** Zakres osi harmonogramu: od bieżącego miesiąca (albo wcześniejszego etapu/transzy) do ostatniego miesiąca (min. 12).
+ *  Oś zaczyna się najpóźniej „dziś”, więc nie przesuwa się razem z jedynym przeciąganym paskiem. */
 export function zakresOsi(plany: PlanEtapu[], transze: Transza[], dzis: string): { od: string; ile: number } {
   const n: number[] = [];
   for (const p of plany) {
@@ -35,7 +36,7 @@ export function zakresOsi(plany: PlanEtapu[], transze: Transza[], dzis: string):
     if (p.koniec) n.push(nrMiesiaca(p.koniec));
   }
   for (const t of transze) n.push(nrMiesiaca(t.miesiac));
-  const od = n.length ? Math.min(...n) : nrMiesiaca(dzis);
+  const od = Math.min(nrMiesiaca(dzis), ...n);
   const doM = n.length ? Math.max(...n) : od + 11;
   return { od: zNumeru(od), ile: Math.max(12, doM - od + 1) };
 }

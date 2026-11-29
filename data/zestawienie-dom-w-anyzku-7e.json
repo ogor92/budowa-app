@@ -186,7 +186,7 @@
    "nazwa": "Drzwi balkonowe z PCW",
    "jednostka": "m²",
    "ilosc": 27.6,
-   "etap": "stan-surowy",
+   "etap": "okna",
    "cenaGrosze": null,
    "zrodloCeny": null,
    "dataCeny": null
@@ -206,7 +206,7 @@
    "nazwa": "Drzwi wejściowe zewnętrzne, antywłamaniowe, z drewna sosnowego jedno- i dwudzielne, fabrycznie wykończone, pełne, szerokości skrzydła 80-100 cm",
    "jednostka": "szt.",
    "ilosc": 1.0,
-   "etap": "stan-surowy",
+   "etap": "okna",
    "cenaGrosze": null,
    "zrodloCeny": null,
    "dataCeny": null
@@ -586,7 +586,7 @@
    "nazwa": "Łączniki wbijane z trzpieniem stalowym do mocowania styropianu i wełny do podłoży pełnych dł. 220 mm - 300 mm",
    "jednostka": "szt.",
    "ilosc": 793.69,
-   "etap": "stan-surowy",
+   "etap": "elewacja",
    "cenaGrosze": 191,
    "zrodloCeny": "Baukit (mediana sklepów)",
    "dataCeny": "2026-10-01"
@@ -626,7 +626,7 @@
    "nazwa": "Masa podkładowa pod tynki mineralne ATLAS CERPLAST",
    "jednostka": "kg",
    "ilosc": 66.77,
-   "etap": "stan-surowy",
+   "etap": "elewacja",
    "cenaGrosze": null,
    "zrodloCeny": null,
    "dataCeny": null
@@ -706,7 +706,7 @@
    "nazwa": "Okna z PCW",
    "jednostka": "m²",
    "ilosc": 16.1,
-   "etap": "stan-surowy",
+   "etap": "okna",
    "cenaGrosze": null,
    "zrodloCeny": null,
    "dataCeny": null
@@ -816,7 +816,7 @@
    "nazwa": "Płyta styropianowa - TERMONIUM PLUS fasada (budownictwo energooszczędne i pasywne), 0,031 W/(m*K)",
    "jednostka": "m³",
    "ilosc": 43.22,
-   "etap": "stan-surowy",
+   "etap": "elewacja",
    "cenaGrosze": 27933,
    "zrodloCeny": "Baukit (mediana sklepów), grafit 41,90 zł/m² przy 15 cm",
    "dataCeny": "2026-10-01"
@@ -856,7 +856,7 @@
    "nazwa": "Płyta z wełny mineralnej do izolacji ścian zewnętrznych ocieplanych metodą lekką mokrą z okładziną elewacyjną z mas tynkarskich, o grubości: 100 mm",
    "jednostka": "m²",
    "ilosc": 4.42,
-   "etap": "stan-surowy",
+   "etap": "elewacja",
    "cenaGrosze": null,
    "zrodloCeny": null,
    "dataCeny": null
@@ -1016,7 +1016,7 @@
    "nazwa": "Siatka z włókna szklanego",
    "jednostka": "m²",
    "ilosc": 260.1,
-   "etap": "stan-surowy",
+   "etap": "elewacja",
    "cenaGrosze": null,
    "zrodloCeny": null,
    "dataCeny": null
@@ -1026,7 +1026,7 @@
    "nazwa": "Siatka zbrojąca VERTER AKE 145A",
    "jednostka": "m²",
    "ilosc": 10.17,
-   "etap": "stan-surowy",
+   "etap": "elewacja",
    "cenaGrosze": null,
    "zrodloCeny": null,
    "dataCeny": null
@@ -1076,7 +1076,7 @@
    "nazwa": "Środek gruntujący ATLAS UNI-GRUNT",
    "jednostka": "l",
    "ilosc": 161.9,
-   "etap": "stan-surowy",
+   "etap": "elewacja",
    "cenaGrosze": null,
    "zrodloCeny": null,
    "dataCeny": null
@@ -1236,7 +1236,7 @@
    "nazwa": "Zaprawa klejąca ATLAS STOPTER K-10",
    "jednostka": "kg",
    "ilosc": 1297.72,
-   "etap": "stan-surowy",
+   "etap": "elewacja",
    "cenaGrosze": null,
    "zrodloCeny": null,
    "dataCeny": null
@@ -1246,7 +1246,7 @@
    "nazwa": "Zaprawa klejowa ATLAS",
    "jednostka": "kg",
    "ilosc": 1353.92,
-   "etap": "stan-surowy",
+   "etap": "elewacja",
    "cenaGrosze": null,
    "zrodloCeny": null,
    "dataCeny": null
@@ -1276,7 +1276,7 @@
    "nazwa": "Zaprawa tynkarska ATLAS CERMIT SN 20",
    "jednostka": "kg",
    "ilosc": 667.71,
-   "etap": "stan-surowy",
+   "etap": "elewacja",
    "cenaGrosze": null,
    "zrodloCeny": null,
    "dataCeny": null
@@ -1296,7 +1296,7 @@
    "nazwa": "Zaprawa tynkarska ATLAS STOPTER K-20",
    "jednostka": "kg",
    "ilosc": 916.64,
-   "etap": "stan-surowy",
+   "etap": "elewacja",
    "cenaGrosze": null,
    "zrodloCeny": null,
    "dataCeny": null

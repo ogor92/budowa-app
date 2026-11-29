@@ -1,6 +1,6 @@
 # Stan projektu
 
-Ostatnia aktualizacja: 28.11.2026, 16:45 (wersja 0.7.0)
+Ostatnia aktualizacja: 29.11.2026, 14:50 (wersja 0.7.1)
 
 ## Zrobione
 - Szkielet PWA (React + TS + Vite, vite-plugin-pwa, ikony, manifest).
@@ -30,11 +30,15 @@ Ostatnia aktualizacja: 28.11.2026, 16:45 (wersja 0.7.0)
   - Kalkulatory: elewacja ze szczytami (kąt dachu), łączniki EPS+klej+9 cm, Pu wg PN-70/B-02365 w stanie surowym (domyślnie 1,41 m / 40°), U poddasza Rse 0,10 +10% krokwie, płytki ≥60 cm klej 5,5–6,5 kg/m² i odpad ≥12%, sufit +7%, limit liczb 10 000. Zestawienie: zapas 3% (dachówka, bloczki, styropian, wełna), poprawione etapy klejów/styropianu podłogowego/M-12. Budżet: dopiski o VAT 8%.
   - Błędy: podwójne kliknięcie dodawało pozycje 2× (kalkulator, ręczna pozycja, zestawienie), „Usuń zestawienie” pyta drugim kliknięciem, Backspace nie usuwa elementu rzutu (tylko Delete), okienko „Wgraj zrzut” znika po wyborze narzędzia, panel okna/drzwi/pokoju widoczny od razu po dodaniu, złe wartości w polach wracają do poprzednich, limity (wysokość ścian ≤10 m, kolankowa ≤3 m, kąt ≤74°), komunikat przy pustej transzy, rezerwa z przecinkiem.
   - Rozpoznaj: limit wymiarów 3–40 m, brak wyścigu przy zmianie kondygnacji, nazwy po powierzchni mimo obcych napisów, PDF ≤16 Mpx, ostrzeżenie o sklejonych pomieszczeniach.
-- Z przeglądu NIE zrobione: wyrównania w Budżecie (kafelek bez podpisu, „ustaw termin”, etykiety Od/Do), karta WYNIK wyżej niż Wymiary w kalkulatorze, pasek stanu ucina podpowiedź; Gantt przesuwa oś razem z jedynym paskiem; górny pasek (nazwa projektu, Ctrl+K) nic nie robi; brak etapów „SSZ/okna”, „elewacja”, „przyłącza i teren”; rozpoznanie: dolna ściana parteru przy wejściu (wysunięcie 80 cm) i fałszywe drzwi na poddaszu; podkład jako Blob (rozmiar bazy), Web Worker dla Rozpoznaj; łaty/kontrłaty/gąsiory w kalkulatorze dachu; klej wg typu bloczka.
+- Z przeglądu NIE zrobione (stan 29.11, po 0.7.1): górny pasek (nazwa projektu, Ctrl+K) nic nie robi – potrzebna makieta palety; rozpoznanie: dolna ściana parteru przy wejściu (wysunięcie 80 cm) i fałszywe drzwi na poddaszu; podkład jako Blob (rozmiar bazy), Web Worker dla Rozpoznaj; łaty/kontrłaty/gąsiory w kalkulatorze dachu; klej wg typu bloczka.
 
 - 0.7.0 (28.11, 17:45): ekran „Porównanie z Archon” (`src/pages/Porownanie.tsx`, `src/lib/porownanie.ts`, dane `kosztyArchon` w JSON projektu) – koszty netto wg etapów Archon vs kosztorys (netto, pokrycie %), ilości Archon vs ostatni wynik kalkulatorów (bloczki, styropian 20 cm, dachówka m², wełna, beton). Pulpit: trzeci rząd 8+4, kafelek „Porównanie z Archon” zamiast „Wymiary” (wymiary w karcie Projekt). Ustawienia wyrównane do lewej. Zaakceptowane makiety na płótnie.
 
+- 0.7.1 (29.11): nowe etapy kosztorysu i budżetu: „Przyłącza i teren”, „Okna i drzwi zewn. (SSZ)”, „Elewacja” (typ `Etap`, `ETAPY`). Zestawienie Archon: okna/drzwi zewn. (3 poz.) → okna, ocieplenie i tynk elewacji (11 poz.) → elewacja; kalkulator elewacji dodaje do „Elewacja”. Migracja bazy v5 przenosi istniejące pozycje (z projektu po nazwie, z kalkulatora elewacji; ręczne bez zmian). Porównanie z Archon: okna → SSZ, elewacja → wykończenie, przyłącza tylko do razem.
+  - Poprawki z przeglądu: Budżet – „ustaw termin” i kwoty „Wydane” w jednej linii z resztą wiersza (pasek pod kwotą nie przesuwa środka), kafelek „Zaplanowane” ma podpis („0 z 9 etapów”); Kalkulator – karta Wynik zaczyna się na wysokości karty Wymiary (nagłówek na całą szerokość); Gantt – oś zaczyna się od bieżącego miesiąca (albo wcześniejszego etapu), nie skacze za jedynym paskiem; Rzut – pasek stanu zawija podpowiedź zamiast ją ucinać; Kosztorys – „Dodaj pozycję” jako zwykły przycisk (jeden główny na ekranie).
+
 ## Następny krok
+- 29.11: Robert – test 0.7.1 (aktualizacja przyciskiem). Do decyzji: paleta Ctrl+K (makieta) i dolna ściana parteru w Rozpoznaj, potem etap 5 – planer instalacji (makieta).
 - Porównanie z Archon (prośba Roberta 17:26): PDF od Roberta = to samo zestawienie (133 poz., bez cen). Ceny: szacunek ze strony archon.pl „Koszty budowy” (III kw. 2026, netto, system zlecony): SSZ 307 400–353 600, wykończenie 241 800–275 700, instalacje 87 900–100 700, razem 637 100–730 000; materiały 278 000–315 200, robocizna 257 200–293 000, sprzęt 14 000–21 000. Pełny kosztorys szczegółowy Archon płatny (289 zł z projektem). Zrobione w 0.7.0.
 - Robert testuje „Rozpoznaj” u siebie. Potem etap 5: planer instalacji (najpierw makieta).
 - Etap 5: planer instalacji (gniazdka, obwody, woda, odpływy) na rzucie 2D – najpierw makieta.

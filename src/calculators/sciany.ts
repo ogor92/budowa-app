@@ -175,12 +175,12 @@ export const elewacja: Kalkulator = {
         { etykieta: 'Tynk 1,5 mm', wartosc: `${tynk} × 25 kg` },
       ],
       materialy: [
-        { id: 'eps', nazwa: nazwaEps, ilosc: paczki, jednostka: 'paczka', cenaGrosze: cenaPaczki, zrodloCeny: `${BAUKIT}, cena 15 cm przeliczona na 0,3 m³`, dataCeny: DATA_BAUKIT, etap: 'stan-surowy' },
-        { id: 'klej-eps', nazwa: 'Klej do styropianu 25 kg', ilosc: klejEps, jednostka: 'worek', cenaGrosze: null, zrodloCeny: 'brak ceny', dataCeny: '', etap: 'stan-surowy' },
-        { id: 'klej-siatka', nazwa: 'Klej do siatki 25 kg', ilosc: klejSiatka, jednostka: 'worek', cenaGrosze: null, zrodloCeny: 'brak ceny', dataCeny: '', etap: 'stan-surowy' },
-        { id: 'siatka', nazwa: 'Siatka z włókna szklanego', ilosc: siatka, jednostka: 'm²', cenaGrosze: null, zrodloCeny: 'brak ceny', dataCeny: '', etap: 'stan-surowy' },
-        { id: 'laczniki', nazwa: `Łącznik do styropianu ${dlLacznika} mm`, ilosc: laczniki, jednostka: 'szt.', cenaGrosze: 191, zrodloCeny: BAUKIT, dataCeny: DATA_BAUKIT, etap: 'stan-surowy' },
-        { id: 'tynk', nazwa: 'Tynk silikonowy 1,5 mm 25 kg', ilosc: tynk, jednostka: 'wiadro', cenaGrosze: 736 * 25, zrodloCeny: `${BAUKIT}, 7,36 zł/kg`, dataCeny: DATA_BAUKIT, etap: 'stan-surowy' },
+        { id: 'eps', nazwa: nazwaEps, ilosc: paczki, jednostka: 'paczka', cenaGrosze: cenaPaczki, zrodloCeny: `${BAUKIT}, cena 15 cm przeliczona na 0,3 m³`, dataCeny: DATA_BAUKIT, etap: 'elewacja' },
+        { id: 'klej-eps', nazwa: 'Klej do styropianu 25 kg', ilosc: klejEps, jednostka: 'worek', cenaGrosze: null, zrodloCeny: 'brak ceny', dataCeny: '', etap: 'elewacja' },
+        { id: 'klej-siatka', nazwa: 'Klej do siatki 25 kg', ilosc: klejSiatka, jednostka: 'worek', cenaGrosze: null, zrodloCeny: 'brak ceny', dataCeny: '', etap: 'elewacja' },
+        { id: 'siatka', nazwa: 'Siatka z włókna szklanego', ilosc: siatka, jednostka: 'm²', cenaGrosze: null, zrodloCeny: 'brak ceny', dataCeny: '', etap: 'elewacja' },
+        { id: 'laczniki', nazwa: `Łącznik do styropianu ${dlLacznika} mm`, ilosc: laczniki, jednostka: 'szt.', cenaGrosze: 191, zrodloCeny: BAUKIT, dataCeny: DATA_BAUKIT, etap: 'elewacja' },
+        { id: 'tynk', nazwa: 'Tynk silikonowy 1,5 mm 25 kg', ilosc: tynk, jednostka: 'wiadro', cenaGrosze: 736 * 25, zrodloCeny: `${BAUKIT}, 7,36 zł/kg`, dataCeny: DATA_BAUKIT, etap: 'elewacja' },
       ],
       kroki: [
         `ściany: 2 × (${fmtPl(L)} + ${fmtPl(W)}) × ${fmtPl(H)} − ${fmtPl(otw)} = ${fmtPl(netto)} m²`,

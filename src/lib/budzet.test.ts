@@ -19,8 +19,10 @@ describe('miesiące', () => {
     expect(opisTerminu(undefined, undefined)).toBe('');
   });
   it('oś harmonogramu: min. 12 miesięcy, obejmuje transze', () => {
-    expect(zakresOsi([plan('fundamenty', 1, '2027-04', '2027-04')], [], '2026-11')).toEqual({ od: '2027-04', ile: 12 });
-    expect(zakresOsi([plan('inne', 1, '2027-01', '2027-03'), plan('wykonczenie', 1, '2027-11', '2028-03')], [tr('2027-04')], '2026-11')).toEqual({ od: '2027-01', ile: 15 });
+    expect(zakresOsi([plan('fundamenty', 1, '2027-04', '2027-04')], [], '2026-11')).toEqual({ od: '2026-11', ile: 12 });
+    expect(zakresOsi([plan('inne', 1, '2027-01', '2027-03'), plan('wykonczenie', 1, '2027-11', '2028-03')], [tr('2027-04')], '2026-11')).toEqual({ od: '2026-11', ile: 17 });
+    // etap w przeszłości – oś zaczyna się od niego
+    expect(zakresOsi([plan('inne', 1, '2026-08', '2026-09')], [], '2026-11')).toEqual({ od: '2026-08', ile: 12 });
     expect(zakresOsi([], [], '2026-11')).toEqual({ od: '2026-11', ile: 12 });
   });
 });

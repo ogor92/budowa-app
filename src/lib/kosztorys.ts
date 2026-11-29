@@ -2,10 +2,13 @@ import type { Etap, PozycjaKosztorysu } from '../db/schema';
 
 export const ETAPY: { id: Etap; nazwa: string }[] = [
   { id: 'inne', nazwa: 'Formalności i inne' },
+  { id: 'przylacza', nazwa: 'Przyłącza i teren' },
   { id: 'fundamenty', nazwa: 'Fundamenty' },
   { id: 'stan-surowy', nazwa: 'Stan surowy' },
   { id: 'dach', nazwa: 'Dach' },
+  { id: 'okna', nazwa: 'Okna i drzwi zewn. (SSZ)' },
   { id: 'instalacje', nazwa: 'Instalacje' },
+  { id: 'elewacja', nazwa: 'Elewacja' },
   { id: 'wykonczenie', nazwa: 'Wykończenie' },
 ];
 export const nazwaEtapu = (e: Etap) => ETAPY.find((x) => x.id === e)?.nazwa ?? e;
