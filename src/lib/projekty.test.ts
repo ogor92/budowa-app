@@ -47,3 +47,14 @@ describe('projekty', () => {
     expect(PROJEKT.nazwa).toBe('Dom w anyżku 7 (E)');
   });
 });
+
+describe('import projektu z dokładnym rzutem', () => {
+  it('Dom w anyżku 7 (E) z linku Archon dostaje od razu rzut z karty (parter i poddasze)', async () => {
+    const d = { ...pusteDane('x', 'Dom w anyżku 7 (E) OZE'), url: 'https://www.archon.pl/projekty-domow/projekt-dom-w-anyzku-7-e-oze-mb6d28f8ec3c93' };
+    const { id: _pomin, ...bezId } = d;
+    const id = await utworzProjekt(bezId);
+    const rz = await db.rzuty.where('projektId').equals(id).toArray();
+    expect(rz.map((r) => r.kondygnacja).sort()).toEqual(['parter', 'poddasze']);
+    for (const r of rz) { expect(r.sciany.length).toBeGreaterThan(10); expect(r.schody?.length).toBe(1); }
+  });
+});

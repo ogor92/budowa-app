@@ -122,11 +122,21 @@ const PODDASZE: Szablon = {
 
 const SZABLONY: Record<string, Partial<Record<Kondygnacja, Szablon>>> = { 'dom-w-anyzku-7e': { parter: PARTER, poddasze: PODDASZE } };
 
-export const maRzutWzorcowy = (projektId: string, k: Kondygnacja) => !!SZABLONY[projektId]?.[k];
+/** Projekt: id wbudowanego albo ten sam projekt wczytany z linku (kod produktu Archon w adresie albo nazwa). */
+type ProjektRef = string | { id: string; url?: string; nazwa?: string };
+export function kluczSzablonu(p: ProjektRef): string | null {
+  const d = typeof p === 'string' ? { id: p } : p;
+  if (SZABLONY[d.id]) return d.id;
+  if (d.url?.includes('mb6d28f8ec3c93') || /any[żz]ku\s*7\s*\(?\s*e\b/i.test(d.nazwa ?? '')) return 'dom-w-anyzku-7e';
+  return null;
+}
+
+export const maRzutWzorcowy = (p: ProjektRef, k: Kondygnacja) => { const kl = kluczSzablonu(p); return !!(kl && SZABLONY[kl]?.[k]); };
 
 /** Rzut z karty projektu (ściany, otwory, pokoje w metrach). Zachowuje wysokość i dane poddasza z bieżącego rzutu. */
-export function rzutWzorcowy(projektId: string, k: Kondygnacja, baza: Rzut): Rzut | null {
-  const sz = SZABLONY[projektId]?.[k];
+export function rzutWzorcowy(p: ProjektRef, k: Kondygnacja, baza: Rzut): Rzut | null {
+  const kl = kluczSzablonu(p);
+  const sz = kl ? SZABLONY[kl]?.[k] : undefined;
   if (!sz) return null;
   const m = (v: number) => Math.round(v) / 100;
   const sciany: Sciana[] = sz.sciany.map(([x1, y1, x2, y2, typ], i) => ({ id: `w${k[0]}${i}`, a: { x: m(x1), y: m(y1) }, b: { x: m(x2), y: m(y2) }, typ }));

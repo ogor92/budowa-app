@@ -1,3 +1,4 @@
+import { maRzutWzorcowy } from '../lib/rzutWzorcowy';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MOZNA_IMPORTOWAC, pobierzObraz, pobierzProjekt, rozpoznajBiuro, type WynikImportu } from '../lib/importProjektu';
@@ -107,7 +108,7 @@ function ZLinku({ zamknij }: { zamknij: () => void }) {
           <div className="choices">
             <label className="choice"><input type="checkbox" checked disabled /><span><b>Dane projektu</b><small>{d.nazwa} · Pu {fmtPl(d.powierzchnie.uzytkowaM2, 2)} m²{d.katDachu ? ` · dach ${d.katDachu}°` : ''}{d.powierzchnie.dachuM2 ? `, ${fmtPl(d.powierzchnie.dachuM2, 2)} m²` : ''}</small></span></label>
             <label className="choice"><input type="checkbox" checked={wybor.pomieszczenia} disabled={!(z.pomParter + z.pomPoddasze)} onChange={(e) => setWybor({ ...wybor, pomieszczenia: e.target.checked })} /><span><b>Pomieszczenia</b><small>do nazw pokoi w Rzucie i liczenia Pu poddasza</small></span></label>
-            <label className="choice"><input type="checkbox" checked={wybor.rzuty && ileRzutow > 0} disabled={!ileRzutow} onChange={(e) => setWybor({ ...wybor, rzuty: e.target.checked })} /><span><b>Rzuty jako podkład</b><small>w Rzucie od razu „Rozpoznaj” – program narysuje ściany, okna i pokoje</small></span></label>
+            <label className="choice"><input type="checkbox" checked={wybor.rzuty && ileRzutow > 0} disabled={!ileRzutow} onChange={(e) => setWybor({ ...wybor, rzuty: e.target.checked })} /><span><b>Rzuty jako podkład</b><small>{wynik && maRzutWzorcowy({ id: '', url: wynik.dane.url, nazwa: wynik.dane.nazwa }, 'parter') ? 'ten projekt ma w programie dokładny rzut z wymiarów karty – wstawię go od razu' : 'podkład do odrysowania; „Rozpoznaj” daje tylko szkic do poprawy'}</small></span></label>
             <label className="choice"><input type="checkbox" checked={wybor.koszty && !!d.kosztyArchon} disabled={!d.kosztyArchon} onChange={(e) => setWybor({ ...wybor, koszty: e.target.checked })} /><span><b>Koszty {d.biuro}</b><small>{kosztyOpis || 'brak na stronie'}</small></span></label>
           </div>
           {ileRzutow > 0 && (

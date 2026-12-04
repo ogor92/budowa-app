@@ -91,7 +91,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   /* ── wczytanie i zapis ── */
   useEffect(() => {
     let ok = true;
-    db.rzuty.get(`${PROJEKT.id}:${kondygnacja}`).then((r) => { if (ok) { zapisany.current = null; setRz(r ? bezSierot(r) : nowyRzut(kondygnacja)); historia.current = []; przyszlosc.current = []; setWybor(null); setLancuch([]); if (r?.podklad && !r.sciany.length && !r.pokoje.length) setNarz('rozpoznaj'); } });
+    db.rzuty.get(`${PROJEKT.id}:${kondygnacja}`).then((r) => { if (ok) { zapisany.current = null; setRz(r ? bezSierot(r) : nowyRzut(kondygnacja)); historia.current = []; przyszlosc.current = []; setWybor(null); setLancuch([]); if (r && !r.sciany.length && !r.pokoje.length && maRzutWzorcowy(PROJEKT, kondygnacja)) { setRz(rzutWzorcowy(PROJEKT, kondygnacja, bezSierot(r))); } else if (r?.podklad && !r.sciany.length && !r.pokoje.length) setNarz('rozpoznaj'); } });
     setRaport(null);
     return () => { ok = false; };
   }, [kondygnacja]);
@@ -794,7 +794,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
           </div>
           <div className="row" style={{ gap: 8 }}>
             <button type="button" className={`btn small${wczytuje ? ' busy' : ''}`} disabled={wczytuje} title={rz.podklad ? `Podkład: ${rz.podklad.nazwa}` : undefined} onClick={() => plikRef.current?.click()}>{wczytuje && <span className="spinner" aria-hidden="true" />}{rz.podklad ? 'Zmień zrzut' : 'Wgraj zrzut'}</button>
-            {maRzutWzorcowy(PROJEKT.id, kondygnacja) && <button type="button" className="btn small" title="Wstaw dokładny rzut narysowany z wymiarów karty projektu (zastępuje obecny; Cofnij przywraca)" onClick={() => { zmien((r) => rzutWzorcowy(PROJEKT.id, kondygnacja, r) ?? r); setRys((x) => ({ ...x, podklad: false })); setNarz('zaznacz'); zakonczLancuch(); setWybor(null); reczny.current = false; setDoDopasowania('rzut'); }}>Rzut z karty</button>}
+            {maRzutWzorcowy(PROJEKT, kondygnacja) && <button type="button" className="btn small" title="Wstaw dokładny rzut narysowany z wymiarów karty projektu (zastępuje obecny; Cofnij przywraca)" onClick={() => { zmien((r) => rzutWzorcowy(PROJEKT, kondygnacja, r) ?? r); setRys((x) => ({ ...x, podklad: false })); setNarz('zaznacz'); zakonczLancuch(); setWybor(null); reczny.current = false; setDoDopasowania('rzut'); }}>Rzut z karty</button>}
             <input ref={plikRef} type="file" hidden accept="image/*,application/pdf" onChange={(e) => { wybranoPlik(e.target.files?.[0]); e.target.value = ''; }} />
           </div>
         </div>

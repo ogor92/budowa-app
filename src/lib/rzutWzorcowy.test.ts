@@ -54,3 +54,13 @@ describe('rzut wzorcowy: ściany nie wystają', () => {
     }
   });
 });
+
+describe('rzut wzorcowy: ten sam projekt wczytany z linku', async () => {
+  const { kluczSzablonu, maRzutWzorcowy } = await import('./rzutWzorcowy');
+  it('po kodzie produktu Archon w adresie albo po nazwie', () => {
+    expect(kluczSzablonu({ id: 'dom-w-anyzku-7-e-oze', url: 'https://www.archon.pl/projekty-domow/projekt-dom-w-anyzku-7-e-oze-mb6d28f8ec3c93' })).toBe('dom-w-anyzku-7e');
+    expect(kluczSzablonu({ id: 'x', nazwa: 'Dom w anyżku 7 (E) OZE' })).toBe('dom-w-anyzku-7e');
+    expect(kluczSzablonu({ id: 'x', nazwa: 'Dom w anyżku 10' })).toBeNull();
+    expect(maRzutWzorcowy({ id: 'x', nazwa: 'Dom w anyżku 7 (E)' }, 'poddasze')).toBe(true);
+  });
+});

@@ -1,3 +1,4 @@
+import { maRzutWzorcowy, rzutWzorcowy } from './rzutWzorcowy';
 import { db, type Podklad, type Rzut } from '../db/schema';
 import { idZNazwy, nowyRekord, PROJEKT_WBUDOWANY, type DaneProjektu } from '../projekt';
 import { pustyRzut } from './rzut';
@@ -13,9 +14,12 @@ export async function utworzProjekt(dane: Omit<DaneProjektu, 'id'>, rzuty: Parti
   const nowe: Rzut[] = [];
   for (const k of ['parter', 'poddasze'] as const) {
     const obraz = rzuty[k];
-    if (!obraz) continue;
+    const wzor = maRzutWzorcowy(pelne, k);
+    if (!obraz && !wzor) continue;
     const r = pustyRzut(id, k, pelne.kalenica ?? 'pozioma');
-    nowe.push({ ...r, ...(k === 'poddasze' && pelne.katDachu ? { kat: pelne.katDachu } : {}), ...(k === 'poddasze' && pelne.konstrukcja.sciankaKolankowaCm ? { kolankowa: pelne.konstrukcja.sciankaKolankowaCm / 100 } : {}), podklad: await podkladZObrazu(obraz, `${pelne.biuro ?? 'strona'}: rzut ${k === 'parter' ? 'parteru' : 'poddasza'}`, pelne.wymiaryM.szerokosc) });
+    const baza: Rzut = { ...r, ...(k === 'poddasze' && pelne.katDachu ? { kat: pelne.katDachu } : {}), ...(k === 'poddasze' && pelne.konstrukcja.sciankaKolankowaCm ? { kolankowa: pelne.konstrukcja.sciankaKolankowaCm / 100 } : {}), ...(obraz ? { podklad: await podkladZObrazu(obraz, `${pelne.biuro ?? 'strona'}: rzut ${k === 'parter' ? 'parteru' : 'poddasza'}`, pelne.wymiaryM.szerokosc) } : {}) };
+    // Projekt, dla którego mamy dokładny rzut z wymiarów karty – od razu ten rzut (obrazek tylko jako ukryty podkład do porównania).
+    nowe.push(wzor ? rzutWzorcowy(pelne, k, baza)! : baza);
   }
   await db.transaction('rw', [db.projekty, db.rzuty], async () => {
     await db.projekty.put(nowyRekord(pelne));
