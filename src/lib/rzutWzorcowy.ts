@@ -1,5 +1,6 @@
-import type { Kondygnacja, Otwor, Pokoj, Punkt, Rzut, Sciana, TypSciany } from '../db/schema';
+import type { Kondygnacja, Otwor, Pokoj, Punkt, Rzut, Schody, Sciana, TypSciany } from '../db/schema';
 import { dlugosc } from './rzut';
+import { schodyU } from './schody';
 
 /*
  * Dokładne rzuty z karty projektu (nie z rozpoznawania pikseli).
@@ -14,7 +15,15 @@ type S = [number, number, number, number, TypSciany]; // x1, y1, x2, y2 (oś śc
 type O = [number, 'okno' | 'drzwi', number, number, number]; // indeks ściany, typ, środek wzdłuż osi od a (cm), szer, wys (cm)
 type P = [string, number[]]; // nazwa, [x, y, x, y, …] lico (cm)
 
-interface Szablon { sciany: S[]; otwory: O[]; pokoje: P[] }
+interface Szablon { sciany: S[]; otwory: O[]; pokoje: P[]; schody?: Schody[] }
+
+
+/*
+ * Schody dwubiegowe zabiegowe (U): wejście z korytarza przy x = 5,21 m, bieg dolny w prawo nad spiżarnią (pas 4,98–5,98),
+ * zwrot przy ścianie zewn. (8,56), bieg górny w lewo (pas 3,98–4,98) do wyjścia na poddaszu przy x = 5,82 (korytarz).
+ * Odczyt z rzutu parteru Archon (strzałka biegu, linia cięcia, spiżarnia pod biegiem); 9 + 4 + 7 stopni ≈ 16 cm przy 3,05 m.
+ */
+const SCHODY = (ciecie?: number) => schodyU({ xStart: 5.21, xKoniec: 5.82, xSciana: 8.56, yGora0: 3.98, yDol0: 4.98, yDol1: 5.98, stopnieDol: 9, zabiegowe: 4, stopnieGora: 7, ciecie, id: 'schody' });
 
 const PARTER: Szablon = {
   sciany: [
@@ -27,7 +36,7 @@ const PARTER: Szablon = {
     /* 6 */ [878, 1098, 878, 1178, 'zewn'], // ścianka przy wejściu (wysunięcie 80 cm)
     /* 7 */ [498, 44, 498, 392, 'dzialowa'], // salon | pokój
     /* 8 */ [498, 392, 856, 392, 'dzialowa'], // pokój | korytarz, spiżarnia
-    /* 9 */ [632, 398, 632, 604, 'dzialowa'], // spiżarnia (lewa)
+    /* 9 */ [632, 398, 632, 498, 'dzialowa'], // spiżarnia (lewa) – niżej spiżarnia jest pod biegiem schodów
     /* 10 */ [595, 604, 856, 604, 'dzialowa'], // spiżarnia | łazienka
     /* 11 */ [595, 610, 595, 777, 'nosna'], // korytarz | łazienka (24)
     /* 12 */ [404, 777, 595, 777, 'nosna'], // korytarz | wiatrołap (24)
@@ -55,12 +64,13 @@ const PARTER: Szablon = {
     ['Korytarz', [404, 610, 583, 610, 583, 765, 404, 765]],
     ['Kuchnia', [44, 765, 392, 765, 392, 1156, 44, 1156]],
     ['Salon + jadalnia', [44, 44, 492, 44, 492, 598, 404, 598, 404, 765, 44, 765]],
-    ['Korytarz', [504, 398, 626, 398, 626, 480, 504, 480]],
+    ['Korytarz', [504, 398, 582, 398, 582, 498, 504, 498]],
     ['Pokój', [504, 44, 856, 44, 856, 386, 504, 386]],
     ['Spiżarnia', [638, 398, 856, 398, 856, 598, 638, 598]],
     ['Łazienka', [607, 610, 856, 610, 856, 795, 607, 795]],
     ['Kotłownia', [607, 807, 856, 807, 856, 1076, 607, 1076]],
   ],
+  schody: [SCHODY(7)],
 };
 
 const PODDASZE: Szablon = {
@@ -106,6 +116,8 @@ const PODDASZE: Szablon = {
     ['Schody', [582, 398, 856, 398, 856, 598, 582, 598]],
     ['Korytarz', [329, 398, 582, 398, 582, 598, 570, 598, 570, 872, 402, 872, 402, 769, 433, 769, 433, 593, 329, 593]],
   ],
+  // Na poddaszu widać schody tylko w otworze stropu (pokój „Schody”); od korytarza balustrada.
+  schody: [{ ...SCHODY(), widok: [{ x: 5.82, y: 3.98 }, { x: 8.56, y: 3.98 }, { x: 8.56, y: 5.98 }, { x: 5.82, y: 5.98 }], balustrada: [[{ x: 5.82, y: 4.98 }, { x: 7.56, y: 4.98 }], [{ x: 5.82, y: 4.98 }, { x: 5.82, y: 5.98 }]] }],
 };
 
 const SZABLONY: Record<string, Partial<Record<Kondygnacja, Szablon>>> = { 'dom-w-anyzku-7e': { parter: PARTER, poddasze: PODDASZE } };
@@ -127,5 +139,5 @@ export function rzutWzorcowy(projektId: string, k: Kondygnacja, baza: Rzut): Rzu
     for (let j = 0; j < xy.length; j += 2) punkty.push({ x: m(xy[j]), y: m(xy[j + 1]) });
     return { id: `p${k[0]}${i}`, nazwa, punkty };
   });
-  return { ...baza, sciany, otwory, pokoje, podklad: baza.podklad ? { ...baza.podklad, widoczny: false } : undefined };
+  return { ...baza, sciany, otwory, pokoje, schody: sz.schody ?? [], podklad: baza.podklad ? { ...baza.podklad, widoczny: false } : undefined };
 }

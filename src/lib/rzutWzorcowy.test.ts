@@ -47,7 +47,7 @@ describe('rzut wzorcowy: ściany nie wystają', () => {
         const ux = (s.b.x - s.a.x) / l, uy = (s.b.y - s.a.y) / l;
         for (const [p, z] of [[s.a, -1], [s.b, 1]] as const) {
           const koniec = { x: p.x + ux * t * z, y: p.y + uy * t * z };
-          const inna = r.sciany.some((o) => o.id !== s.id && punktWWielokacie(koniec, obrysSciany(o)));
+          const inna = r.sciany.some((o) => o.id !== s.id && punktWWielokacie(koniec, obrysSciany(o))) || (r.schody ?? []).some((q) => punktWWielokacie(koniec, q.obrys));
           expect(inna, `${k} ${s.id} ${z < 0 ? 'a' : 'b'}`).toBe(true);
         }
       }

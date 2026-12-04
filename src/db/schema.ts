@@ -93,6 +93,8 @@ export interface Sciana { id: string; a: Punkt; b: Punkt; typ: TypSciany }
 export interface Otwor { id: string; scianaId: string; /** położenie środka wzdłuż ściany, 0–1 */ t: number; typ: 'okno' | 'drzwi'; szer: number; wys: number; /** Drzwi: strona otwierania (1/-1 względem normalnej ściany; brak = auto) i zawias (0 = od a, 1 = od b). */ kierunek?: 1 | -1; zawias?: 0 | 1 }
 export interface Pokoj { id: string; nazwa: string; punkty: Punkt[] }
 export interface Podklad { obraz: string; szerPx: number; wysPx: number; /** metry na piksel obrazu */ mNaPx: number; x: number; y: number; krycie: number; widoczny: boolean; nazwa: string; /** Napisy z warstwy tekstu PDF (środek, piksele obrazu) – do nazw pokoi przy „Rozpoznaj”. */ teksty?: { t: string; x: number; y: number }[] }
+/** Schody (rysunek): obrys, linie stopni, linia biegu (od wejścia do wyjścia, ze strzałką). `ciecie` – na kondygnacji dolnej stopnie od tego indeksu są nad płaszczyzną cięcia (przerywane). */
+export interface Schody { id: string; obrys: Punkt[]; stopnie: [Punkt, Punkt][]; bieg: Punkt[]; balustrada?: [Punkt, Punkt][]; ciecie?: number; /** Widoczna część (otwór w stropie na kondygnacji górnej); brak = całe. */ widok?: Punkt[] }
 export type Kondygnacja = 'parter' | 'poddasze';
 export interface Rzut {
   id: string; // `${projektId}:${kondygnacja}`
@@ -102,6 +104,8 @@ export interface Rzut {
   otwory: Otwor[];
   pokoje: Pokoj[];
   podklad?: Podklad;
+  /** Schody narysowane na tej kondygnacji (rzut z karty). */
+  schody?: Schody[];
   /** Wysokość ścian kondygnacji (m). */
   wysokosc: number;
   /** Poddasze: ścianka kolankowa (m), kąt dachu (°), kierunek kalenicy. */

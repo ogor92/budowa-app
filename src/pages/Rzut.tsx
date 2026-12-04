@@ -837,6 +837,28 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
             {rz.pokoje.map((p) => (
               <path key={p.id} d={sciezka(p.punkty)} style={{ fill: wybranyPokoj?.id === p.id ? 'var(--accent-soft)' : 'var(--room-fill)', stroke: wybranyPokoj?.id === p.id ? 'var(--accent)' : BEZ_NAZWY.test(p.nazwa) && warstwa === 'sciany' ? 'var(--amber)' : 'none', strokeWidth: 2, strokeDasharray: '6 4' }} />
             ))}
+            {(rz.schody ?? []).map((q) => {
+              // Schody: stopnie, linia biegu ze strzałką; na parterze stopnie nad płaszczyzną cięcia przerywane + linia cięcia.
+              const kol = 'var(--text-2)';
+              const st = q.stopnie.map(([a, b], i) => { const A = ek(a), B = ek(b); const nad = q.ciecie !== undefined && i > q.ciecie; return <line key={i} x1={A.x} y1={A.y} x2={B.x} y2={B.y} style={{ stroke: kol, strokeWidth: 1, strokeDasharray: nad ? '4 4' : undefined, opacity: nad ? 0.6 : 1 }} />; });
+              const bieg = q.bieg.map(ek); const n = bieg.length;
+              const kier = Math.atan2(bieg[n - 1].y - bieg[n - 2].y, bieg[n - 1].x - bieg[n - 2].x), g = 9;
+              const grot = `M${bieg[n - 1].x} ${bieg[n - 1].y}L${bieg[n - 1].x - g * Math.cos(kier - 0.4)} ${bieg[n - 1].y - g * Math.sin(kier - 0.4)}L${bieg[n - 1].x - g * Math.cos(kier + 0.4)} ${bieg[n - 1].y - g * Math.sin(kier + 0.4)}Z`;
+              const cc = q.ciecie !== undefined ? q.stopnie[q.ciecie] : null;
+              const ciecie = cc && (() => { const a = ek(cc[0]), b = ek(cc[1]); const dx = 0.18 * widok.zoom; return <line x1={b.x - dx} y1={b.y} x2={a.x + dx} y2={a.y} style={{ stroke: 'var(--text)', strokeWidth: 2 }} />; })();
+              return (
+                <g key={q.id} clipPath={q.widok ? `url(#sch-${q.id})` : undefined} style={{ pointerEvents: 'none', opacity: pokaz.kon || warstwa === 'sciany' ? 1 : 0.3 }}>
+                  {q.widok && <clipPath id={`sch-${q.id}`}><path d={sciezka(q.widok)} /></clipPath>}
+                  <path d={sciezka(q.obrys)} style={{ fill: 'var(--room-fill)', stroke: kol, strokeWidth: 1 }} />
+                  {st}
+                  {(q.balustrada ?? []).map(([a, b], i) => { const A = ek(a), B = ek(b); return <line key={`b${i}`} x1={A.x} y1={A.y} x2={B.x} y2={B.y} style={{ stroke: kol, strokeWidth: 2 }} />; })}
+                  {ciecie}
+                  <polyline points={bieg.map((p) => `${p.x},${p.y}`).join(' ')} style={{ fill: 'none', stroke: 'var(--text)', strokeWidth: 1 }} />
+                  <circle cx={bieg[0].x} cy={bieg[0].y} r={3} style={{ fill: 'var(--text)' }} />
+                  <path d={grot} style={{ fill: 'var(--text)' }} />
+                </g>
+              );
+            })}
             {rz.sciany.length > 0 && (() => {
               // Ściany jak jeden rysunek: najpierw obrys wszystkich (kontur na zewnątrz), potem wypełnienia bez konturu –
               // styki ścian nie mają linii w środku. Mur (zewn. 24 cm i nośne) ciemny, działowe jaśniejsze, ocieplenie kreskowane.
@@ -940,7 +962,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
               const nr = numery.get(p.id);
               const maly = widok.zoom < 30;
               return (
-                <g key={`l${p.id}`} style={{ pointerEvents: 'none' }}>
+                <g key={`l${p.id}`} style={{ pointerEvents: 'none', paintOrder: 'stroke', stroke: 'var(--bg)', strokeWidth: 4, strokeLinejoin: 'round' }}>
                   {warstwa === 'sciany' && BEZ_NAZWY.test(p.nazwa) ? <>
                     <circle cx={c.x} cy={c.y - 8} r={12} style={{ fill: 'var(--amber-soft)', stroke: 'var(--amber)' }} />
                     <text x={c.x} y={c.y - 3} textAnchor="middle" style={{ fill: 'var(--amber)', fontSize: 13, fontWeight: 600, fontFamily: 'var(--font)' }}>?</text>
