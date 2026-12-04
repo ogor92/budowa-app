@@ -20,6 +20,7 @@ import { Kondygnacja3D } from '../ui/Kondygnacja3D';
 import { bezSierot } from '../lib/spojnosc';
 import { BEZ_NAZWY, brakujaceZKarty, wierszeKarty } from '../lib/nazwyPokoi';
 import { KosztorysNaZywo } from '../ui/KosztorysNaZywo';
+import { lancuchyWymiarow, linieDachu, numeryPomieszczen, obrysBudynku, osieKonstrukcyjne, skrzydloDrzwi, stronaDrzwi } from '../lib/rysunek';
 
 import { NARZ_EL, KLAW_EL, PODP_EL, PUSTA_EL, NARZ_WK, KLAW_WK, PODP_WK, PUSTA_WK, IKONY, NARZEDZIA, PODPOWIEDZI, SIATKA, kartaPomieszczen, nazwaWPokoju, KOLEJNOSC, PROG_PX, nowyRzut, type Narzedzie, type Wybor, type Przeciaganie, type NarzEl, type NarzWK } from './rzutStale';
 
@@ -57,6 +58,8 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   /** Które branże widać na rzucie (aktywna warstwa zawsze; pozostałe przygaszone jak kalka). */
   const [pokaz, setPokaz] = useState({ kon: true, el: true, woda: true, kan: true });
   const [widok3d, setWidok3d] = useState(false);
+  /** Rysunek: linie dachu, osie; podkład (zrzut z karty) widoczny pod ścianami tylko na życzenie – rzut ma być czysty. */
+  const [rys, setRys] = useState({ dach: false, osie: false, podklad: false });
   const [czynnikiWK, setCzynnikiWKStan] = useState<CzynnikiWK>(() => PROJEKT.wodkan ?? czynnikiWKZKarty(PROJEKT.konstrukcja));
   const [dodanoWK, setDodanoWK] = useState(false);
   async function setCzynnikiWK(c: CzynnikiWK) {
@@ -151,15 +154,17 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   const dopasuj = useCallback((tylkoRzut = false) => {
     if (!rz) return;
     const pts: Punkt[] = rz.sciany.flatMap((s) => [s.a, s.b]).concat(rz.pokoje.flatMap((p) => p.punkty));
-    if (rz.podklad?.widoczny && !(tylkoRzut && pts.length)) { const p = rz.podklad; pts.push({ x: p.x, y: p.y }, { x: p.x + p.szerPx * p.mNaPx, y: p.y + p.wysPx * p.mNaPx }); }
+    if (rz.podklad?.widoczny && !(tylkoRzut && pts.length) && (!rz.sciany.length || rys.podklad)) { const p = rz.podklad; pts.push({ x: p.x, y: p.y }, { x: p.x + p.szerPx * p.mNaPx, y: p.y + p.wysPx * p.mNaPx }); }
     if (!pts.length) { setWidok({ zoom: 48, x: 40, y: 40 }); return; }
     const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
     const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
     // Na górze pływa pasek branż i powiększenia (64 px) – rzut mieści się pod nim, z równym marginesem po bokach i u dołu.
-    const GORA = 72, M = 56;
-    const zoom = Math.max(8, Math.min(200, Math.min((rozmiar.w - 2 * M) / Math.max(1, maxX - minX), (rozmiar.h - GORA - 2 * M) / Math.max(1, maxY - minY))));
-    setWidok({ zoom, x: (rozmiar.w - (maxX - minX) * zoom) / 2 - minX * zoom, y: GORA + (rozmiar.h - GORA - (maxY - minY) * zoom) / 2 - minY * zoom });
-  }, [rz, rozmiar]);
+    // Z wymiarami (dwa rzędy łańcuchów + napisy) margines większy, żeby wymiary nie wchodziły pod paski.
+    const GORA = 72, M = rz.sciany.length ? 96 + (rys.dach ? 0.6 * 48 : 0) : 56;
+    const DOL = rz.sciany.length ? 56 : 0; // pasek „Brakuje na rzucie” nie zasłania dolnych wymiarów
+    const zoom = Math.max(8, Math.min(200, Math.min((rozmiar.w - 2 * M) / Math.max(1, maxX - minX), (rozmiar.h - GORA - DOL - 2 * M) / Math.max(1, maxY - minY))));
+    setWidok({ zoom, x: (rozmiar.w - (maxX - minX) * zoom) / 2 - minX * zoom, y: GORA + (rozmiar.h - GORA - DOL - (maxY - minY) * zoom) / 2 - minY * zoom });
+  }, [rz, rozmiar, rys.podklad, rys.dach]);
   const dopasowano = useRef(false);
   /** Użytkownik sam przesunął albo przybliżył – wtedy zmiana rozmiaru okna nie dopasowuje widoku. */
   const reczny = useRef(false);
@@ -723,6 +728,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   const fz = (v: number, m = 2) => fmtPl(v, m);
   const zoomPct = Math.round((widok.zoom / 48) * 100);
   const pusto = !rz.sciany.length && !rz.pokoje.length && !rz.podklad;
+  const numery = numeryPomieszczen(rz.pokoje, kondygnacja);
 
   /* ── podgląd rysowania ── */
   const ost = lancuch.at(-1);
@@ -796,6 +802,10 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
           {([['kon', 'Konstrukcja', 'var(--wall-edge)'], ['el', 'Elektryka', 'var(--amber)'], ['woda', 'Woda', 'var(--woda-zimna)'], ['kan', 'Kanalizacja', 'var(--kanal)']] as const).map(([k, n, c]) => (
             <button key={k} type="button" className="lpill" aria-pressed={pokaz[k]} style={{ '--c': c } as React.CSSProperties} title={pokaz[k] ? `Ukryj: ${n}` : `Pokaż: ${n}`} onClick={() => setPokaz((p) => ({ ...p, [k]: !p[k] }))}><i />{n}</button>
           ))}
+          {!widok3d && rz.sciany.length > 0 && <span className="lsep" aria-hidden="true" />}
+          {!widok3d && rz.sciany.length > 0 && ([['dach', 'Dach'], ['osie', 'Osie'], ...(rz.podklad ? [['podklad', 'Podkład']] : [])] as ['dach' | 'osie' | 'podklad', string][]).map(([k, n]) => (
+            <button key={k} type="button" className="lpill" aria-pressed={rys[k]} style={{ '--c': 'var(--text-2)' } as React.CSSProperties} title={k === 'podklad' ? (rys.podklad ? 'Ukryj zrzut z karty pod rzutem' : 'Pokaż zrzut z karty pod rzutem (do porównania)') : rys[k] ? `Ukryj: ${n.toLowerCase()}` : `Pokaż: ${n.toLowerCase()}`} onClick={() => setRys((r) => ({ ...r, [k]: !r[k] }))}><i />{n}</button>
+          ))}
         </div>
         {!widok3d && warstwa === 'sciany' && brakuje.length > 0 && (
           <div className="ed-float b" role="status"><b>Brakuje na rzucie:</b><span>{brakuje.map(([n, a]) => `${n} ${fz(a)} m²`).join(' · ')}</span><span className="muted">narysuj narzędziem <b className="acc">Pokój (P)</b></span></div>
@@ -811,9 +821,17 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { zaznStart.current = null; setPrzec(null); }} onPointerLeave={() => setKursor(null)} onWheel={onWheel}
           onContextMenu={(e) => e.preventDefault()}>
           <svg width={rozmiar.w} height={rozmiar.h} role="img" aria-label={`Rzut: ${kondygnacja}`}>
-            {rz.podklad?.widoczny && (
+            {rz.podklad?.widoczny && (!rz.sciany.length || rys.podklad || narz === 'rozpoznaj' || narz === 'skala') && (
               <image href={rz.podklad.obraz} x={ek(rz.podklad).x} y={ek(rz.podklad).y} width={rz.podklad.szerPx * rz.podklad.mNaPx * widok.zoom} height={rz.podklad.wysPx * rz.podklad.mNaPx * widok.zoom} opacity={rz.podklad.krycie} preserveAspectRatio="none" />
             )}
+            {(rys.dach || rys.osie) && rz.sciany.length > 0 && (() => {
+              const ob = obrysBudynku(rz.sciany); if (!ob) return null;
+              const linie = [
+                ...(rys.dach ? linieDachu(ob, PROJEKT.konstrukcja.dach, rz.kalenica ?? PROJEKT.kalenica).map((o) => ({ ...o, d: '8 6' })) : []),
+                ...(rys.osie ? osieKonstrukcyjne(rz.sciany).map((o) => ({ ...o, d: '18 5 3 5' })) : []),
+              ];
+              return <g style={{ pointerEvents: 'none' }}>{linie.map((o, i) => { const a = ek(o.a), b = ek(o.b); return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} style={{ stroke: 'var(--text-2)', strokeWidth: 0.75, strokeDasharray: o.d, opacity: 0.6 }} />; })}</g>;
+            })()}
             {rz.pokoje.map((p) => (
               <path key={p.id} d={sciezka(p.punkty)} style={{ fill: wybranyPokoj?.id === p.id ? 'var(--accent-soft)' : 'var(--room-fill)', stroke: wybranyPokoj?.id === p.id ? 'var(--accent)' : BEZ_NAZWY.test(p.nazwa) && warstwa === 'sciany' ? 'var(--amber)' : 'none', strokeWidth: 2, strokeDasharray: '6 4' }} />
             ))}
@@ -827,33 +845,68 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
               const mid1 = { x: (a.x + d.x) / 2, y: (a.y + d.y) / 2 }, mid2 = { x: (b.x + c.x) / 2, y: (b.y + c.y) / 2 };
               return (
                 <g key={o.id}>
-                  <path d={sciezka(pts)} style={{ fill: 'var(--surface)', stroke: o.typ === 'okno' || wyb ? 'var(--accent)' : 'var(--text)', strokeWidth: wyb ? 2.5 : 1.5 }} />
-                  {o.typ === 'okno' && <line x1={mid1.x} y1={mid1.y} x2={mid2.x} y2={mid2.y} style={{ stroke: 'var(--accent)', strokeWidth: 1.5 }} />}
-                  {o.typ === 'drzwi' && <line x1={a.x} y1={a.y} x2={c.x} y2={c.y} style={{ stroke: 'var(--text)', strokeWidth: 1, strokeDasharray: '3 3' }} />}
+                  {o.typ === 'okno' ? <>
+                    <path d={sciezka(pts)} style={{ fill: 'var(--bg)', stroke: wyb ? 'var(--accent)' : 'var(--wall-edge)', strokeWidth: wyb ? 2.5 : 1 }} />
+                    <line x1={mid1.x} y1={mid1.y} x2={mid2.x} y2={mid2.y} style={{ stroke: wyb ? 'var(--accent)' : 'var(--wall-edge)', strokeWidth: 1 }} />
+                  </> : (() => {
+                    const k = skrzydloDrzwi(o, s, rz.pokoje); const z = ek(k.zawias), sk = ek(k.skrzydlo), l = ek(k.luk), r = k.r * widok.zoom;
+                    // kierunek łuku: od końca skrzydła do drugiego boku otworu, krótszą drogą
+                    const zg = (sk.x - z.x) * (l.y - z.y) - (sk.y - z.y) * (l.x - z.x) > 0 ? 1 : 0;
+                    const kol = wyb ? 'var(--accent)' : 'var(--text)';
+                    return <>
+                      <path d={sciezka(pts)} style={{ fill: 'var(--bg)', stroke: wyb ? 'var(--accent)' : 'none', strokeWidth: 2 }} />
+                      <line x1={z.x} y1={z.y} x2={sk.x} y2={sk.y} style={{ stroke: kol, strokeWidth: 1.5 }} />
+                      <path d={`M${sk.x} ${sk.y}A${r} ${r} 0 0 ${zg} ${l.x} ${l.y}`} style={{ fill: 'none', stroke: kol, strokeWidth: 1, opacity: 0.7 }} />
+                    </>;
+                  })()}
+                  {pokaz.kon && warstwa === 'sciany' && widok.zoom >= 30 && (() => {
+                    // opis otworu jak na karcie: szerokość / wysokość w cm, po stronie bez skrzydła
+                    const l2 = dlugoscSciany(s) || 1; const ux = (s.b.x - s.a.x) / l2, uy = (s.b.y - s.a.y) / l2;
+                    const st = o.typ === 'drzwi' ? -stronaDrzwi(o, s, rz.pokoje) : (() => { const ob = obrysBudynku(rz.sciany); const c0 = { x: s.a.x + (s.b.x - s.a.x) * o.t, y: s.a.y + (s.b.y - s.a.y) * o.t }; if (!ob) return 1; const sx = (ob.x0 + ob.x1) / 2 - c0.x, sy = (ob.y0 + ob.y1) / 2 - c0.y; return (-uy * sx + ux * sy) > 0 ? -1 : 1; })();
+                    const d = TYPY_SCIAN[s.typ].grubosc / 2 + 14 / widok.zoom;
+                    const c0 = { x: s.a.x + (s.b.x - s.a.x) * o.t, y: s.a.y + (s.b.y - s.a.y) * o.t };
+                    const p = ek({ x: c0.x - uy * d * st, y: c0.y + ux * d * st });
+                    const pion = Math.abs(ux) < 0.5;
+                    return <text x={p.x} y={p.y + 4} textAnchor="middle" transform={pion ? `rotate(-90 ${p.x} ${p.y})` : undefined} style={{ fill: 'var(--text-2)', fontSize: 11, fontFamily: 'var(--mono)', pointerEvents: 'none' }}>{Math.round(o.szer * 100)}/{Math.round(o.wys * 100)}</text>;
+                  })()}
                 </g>
               );
             })}
             {pokaz.kon && rz.sciany.length > 0 && (() => {
-              // Wymiary zewnętrzne (po licach ścian zewnętrznych): nad rzutem i z prawej, jak na makiecie.
-              const pol = (sc: Sciana) => TYPY_SCIAN[sc.typ].grubosc / 2;
-              const x0 = Math.min(...rz.sciany.map((sc) => Math.min(sc.a.x, sc.b.x) - pol(sc))), x1 = Math.max(...rz.sciany.map((sc) => Math.max(sc.a.x, sc.b.x) + pol(sc)));
-              const y0 = Math.min(...rz.sciany.map((sc) => Math.min(sc.a.y, sc.b.y) - pol(sc))), y1 = Math.max(...rz.sciany.map((sc) => Math.max(sc.a.y, sc.b.y) + pol(sc)));
-              const A = ek({ x: x0, y: y0 }), B = ek({ x: x1, y: y1 });
-              const yl = A.y - 24, xl = B.x + 24;
-              const st = { stroke: 'var(--wall-edge)', strokeWidth: 1, opacity: 0.7 } as const;
-              const tx = { fill: 'var(--wall-edge)', fontSize: 12, fontFamily: 'var(--mono)' } as const;
-              return (
-                <g style={{ pointerEvents: 'none' }}>
-                  <line x1={A.x} y1={yl} x2={B.x} y2={yl} style={st} /><line x1={A.x} y1={yl - 6} x2={A.x} y2={yl + 6} style={st} /><line x1={B.x} y1={yl - 6} x2={B.x} y2={yl + 6} style={st} />
-                  <text x={(A.x + B.x) / 2} y={yl - 8} textAnchor="middle" style={tx}>{fmtPl(x1 - x0, 2)} m</text>
-                  <line x1={xl} y1={A.y} x2={xl} y2={B.y} style={st} /><line x1={xl - 6} y1={A.y} x2={xl + 6} y2={A.y} style={st} /><line x1={xl - 6} y1={B.y} x2={xl + 6} y2={B.y} style={st} />
-                  <text x={xl + 8} y={(A.y + B.y) / 2} textAnchor="middle" transform={`rotate(90 ${xl + 8} ${(A.y + B.y) / 2})`} style={tx}>{fmtPl(y1 - y0, 2)} m</text>
-                </g>
-              );
+              // Wymiary jak na karcie projektu (cm): na każdym boku łańcuch (narożniki + okna/drzwi), dalej wymiar całkowity.
+              const ob = obrysBudynku(rz.sciany); if (!ob) return null;
+              const A = ek({ x: ob.x0, y: ob.y0 }), B = ek({ x: ob.x1, y: ob.y1 });
+              const od = (rys.dach ? 0.6 * widok.zoom : 0) + 28, krok = 26;
+              const st = { stroke: 'var(--wall-edge)', strokeWidth: 1, opacity: 0.75 } as const;
+              const pom = { stroke: 'var(--wall-edge)', strokeWidth: 0.75, opacity: 0.35, strokeDasharray: '4 4' } as const;
+              const tx = { fill: 'var(--text-2)', fontSize: 11, fontFamily: 'var(--mono)' } as const;
+              const cm = (v: number) => String(Math.round(v * 100));
+              const out: React.ReactNode[] = [];
+              for (const l of lancuchyWymiarow(rz.sciany, rz.otwory)) {
+                const poz = l.bok === 'gora' || l.bok === 'dol', zn = l.bok === 'gora' || l.bok === 'lewo' ? -1 : 1;
+                const brzeg = l.bok === 'gora' ? A.y : l.bok === 'dol' ? B.y : l.bok === 'lewo' ? A.x : B.x;
+                const rzedy: [number, number[]][] = l.punkty.length > 2 ? [[brzeg + zn * od, l.punkty], [brzeg + zn * (od + krok), [l.punkty[0], l.punkty.at(-1)!]]] : [[brzeg + zn * od, l.punkty]];
+                const lin = (u1: number, v1: number, u2: number, v2: number, styl: React.CSSProperties, k: string) => out.push(poz ? <line key={k} x1={u1} y1={v1} x2={u2} y2={v2} style={styl} /> : <line key={k} x1={v1} y1={u1} x2={v2} y2={u2} style={styl} />);
+                const dalej = rzedy.at(-1)![0];
+                for (const v of l.punkty) { const u = poz ? ek({ x: v, y: 0 }).x : ek({ x: 0, y: v }).y; lin(u, brzeg + zn * 6, u, dalej + zn * 6, pom, `${l.bok}e${v}`); }
+                rzedy.forEach(([pos, pts], ri) => {
+                  const u = pts.map((v) => (poz ? ek({ x: v, y: 0 }).x : ek({ x: 0, y: v }).y));
+                  lin(u[0], pos, u.at(-1)!, pos, st, `${l.bok}${ri}`);
+                  u.forEach((q, i) => out.push(poz ? <line key={`${l.bok}${ri}t${i}`} x1={q - 5} y1={pos + 5} x2={q + 5} y2={pos - 5} style={{ ...st, strokeWidth: 1.5 }} /> : <line key={`${l.bok}${ri}t${i}`} x1={pos - 5} y1={q + 5} x2={pos + 5} y2={q - 5} style={{ ...st, strokeWidth: 1.5 }} />));
+                  for (let i = 0; i + 1 < pts.length; i++) {
+                    const dl = pts[i + 1] - pts[i], sr = (u[i] + u[i + 1]) / 2, txt = cm(dl);
+                    if (Math.abs(u[i + 1] - u[i]) < txt.length * 7 + 4) continue; // za ciasno na napis
+                    out.push(poz ? <text key={`${l.bok}${ri}x${i}`} x={sr} y={pos - 5} textAnchor="middle" style={tx}>{txt}</text>
+                      : <text key={`${l.bok}${ri}x${i}`} x={pos - 5} y={sr} textAnchor="middle" transform={`rotate(-90 ${pos - 5} ${sr})`} style={tx}>{txt}</text>);
+                  }
+                });
+              }
+              return <g style={{ pointerEvents: 'none' }}>{out}</g>;
             })()}
             {wybranaSciana && (['a', 'b'] as const).map((k) => { const p = ek(wybranaSciana[k]); return <rect key={k} x={p.x - 5} y={p.y - 5} width={10} height={10} style={{ fill: 'var(--surface)', stroke: 'var(--accent)', strokeWidth: 2, cursor: 'move' }} />; })}
             {rz.pokoje.map((p) => {
               const c = ek(srodekWielokata(p.punkty)); const z = zest.pokoje.find((x) => x.pokoj.id === p.id)!;
+              const nr = numery.get(p.id);
               const maly = widok.zoom < 30;
               return (
                 <g key={`l${p.id}`} style={{ pointerEvents: 'none' }}>
@@ -863,6 +916,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
                     <text x={c.x} y={c.y + 22} textAnchor="middle" style={{ fill: 'var(--amber)', fontSize: 12, fontFamily: 'var(--font)' }}>bez nazwy</text>
                     <text x={c.x} y={c.y + 38} textAnchor="middle" style={{ fill: 'var(--amber)', fontSize: 12, fontFamily: 'var(--mono)', opacity: 0.8 }}>{fz(z.pole)} m²</text>
                   </> : <>
+                  {warstwa === 'sciany' && nr && !maly && <text x={c.x} y={c.y - (poddasze ? 28 : 22)} textAnchor="middle" style={{ fill: 'var(--wall-edge)', fontSize: 11, fontFamily: 'var(--mono)' }}>{nr}</text>}
                   <text x={c.x} y={warstwa !== 'sciany' ? c.y + 24 : c.y - (poddasze ? 8 : 2)} textAnchor="middle" style={{ fill: warstwa !== 'sciany' ? 'var(--text-2)' : 'var(--text)', fontSize: maly ? 11 : 13, fontWeight: 600, fontFamily: 'var(--font)' }}><title>{p.nazwa}</title>{nazwaWPokoju(p.nazwa, (Math.max(...p.punkty.map((q) => q.x)) - Math.min(...p.punkty.map((q) => q.x))) * widok.zoom - 16, maly ? 11 : 13)}</text>
                   {warstwa === 'sciany' && <text x={c.x} y={c.y + 14} textAnchor="middle" style={{ fill: 'var(--text-2)', fontSize: maly ? 10 : 12, fontFamily: 'var(--mono)' }}>{fz(z.pole)} m²</text>}
                   {poddasze && warstwa === 'sciany' && <text x={c.x} y={c.y + 30} textAnchor="middle" style={{ fill: 'var(--accent)', fontSize: maly ? 10 : 12, fontFamily: 'var(--mono)' }}>Pu {fz(z.pu)} m²</text>}
@@ -1164,6 +1218,10 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
             <section style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><span className="eyebrow accent">Zaznaczony otwór</span><h2>{o.typ === 'okno' ? 'Okno' : 'Drzwi'}</h2></div>
               <div className="fields">{pole('Szerokość', 'szer')}{pole('Wysokość', 'wys')}</div>
+              {o.typ === 'drzwi' && <div className="row" style={{ gap: 8 }}>
+                <button type="button" className="btn small" title="Drzwi otwierają się na drugą stronę ściany" onClick={() => zmien((r) => ({ ...r, otwory: r.otwory.map((x) => (x.id === o.id ? { ...x, kierunek: (stronaDrzwi(x, s, r.pokoje) === 1 ? -1 : 1) as 1 | -1 } : x)) }))}>Odwróć kierunek</button>
+                <button type="button" className="btn small" title="Zawias po drugiej stronie (lewe/prawe)" onClick={() => zmien((r) => ({ ...r, otwory: r.otwory.map((x) => (x.id === o.id ? { ...x, zawias: (x.zawias === 1 ? 0 : 1) as 0 | 1 } : x)) }))}>Zmień zawias</button>
+              </div>}
               <p className="muted" style={{ fontSize: 13 }}>Przeciągnij {o.typ === 'okno' ? 'okno' : 'drzwi'} wzdłuż ściany, żeby przesunąć.</p>
               <div className="row"><button type="button" className="btn" onClick={usunWybor}>Usuń</button></div>
             </section>

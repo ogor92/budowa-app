@@ -1,0 +1,148 @@
+import type { Otwor, Pokoj, Punkt, Sciana } from '../db/schema';
+import { dlugoscSciany, poleWielokata, punktWWielokacie, TYPY_SCIAN } from './rzut';
+
+/* Rysunek techniczny rzutu (styl karty projektu): skrzydła drzwi, łańcuchy wymiarów, linie dachu, osie. Czyste funkcje, metry. */
+
+const KOMUNIKACJA = /korytarz|komunikacj|hol|przedpok|wiatro/i;
+
+/** Skrzydło drzwi: zawias, koniec otwartego skrzydła (prostopadle do ściany) i koniec łuku (drugi bok otworu). */
+export interface Skrzydlo { zawias: Punkt; skrzydlo: Punkt; luk: Punkt; r: number; strona: 1 | -1 }
+
+/** Strona ściany (1 = lewa normalna, -1 = prawa), na którą otwierają się drzwi: do pokoju, nie na korytarz; drzwi zewnętrzne do środka. */
+export function stronaDrzwi(o: Otwor, s: Sciana, pokoje: Pokoj[]): 1 | -1 {
+  if (o.kierunek) return o.kierunek;
+  const l = dlugoscSciany(s) || 1;
+  const ux = (s.b.x - s.a.x) / l, uy = (s.b.y - s.a.y) / l;
+  const c = { x: s.a.x + (s.b.x - s.a.x) * o.t, y: s.a.y + (s.b.y - s.a.y) * o.t };
+  const d = TYPY_SCIAN[s.typ].grubosc / 2 + 0.3;
+  const pokojPo = (k: 1 | -1) => pokoje.find((p) => punktWWielokacie({ x: c.x - uy * d * k, y: c.y + ux * d * k }, p.punkty));
+  const p1 = pokojPo(1), p2 = pokojPo(-1);
+  if (p1 && !p2) return 1;
+  if (p2 && !p1) return -1;
+  if (!p1 || !p2) return 1;
+  const k1 = KOMUNIKACJA.test(p1.nazwa), k2 = KOMUNIKACJA.test(p2.nazwa);
+  if (k1 !== k2) return k1 ? -1 : 1;
+  return poleWielokata(p1.punkty) <= poleWielokata(p2.punkty) ? 1 : -1;
+}
+
+export function skrzydloDrzwi(o: Otwor, s: Sciana, pokoje: Pokoj[]): Skrzydlo {
+  const l = dlugoscSciany(s) || 1;
+  const ux = (s.b.x - s.a.x) / l, uy = (s.b.y - s.a.y) / l;
+  const strona = stronaDrzwi(o, s, pokoje);
+  const g = TYPY_SCIAN[s.typ].grubosc / 2;
+  const nx = -uy * strona, ny = ux * strona; // normalna w stronę otwierania
+  const c = { x: s.a.x + (s.b.x - s.a.x) * o.t, y: s.a.y + (s.b.y - s.a.y) * o.t };
+  const h = o.szer / 2, zw = o.zawias === 1 ? 1 : -1;
+  const lico = { x: c.x + nx * g, y: c.y + ny * g };
+  const zawias = { x: lico.x + ux * h * zw, y: lico.y + uy * h * zw };
+  const luk = { x: lico.x - ux * h * zw, y: lico.y - uy * h * zw };
+  const skrzydlo = { x: zawias.x + nx * o.szer, y: zawias.y + ny * o.szer };
+  return { zawias, skrzydlo, luk, r: o.szer, strona };
+}
+
+/** Obrys zewnętrzny (po licach ścian zewnętrznych; bez nich – wszystkich). */
+export function obrysBudynku(sciany: Sciana[]): { x0: number; y0: number; x1: number; y1: number } | null {
+  const sc = sciany.some((s) => s.typ === 'zewn') ? sciany.filter((s) => s.typ === 'zewn') : sciany;
+  if (!sc.length) return null;
+  const g = (s: Sciana) => TYPY_SCIAN[s.typ].grubosc / 2;
+  return {
+    x0: Math.min(...sc.map((s) => Math.min(s.a.x, s.b.x) - g(s))), x1: Math.max(...sc.map((s) => Math.max(s.a.x, s.b.x) + g(s))),
+    y0: Math.min(...sc.map((s) => Math.min(s.a.y, s.b.y) - g(s))), y1: Math.max(...sc.map((s) => Math.max(s.a.y, s.b.y) + g(s))),
+  };
+}
+
+export type Bok = 'gora' | 'dol' | 'lewo' | 'prawo';
+/** Łańcuch wymiarów jednego boku: kolejne współrzędne (x dla góra/dół, y dla lewo/prawo), pierwsza i ostatnia = obrys. */
+export interface Lancuch { bok: Bok; punkty: number[] }
+
+/**
+ * Łańcuchy wymiarów jak na karcie projektu: na każdym boku narożniki ścian zewnętrznych i krawędzie okien/drzwi
+ * w ścianach widocznych z tej strony (lico do 1,5 m od obrysu). Punkty bliżej niż 2 cm są łączone.
+ */
+export function lancuchyWymiarow(sciany: Sciana[], otwory: Otwor[]): Lancuch[] {
+  const o = obrysBudynku(sciany);
+  if (!o) return [];
+  const zewn = sciany.filter((s) => s.typ === 'zewn');
+  const wynik: Lancuch[] = [];
+  for (const bok of ['gora', 'dol', 'lewo', 'prawo'] as Bok[]) {
+    const poziomy = bok === 'gora' || bok === 'dol';
+    const pts: number[] = poziomy ? [o.x0, o.x1] : [o.y0, o.y1];
+    for (const s of zewn) {
+      const g = TYPY_SCIAN[s.typ].grubosc / 2;
+      const rownolegla = poziomy ? Math.abs(s.a.y - s.b.y) < 0.01 : Math.abs(s.a.x - s.b.x) < 0.01;
+      if (!rownolegla) continue;
+      const lico = bok === 'gora' ? s.a.y - g : bok === 'dol' ? s.a.y + g : bok === 'lewo' ? s.a.x - g : s.a.x + g;
+      const brzeg = bok === 'gora' ? o.y0 : bok === 'dol' ? o.y1 : bok === 'lewo' ? o.x0 : o.x1;
+      if (Math.abs(lico - brzeg) > 1.5) continue;
+      const a = poziomy ? s.a.x : s.a.y, b = poziomy ? s.b.x : s.b.y;
+      pts.push(Math.min(a, b) - g, Math.max(a, b) + g);
+      for (const ot of otwory) {
+        if (ot.scianaId !== s.id) continue;
+        const c = a + (b - a) * ot.t;
+        pts.push(c - ot.szer / 2, c + ot.szer / 2);
+      }
+    }
+    const lo = poziomy ? o.x0 : o.y0, hi = poziomy ? o.x1 : o.y1;
+    const posort = pts.filter((v) => v >= lo - 1e-6 && v <= hi + 1e-6).sort((x, y) => x - y);
+    const unik: number[] = [];
+    for (const v of posort) if (!unik.length || v - unik.at(-1)! > 0.02) unik.push(v);
+    if (unik.length && Math.abs(unik.at(-1)! - hi) > 1e-6) unik[unik.length - 1] = hi; // ostatni zawsze na obrysie
+    wynik.push({ bok, punkty: unik });
+  }
+  return wynik;
+}
+
+/** Odcinek linii pomocniczej (dach, oś). */
+export interface Odcinek { a: Punkt; b: Punkt }
+
+/**
+ * Linie dachu w rzucie (przerywane): okap (obrys + wysięg), kalenica, a przy dachu kopertowym/wielospadowym narożniki
+ * do końców kalenicy. Dwuspadowy: okap + kalenica wzdłuż `kalenica`.
+ */
+export function linieDachu(o: { x0: number; y0: number; x1: number; y1: number }, dach: string, kalenica: 'pozioma' | 'pionowa' = 'pozioma', wysieg = 0.6): Odcinek[] {
+  const X0 = o.x0 - wysieg, X1 = o.x1 + wysieg, Y0 = o.y0 - wysieg, Y1 = o.y1 + wysieg;
+  const P = (x: number, y: number) => ({ x, y });
+  const okap: Odcinek[] = [{ a: P(X0, Y0), b: P(X1, Y0) }, { a: P(X1, Y0), b: P(X1, Y1) }, { a: P(X1, Y1), b: P(X0, Y1) }, { a: P(X0, Y1), b: P(X0, Y0) }];
+  const w = X1 - X0, h = Y1 - Y0;
+  const kopertowy = /kopert|cztero|wielo|namiot/i.test(dach);
+  if (!kopertowy) {
+    const kal = kalenica === 'pozioma' ? { a: P(X0, (Y0 + Y1) / 2), b: P(X1, (Y0 + Y1) / 2) } : { a: P((X0 + X1) / 2, Y0), b: P((X0 + X1) / 2, Y1) };
+    return [...okap, kal];
+  }
+  // Kopertowy: połacie pod tym samym kątem → kalenica krótsza o połowę krótszego boku z każdej strony.
+  const m = Math.min(w, h) / 2;
+  const poz = w >= h;
+  const k1 = poz ? P(X0 + m, Y0 + m) : P(X0 + m, Y0 + m), k2 = poz ? P(X1 - m, Y0 + m) : P(X0 + m, Y1 - m);
+  const linie: Odcinek[] = [...okap, { a: k1, b: k2 }];
+  if (poz) linie.push({ a: P(X0, Y0), b: k1 }, { a: P(X0, Y1), b: k1 }, { a: P(X1, Y0), b: k2 }, { a: P(X1, Y1), b: k2 });
+  else linie.push({ a: P(X0, Y0), b: k1 }, { a: P(X1, Y0), b: k1 }, { a: P(X0, Y1), b: k2 }, { a: P(X1, Y1), b: k2 });
+  return linie;
+}
+
+/** Osie konstrukcyjne: osie ścian zewnętrznych (unikalne x pionowych i y poziomych), wysunięte 0,8 m poza obrys. */
+export function osieKonstrukcyjne(sciany: Sciana[], wysuniecie = 0.8): Odcinek[] {
+  const o = obrysBudynku(sciany);
+  if (!o) return [];
+  const zewn = sciany.filter((s) => s.typ === 'zewn');
+  const xs: number[] = [], ys: number[] = [];
+  const dodaj = (t: number[], v: number) => { if (!t.some((q) => Math.abs(q - v) < 0.05)) t.push(v); };
+  for (const s of zewn) {
+    if (Math.abs(s.a.x - s.b.x) < 0.01) dodaj(xs, s.a.x);
+    else if (Math.abs(s.a.y - s.b.y) < 0.01) dodaj(ys, s.a.y);
+  }
+  return [
+    ...xs.sort((a, b) => a - b).map((x) => ({ a: { x, y: o.y0 - wysuniecie }, b: { x, y: o.y1 + wysuniecie } })),
+    ...ys.sort((a, b) => a - b).map((y) => ({ a: { x: o.x0 - wysuniecie, y }, b: { x: o.x1 + wysuniecie, y } })),
+  ];
+}
+
+/** Numery pomieszczeń jak na karcie: kondygnacja.kolejny (parter 1.x, poddasze 2.x), od lewej-góry wierszami. */
+export function numeryPomieszczen(pokoje: Pokoj[], kondygnacja: 'parter' | 'poddasze'): Map<string, string> {
+  const n = kondygnacja === 'parter' ? 1 : 2;
+  const sr = pokoje.map((p) => {
+    const xs = p.punkty.map((q) => q.x), ys = p.punkty.map((q) => q.y);
+    return { id: p.id, x: Math.min(...xs), y: Math.min(...ys) };
+  });
+  sr.sort((a, b) => (Math.abs(a.y - b.y) > 1 ? a.y - b.y : a.x - b.x));
+  return new Map(sr.map((p, i) => [p.id, `${n}.${i + 1}`]));
+}

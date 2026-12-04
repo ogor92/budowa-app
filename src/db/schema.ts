@@ -90,7 +90,7 @@ export interface UruchomienieKalkulatora {
 export interface Punkt { x: number; y: number }
 export type TypSciany = 'zewn' | 'nosna' | 'dzialowa';
 export interface Sciana { id: string; a: Punkt; b: Punkt; typ: TypSciany }
-export interface Otwor { id: string; scianaId: string; /** położenie środka wzdłuż ściany, 0–1 */ t: number; typ: 'okno' | 'drzwi'; szer: number; wys: number }
+export interface Otwor { id: string; scianaId: string; /** położenie środka wzdłuż ściany, 0–1 */ t: number; typ: 'okno' | 'drzwi'; szer: number; wys: number; /** Drzwi: strona otwierania (1/-1 względem normalnej ściany; brak = auto) i zawias (0 = od a, 1 = od b). */ kierunek?: 1 | -1; zawias?: 0 | 1 }
 export interface Pokoj { id: string; nazwa: string; punkty: Punkt[] }
 export interface Podklad { obraz: string; szerPx: number; wysPx: number; /** metry na piksel obrazu */ mNaPx: number; x: number; y: number; krycie: number; widoczny: boolean; nazwa: string; /** Napisy z warstwy tekstu PDF (środek, piksele obrazu) – do nazw pokoi przy „Rozpoznaj”. */ teksty?: { t: string; x: number; y: number }[] }
 export type Kondygnacja = 'parter' | 'poddasze';

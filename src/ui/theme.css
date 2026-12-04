@@ -553,3 +553,4 @@ a.btn { text-decoration: none; }
 .ed-float.b > .muted { margin-left: auto; }
 .ed-float.b .acc { color: var(--accent); }
 @media (max-width: 900px) { .ed-float.b { bottom: 64px; } }
+.lsep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; flex: none; }
