@@ -103,6 +103,13 @@ export async function zaladujProjekt() {
     PROJEKT = { ...PROJEKT, pomieszczenia: { ...PROJEKT.pomieszczenia, parter: PROJEKT_WBUDOWANY.pomieszczenia.parter }, powierzchnie: { ...PROJEKT.powierzchnie, parterM2: PROJEKT_WBUDOWANY.powierzchnie.parterM2 } };
     await db.projekty.update(p.id, { dane: PROJEKT });
   }
+  // 04.12.2026: na poddaszu łazienka była wpisana jako druga „Pralnia” (archon.pl: Łazienka 5,58 / podłoga 6,77).
+  const lazienka = (l?: [string, number][]) => (l && l.filter(([n]) => n === 'Pralnia').length > 1 && !l.some(([n]) => n === 'Łazienka') ? l.map((x, i) => (i === l.findIndex(([n]) => n === 'Pralnia') ? ['Łazienka', x[1]] as [string, number] : x)) : null);
+  const pp = lazienka(PROJEKT.pomieszczenia.poddasze), pl = lazienka(PROJEKT.podlogaPoddasza?.pomieszczenia);
+  if (p.id === PROJEKT_WBUDOWANY.id && (pp || pl)) {
+    PROJEKT = { ...PROJEKT, pomieszczenia: { ...PROJEKT.pomieszczenia, ...(pp ? { poddasze: pp } : {}) }, ...(pl && PROJEKT.podlogaPoddasza ? { podlogaPoddasza: { ...PROJEKT.podlogaPoddasza, pomieszczenia: pl } } : {}) };
+    await db.projekty.update(p.id, { dane: PROJEKT });
+  }
 }
 
 /** Przełącza bieżący projekt (program przeładowuje się, żeby wszystkie ekrany wzięły nowe dane). */

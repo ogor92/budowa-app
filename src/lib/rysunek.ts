@@ -146,3 +146,19 @@ export function numeryPomieszczen(pokoje: Pokoj[], kondygnacja: 'parter' | 'podd
   sr.sort((a, b) => (Math.abs(a.y - b.y) > 1 ? a.y - b.y : a.x - b.x));
   return new Map(sr.map((p, i) => [p.id, `${n}.${i + 1}`]));
 }
+
+/** Punkt na napis pokoju: najdalej od krawędzi (dla pokoi w kształcie L środek ciężkości bywa przy ścianie albo poza pokojem). */
+export function punktEtykiety(p: Punkt[]): Punkt {
+  const xs = p.map((q) => q.x), ys = p.map((q) => q.y);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const odl = (q: Punkt) => Math.min(...p.map((a, i) => { const b = p[(i + 1) % p.length]; const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy; const t = l2 ? Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / l2)) : 0; return Math.hypot(q.x - a.x - t * dx, q.y - a.y - t * dy); }));
+  let best = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 }, bd = punktWWielokacie(best, p) ? odl(best) : -1;
+  const N = 24;
+  for (let i = 1; i < N; i++) for (let j = 1; j < N; j++) {
+    const q = { x: x0 + ((x1 - x0) * i) / N, y: y0 + ((y1 - y0) * j) / N };
+    if (!punktWWielokacie(q, p)) continue;
+    const d = odl(q);
+    if (d > bd + 1e-9) { bd = d; best = q; }
+  }
+  return best;
+}

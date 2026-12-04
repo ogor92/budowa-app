@@ -4,7 +4,7 @@ import { PROJEKT } from '../projekt';
 import { fmtPl, parsePl } from '../lib/num';
 import {
   dlugosc, dlugoscSciany, nowyId, obrysOtworu, obrysSciany, poleWielokata, poprawPolozenie, przyciagnij, punktWWielokacie,
-  rzutNaOdcinek, skalaZDlugosci, skalaZPowierzchni, srodekWielokata, TYPY_SCIAN, wKierunku, zestawienie,
+  rzutNaOdcinek, skalaZDlugosci, skalaZPowierzchni, TYPY_SCIAN, wKierunku, zestawienie,
 } from '../lib/rzut';
 import { ustawWartosciKalkulatora } from './Kalkulator';
 import { utworzKopie } from '../lib/kopia';
@@ -20,7 +20,8 @@ import { Kondygnacja3D } from '../ui/Kondygnacja3D';
 import { bezSierot } from '../lib/spojnosc';
 import { BEZ_NAZWY, brakujaceZKarty, wierszeKarty } from '../lib/nazwyPokoi';
 import { KosztorysNaZywo } from '../ui/KosztorysNaZywo';
-import { lancuchyWymiarow, linieDachu, numeryPomieszczen, obrysBudynku, osieKonstrukcyjne, skrzydloDrzwi, stronaDrzwi } from '../lib/rysunek';
+import { maRzutWzorcowy, rzutWzorcowy } from '../lib/rzutWzorcowy';
+import { lancuchyWymiarow, punktEtykiety, linieDachu, numeryPomieszczen, obrysBudynku, osieKonstrukcyjne, skrzydloDrzwi, stronaDrzwi } from '../lib/rysunek';
 
 import { NARZ_EL, KLAW_EL, PODP_EL, PUSTA_EL, NARZ_WK, KLAW_WK, PODP_WK, PUSTA_WK, IKONY, NARZEDZIA, PODPOWIEDZI, SIATKA, kartaPomieszczen, nazwaWPokoju, KOLEJNOSC, PROG_PX, nowyRzut, type Narzedzie, type Wybor, type Przeciaganie, type NarzEl, type NarzWK } from './rzutStale';
 
@@ -793,6 +794,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
           </div>
           <div className="row" style={{ gap: 8 }}>
             <button type="button" className={`btn small${wczytuje ? ' busy' : ''}`} disabled={wczytuje} title={rz.podklad ? `Podkład: ${rz.podklad.nazwa}` : undefined} onClick={() => plikRef.current?.click()}>{wczytuje && <span className="spinner" aria-hidden="true" />}{rz.podklad ? 'Zmień zrzut' : 'Wgraj zrzut'}</button>
+            {maRzutWzorcowy(PROJEKT.id, kondygnacja) && <button type="button" className="btn small" title="Wstaw dokładny rzut narysowany z wymiarów karty projektu (zastępuje obecny; Cofnij przywraca)" onClick={() => { zmien((r) => rzutWzorcowy(PROJEKT.id, kondygnacja, r) ?? r); setRys((x) => ({ ...x, podklad: false })); setNarz('zaznacz'); zakonczLancuch(); setWybor(null); reczny.current = false; setDoDopasowania('rzut'); }}>Rzut z karty</button>}
             <input ref={plikRef} type="file" hidden accept="image/*,application/pdf" onChange={(e) => { wybranoPlik(e.target.files?.[0]); e.target.value = ''; }} />
           </div>
         </div>
@@ -848,7 +850,17 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
                   {o.typ === 'okno' ? <>
                     <path d={sciezka(pts)} style={{ fill: 'var(--bg)', stroke: wyb ? 'var(--accent)' : 'var(--wall-edge)', strokeWidth: wyb ? 2.5 : 1 }} />
                     <line x1={mid1.x} y1={mid1.y} x2={mid2.x} y2={mid2.y} style={{ stroke: wyb ? 'var(--accent)' : 'var(--wall-edge)', strokeWidth: 1 }} />
-                  </> : (() => {
+                  </> : o.szer >= 1.5 ? (() => {
+                    // szerokie drzwi (tarasowe HS) – przesuwne: dwa skrzydła przy licach, bez łuku
+                    const kol = wyb ? 'var(--accent)' : 'var(--wall-edge)';
+                    const q = (u: number, v: number) => ({ x: a.x + (b.x - a.x) * u + (d.x - a.x) * v, y: a.y + (b.y - a.y) * u + (d.y - a.y) * v });
+                    const l1a = q(0, 0.4), l1b = q(0.55, 0.4), l2a = q(0.45, 0.6), l2b = q(1, 0.6);
+                    return <>
+                      <path d={sciezka(pts)} style={{ fill: 'var(--bg)', stroke: kol, strokeWidth: wyb ? 2.5 : 1 }} />
+                      <line x1={l1a.x} y1={l1a.y} x2={l1b.x} y2={l1b.y} style={{ stroke: kol, strokeWidth: 1.5 }} />
+                      <line x1={l2a.x} y1={l2a.y} x2={l2b.x} y2={l2b.y} style={{ stroke: kol, strokeWidth: 1.5 }} />
+                    </>;
+                  })() : (() => {
                     const k = skrzydloDrzwi(o, s, rz.pokoje); const z = ek(k.zawias), sk = ek(k.skrzydlo), l = ek(k.luk), r = k.r * widok.zoom;
                     // kierunek łuku: od końca skrzydła do drugiego boku otworu, krótszą drogą
                     const zg = (sk.x - z.x) * (l.y - z.y) - (sk.y - z.y) * (l.x - z.x) > 0 ? 1 : 0;
@@ -859,10 +871,10 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
                       <path d={`M${sk.x} ${sk.y}A${r} ${r} 0 0 ${zg} ${l.x} ${l.y}`} style={{ fill: 'none', stroke: kol, strokeWidth: 1, opacity: 0.7 }} />
                     </>;
                   })()}
-                  {pokaz.kon && warstwa === 'sciany' && widok.zoom >= 30 && (() => {
-                    // opis otworu jak na karcie: szerokość / wysokość w cm, po stronie bez skrzydła
+                  {pokaz.kon && warstwa === 'sciany' && widok.zoom >= 30 && s.typ === 'zewn' && (() => {
+                    // opis otworu jak na karcie (szerokość/wysokość w cm) – tylko w ścianach zewnętrznych, od środka budynku (na zewnątrz są wymiary)
                     const l2 = dlugoscSciany(s) || 1; const ux = (s.b.x - s.a.x) / l2, uy = (s.b.y - s.a.y) / l2;
-                    const st = o.typ === 'drzwi' ? -stronaDrzwi(o, s, rz.pokoje) : (() => { const ob = obrysBudynku(rz.sciany); const c0 = { x: s.a.x + (s.b.x - s.a.x) * o.t, y: s.a.y + (s.b.y - s.a.y) * o.t }; if (!ob) return 1; const sx = (ob.x0 + ob.x1) / 2 - c0.x, sy = (ob.y0 + ob.y1) / 2 - c0.y; return (-uy * sx + ux * sy) > 0 ? -1 : 1; })();
+                    const st = (() => { const ob = obrysBudynku(rz.sciany); const c0 = { x: s.a.x + (s.b.x - s.a.x) * o.t, y: s.a.y + (s.b.y - s.a.y) * o.t }; if (!ob) return 1; const sx = (ob.x0 + ob.x1) / 2 - c0.x, sy = (ob.y0 + ob.y1) / 2 - c0.y; return (-uy * sx + ux * sy) > 0 ? 1 : -1; })();
                     const d = TYPY_SCIAN[s.typ].grubosc / 2 + 14 / widok.zoom;
                     const c0 = { x: s.a.x + (s.b.x - s.a.x) * o.t, y: s.a.y + (s.b.y - s.a.y) * o.t };
                     const p = ek({ x: c0.x - uy * d * st, y: c0.y + ux * d * st });
@@ -905,7 +917,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
             })()}
             {wybranaSciana && (['a', 'b'] as const).map((k) => { const p = ek(wybranaSciana[k]); return <rect key={k} x={p.x - 5} y={p.y - 5} width={10} height={10} style={{ fill: 'var(--surface)', stroke: 'var(--accent)', strokeWidth: 2, cursor: 'move' }} />; })}
             {rz.pokoje.map((p) => {
-              const c = ek(srodekWielokata(p.punkty)); const z = zest.pokoje.find((x) => x.pokoj.id === p.id)!;
+              const c = ek(punktEtykiety(p.punkty)); const z = zest.pokoje.find((x) => x.pokoj.id === p.id)!;
               const nr = numery.get(p.id);
               const maly = widok.zoom < 30;
               return (

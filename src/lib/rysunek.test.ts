@@ -47,3 +47,14 @@ describe('rysunek techniczny', () => {
     expect(n.get('b')).toBe('2.2');
   });
 });
+
+describe('napis pokoju', () => {
+  it('prostokąt – środek, litera L – w szerszym ramieniu, w środku pokoju', async () => {
+    const { punktEtykiety } = await import('./rysunek');
+    const p = punktEtykiety(prost(0, 0, 4, 2));
+    expect(p.x).toBeCloseTo(2, 0); expect(p.y).toBeCloseTo(1, 0);
+    const L = [{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 6, y: 1 }, { x: 1, y: 1 }, { x: 1, y: 6 }, { x: 0, y: 6 }];
+    const q = punktEtykiety(L);
+    expect(q.x < 1 || q.y < 1).toBe(true);
+  });
+});
