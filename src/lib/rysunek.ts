@@ -162,3 +162,27 @@ export function punktEtykiety(p: Punkt[]): Punkt {
   }
   return best;
 }
+
+/**
+ * Ściana zewnętrzna jak na karcie: mur 24 cm od środka budynku i ocieplenie 20 cm od zewnątrz.
+ * Wielokąty przedłużone o pół grubości na końcach (jak obrys ściany), żeby narożniki domykały się w „L”.
+ */
+export function warstwyScianyZewn(s: Sciana, srodek: Punkt, eps = 0.2, pokoje: Pokoj[] = []): { mur: Punkt[]; eps: Punkt[] } {
+  const t = TYPY_SCIAN[s.typ].grubosc / 2;
+  const l = dlugoscSciany(s) || 1;
+  const ux = (s.b.x - s.a.x) / l, uy = (s.b.y - s.a.y) / l;
+  let nx = -uy, ny = ux; // normalna
+  const mx = (s.a.x + s.b.x) / 2, my = (s.a.y + s.b.y) / 2;
+  // Strona wewnętrzna: tam, gdzie jest pokój (ściana we wcięciu obrysu); bez pokoi – w stronę środka budynku.
+  const d = t + 0.3, wPokoju = (k: number) => pokoje.some((p) => punktWWielokacie({ x: mx + nx * d * k, y: my + ny * d * k }, p.punkty));
+  const plus = wPokoju(1), minus = wPokoju(-1);
+  const doSrodka = plus !== minus ? plus : nx * (srodek.x - mx) + ny * (srodek.y - my) > 0;
+  if (doSrodka) { nx = -nx; ny = -ny; } // n → na zewnątrz
+  const a = { x: s.a.x - ux * t, y: s.a.y - uy * t }, b = { x: s.b.x + ux * t, y: s.b.y + uy * t };
+  const pas = (o1: number, o2: number): Punkt[] => [
+    { x: a.x + nx * o1, y: a.y + ny * o1 }, { x: b.x + nx * o1, y: b.y + ny * o1 },
+    { x: b.x + nx * o2, y: b.y + ny * o2 }, { x: a.x + nx * o2, y: a.y + ny * o2 },
+  ];
+  const e = Math.min(eps, 2 * t);
+  return { mur: pas(-t, t - e), eps: pas(t - e, t) };
+}

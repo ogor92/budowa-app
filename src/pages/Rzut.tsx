@@ -21,7 +21,7 @@ import { bezSierot } from '../lib/spojnosc';
 import { BEZ_NAZWY, brakujaceZKarty, wierszeKarty } from '../lib/nazwyPokoi';
 import { KosztorysNaZywo } from '../ui/KosztorysNaZywo';
 import { maRzutWzorcowy, rzutWzorcowy } from '../lib/rzutWzorcowy';
-import { lancuchyWymiarow, punktEtykiety, linieDachu, numeryPomieszczen, obrysBudynku, osieKonstrukcyjne, skrzydloDrzwi, stronaDrzwi } from '../lib/rysunek';
+import { warstwyScianyZewn, lancuchyWymiarow, punktEtykiety, linieDachu, numeryPomieszczen, obrysBudynku, osieKonstrukcyjne, skrzydloDrzwi, stronaDrzwi } from '../lib/rysunek';
 
 import { NARZ_EL, KLAW_EL, PODP_EL, PUSTA_EL, NARZ_WK, KLAW_WK, PODP_WK, PUSTA_WK, IKONY, NARZEDZIA, PODPOWIEDZI, SIATKA, kartaPomieszczen, nazwaWPokoju, KOLEJNOSC, PROG_PX, nowyRzut, type Narzedzie, type Wybor, type Przeciaganie, type NarzEl, type NarzWK } from './rzutStale';
 
@@ -837,9 +837,28 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
             {rz.pokoje.map((p) => (
               <path key={p.id} d={sciezka(p.punkty)} style={{ fill: wybranyPokoj?.id === p.id ? 'var(--accent-soft)' : 'var(--room-fill)', stroke: wybranyPokoj?.id === p.id ? 'var(--accent)' : BEZ_NAZWY.test(p.nazwa) && warstwa === 'sciany' ? 'var(--amber)' : 'none', strokeWidth: 2, strokeDasharray: '6 4' }} />
             ))}
-            {[...rz.sciany].sort((a, b) => KOLEJNOSC[a.typ] - KOLEJNOSC[b.typ]).map((s) => (
-              <path key={s.id} d={sciezka(obrysSciany(s))} style={{ fill: wybranaSciana?.id === s.id ? 'var(--accent)' : `var(--wall-${s.typ})`, stroke: 'var(--wall-edge)', strokeWidth: s.typ === 'zewn' ? 1.5 : 1, strokeLinejoin: 'miter', opacity: pokaz.kon || warstwa === 'sciany' ? 1 : 0.3, filter: 'var(--glow)' }} />
-            ))}
+            {rz.sciany.length > 0 && (() => {
+              // Ściany jak jeden rysunek: najpierw obrys wszystkich (kontur na zewnątrz), potem wypełnienia bez konturu –
+              // styki ścian nie mają linii w środku. Mur (zewn. 24 cm i nośne) ciemny, działowe jaśniejsze, ocieplenie kreskowane.
+              const ob = obrysBudynku(rz.sciany);
+              const sr = ob ? { x: (ob.x0 + ob.x1) / 2, y: (ob.y0 + ob.y1) / 2 } : { x: 0, y: 0 };
+              const sort = [...rz.sciany].sort((a, b) => KOLEJNOSC[a.typ] - KOLEJNOSC[b.typ]);
+              const zewn = sort.filter((s) => s.typ === 'zewn').map((s) => ({ s, w: warstwyScianyZewn(s, sr, 0.2, rz.pokoje) }));
+              const wyb = (s: Sciana) => wybranaSciana?.id === s.id;
+              return (
+                <g style={{ opacity: pokaz.kon || warstwa === 'sciany' ? 1 : 0.3 }}>
+                  <defs>
+                    <pattern id="rz-eps" patternUnits="userSpaceOnUse" width={6} height={6} patternTransform="rotate(45)">
+                      <rect width={6} height={6} style={{ fill: 'var(--wall-eps-bg)' }} /><line x1={0} y1={0} x2={0} y2={6} style={{ stroke: 'var(--wall-eps-line)', strokeWidth: 1.2 }} />
+                    </pattern>
+                  </defs>
+                  <g style={{ filter: 'var(--glow)' }}>{sort.map((s) => <path key={`k${s.id}`} d={sciezka(obrysSciany(s))} style={{ fill: 'var(--wall-edge)', stroke: 'var(--wall-edge)', strokeWidth: 2, strokeLinejoin: 'miter' }} />)}</g>
+                  {sort.filter((s) => s.typ !== 'zewn').map((s) => <path key={s.id} d={sciezka(obrysSciany(s))} style={{ fill: wyb(s) ? 'var(--accent)' : `var(--wall-${s.typ})` }} />)}
+                  {zewn.map(({ s, w }) => <path key={`m${s.id}`} d={sciezka(w.mur)} style={{ fill: wyb(s) ? 'var(--accent)' : 'var(--wall-zewn)' }} />)}
+                  {zewn.map(({ s, w }) => <path key={`e${s.id}`} d={sciezka(w.eps)} style={{ fill: wyb(s) ? 'var(--accent-soft)' : 'url(#rz-eps)' }} />)}
+                </g>
+              );
+            })()}
             {rz.otwory.map((o) => {
               const s = rz.sciany.find((x) => x.id === o.scianaId); if (!s) return null;
               const pts = obrysOtworu(o, s); const a = ek(pts[0]), b = ek(pts[1]), c = ek(pts[2]), d = ek(pts[3]);

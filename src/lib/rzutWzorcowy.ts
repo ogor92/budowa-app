@@ -6,6 +6,7 @@ import { dlugosc } from './rzut';
  * Dom w anyżku 7 (E), Archon: wymiary w cm z rzutów na archon.pl (parter 900 × 1200 z wcięciem 80 cm przy wejściu,
  * poddasze 900 × 1200). Ściany zewn. 44 cm (24 + 20), działowe 12 cm, nośna przy łazience parteru 24 cm.
  * Wymiary pomieszczeń w świetle konstrukcji (bez tynku) – metraże z karty są po tynku, więc wychodzą o 2–4% mniejsze.
+ * Końce ścian dochodzą do lica ściany poprzecznej (ściana jest przedłużana o pół swojej grubości), żeby nic nie wystawało.
  * Położenie drzwi wewnętrznych odczytane z rysunku (± kilka cm) – do przesunięcia w programie.
  */
 
@@ -28,9 +29,9 @@ const PARTER: Szablon = {
     /* 8 */ [498, 392, 856, 392, 'dzialowa'], // pokój | korytarz, spiżarnia
     /* 9 */ [632, 398, 632, 604, 'dzialowa'], // spiżarnia (lewa)
     /* 10 */ [595, 604, 856, 604, 'dzialowa'], // spiżarnia | łazienka
-    /* 11 */ [595, 604, 595, 789, 'nosna'], // korytarz | łazienka (24)
-    /* 12 */ [392, 777, 607, 777, 'nosna'], // korytarz | wiatrołap (24)
-    /* 13 */ [398, 789, 398, 1076, 'dzialowa'], // kuchnia | wiatrołap
+    /* 11 */ [595, 610, 595, 777, 'nosna'], // korytarz | łazienka (24)
+    /* 12 */ [404, 777, 595, 777, 'nosna'], // korytarz | wiatrołap (24)
+    /* 13 */ [398, 771, 398, 1076, 'dzialowa'], // kuchnia | wiatrołap
     /* 14 */ [607, 801, 856, 801, 'dzialowa'], // łazienka | kotłownia
     /* 15 */ [601, 789, 601, 1076, 'dzialowa'], // wiatrołap | kotłownia
   ],
@@ -45,8 +46,8 @@ const PARTER: Szablon = {
     [2, 'drzwi', 878 - 746, 90, 210], // kotłownia z zewnątrz
     [8, 'drzwi', 567 - 498, 90, 200], // pokój
     [9, 'drzwi', 449 - 398, 80, 200], // spiżarnia
-    [11, 'drzwi', 664 - 604, 80, 200], // łazienka
-    [12, 'drzwi', 527 - 392, 80, 200], // wiatrołap
+    [11, 'drzwi', 664 - 610, 80, 200], // łazienka
+    [12, 'drzwi', 527 - 404, 80, 200], // wiatrołap
     [15, 'drzwi', 960 - 789, 80, 200], // kotłownia
   ],
   pokoje: [
@@ -71,13 +72,13 @@ const PODDASZE: Szablon = {
     /* 4 */ [450, 44, 450, 392, 'dzialowa'], // pokój | pokój
     /* 5 */ [44, 392, 856, 392, 'dzialowa'],
     /* 6 */ [323, 398, 323, 593, 'dzialowa'], // pralnia (prawa)
-    /* 7 */ [44, 599, 433, 599, 'dzialowa'], // pralnia | garderoba
-    /* 8 */ [427, 605, 427, 757, 'dzialowa'], // garderoba (prawa)
-    /* 9 */ [44, 763, 402, 763, 'dzialowa'], // garderoba | pokój
+    /* 7 */ [44, 599, 427, 599, 'dzialowa'], // pralnia | garderoba
+    /* 8 */ [427, 605, 427, 763, 'dzialowa'], // garderoba (prawa)
+    /* 9 */ [44, 763, 427, 763, 'dzialowa'], // garderoba | pokój
     /* 10 */ [396, 769, 396, 1156, 'dzialowa'], // pokój | pokój
     /* 11 */ [402, 878, 856, 878, 'dzialowa'], // korytarz | pokój
     /* 12 */ [576, 610, 576, 872, 'dzialowa'], // łazienka (lewa)
-    /* 13 */ [570, 604, 856, 604, 'dzialowa'], // schody | łazienka
+    /* 13 */ [576, 604, 856, 604, 'dzialowa'], // schody | łazienka
   ],
   otwory: [
     [0, 'okno', 279 - 22, 180, 230],

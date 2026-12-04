@@ -305,8 +305,8 @@ a.btn { text-decoration: none; }
 @media (max-width: 760px) { .span3 { grid-column: span 6; } .add-grid.expense { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 
 /* Rzut 2D */
-:root { --wall-zewn: #334155; --wall-nosna: #475569; --wall-dzialowa: #64748B; --wall-edge: #0E7490; --room-fill: rgba(255, 255, 255, 0.9); --canvas-dot: #CBD5E1; --woda-zimna: #0369A1; --woda-ciepla: #BE123C; --kanal: #8A6A3F; }
-:root[data-theme='dark'] { --wall-zewn: #0B111C; --wall-nosna: #0B111C; --wall-dzialowa: #0E1626; --wall-edge: #22D3EE; --room-fill: rgba(15, 23, 42, 0.72); --canvas-dot: #16233A; --woda-zimna: #38BDF8; --woda-ciepla: #FB7185; --kanal: #C8A57A; }
+:root { --wall-zewn: #3F4A5A; --wall-nosna: #3F4A5A; --wall-dzialowa: #B8C2CF; --wall-eps-bg: #FFFFFF; --wall-eps-line: #8A96A6; --wall-edge: #0E7490; --room-fill: rgba(255, 255, 255, 0.9); --canvas-dot: #CBD5E1; --woda-zimna: #0369A1; --woda-ciepla: #BE123C; --kanal: #8A6A3F; }
+:root[data-theme='dark'] { --wall-zewn: #1B5563; --wall-nosna: #1B5563; --wall-dzialowa: #2A3F52; --wall-eps-bg: #0B111C; --wall-eps-line: #2B6F80; --wall-edge: #22D3EE; --room-fill: rgba(15, 23, 42, 0.72); --canvas-dot: #16233A; --woda-zimna: #38BDF8; --woda-ciepla: #FB7185; --kanal: #C8A57A; }
 .editor { flex: 999 1 560px; min-width: 0; display: flex; height: 100%; min-height: 0; }
 .tool-rail { flex: 0 0 72px; padding: 12px 8px; background: var(--glass); backdrop-filter: blur(14px); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .tool { width: 56px; height: 56px; border: 0; border-radius: 8px; background: transparent; color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; cursor: pointer; }

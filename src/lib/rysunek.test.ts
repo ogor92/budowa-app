@@ -58,3 +58,16 @@ describe('napis pokoju', () => {
     expect(q.x < 1 || q.y < 1).toBe(true);
   });
 });
+
+describe('ściana zewnętrzna: mur + ocieplenie', () => {
+  it('ocieplenie od strony bez pokoju (także we wcięciu obrysu)', async () => {
+    const { warstwyScianyZewn } = await import('./rysunek');
+    const w = warstwyScianyZewn(sc('x', 0, 0, 10, 0), { x: 5, y: 4 });
+    expect(Math.min(...w.eps.map((p) => p.y))).toBeCloseTo(-0.22, 6); // na zewnątrz (y < 0)
+    expect(Math.max(...w.mur.map((p) => p.y))).toBeCloseTo(0.22, 6);
+    // ściana we wcięciu: środek budynku po prawej, ale pokój po lewej → ocieplenie po prawej
+    const sc2 = sc('y', 4, 0, 4, 2);
+    const w2 = warstwyScianyZewn(sc2, { x: 6, y: 1 }, 0.2, [{ id: 'k', nazwa: 'Kuchnia', punkty: prost(0, 0, 3.78, 2) }]);
+    expect(Math.max(...w2.eps.map((p) => p.x))).toBeCloseTo(4.22, 6);
+  });
+});

@@ -35,3 +35,22 @@ describe('rzut wzorcowy Dom w anyżku 7 (E)', () => {
     expect(rzutWzorcowy('inny', 'parter', pustyRzut('inny', 'parter'))).toBeNull();
   });
 });
+
+describe('rzut wzorcowy: ściany nie wystają', () => {
+  it('koniec każdej ściany (z przedłużeniem o pół grubości) leży w innej ścianie', async () => {
+    const { obrysSciany, punktWWielokacie, TYPY_SCIAN } = await import('./rzut');
+    for (const k of ['parter', 'poddasze'] as const) {
+      const r = rzutWzorcowy('dom-w-anyzku-7e', k, pustyRzut('dom-w-anyzku-7e', k))!;
+      for (const s of r.sciany) {
+        if (s.typ === 'zewn') continue;
+        const t = TYPY_SCIAN[s.typ].grubosc / 2 - 0.001, l = Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y);
+        const ux = (s.b.x - s.a.x) / l, uy = (s.b.y - s.a.y) / l;
+        for (const [p, z] of [[s.a, -1], [s.b, 1]] as const) {
+          const koniec = { x: p.x + ux * t * z, y: p.y + uy * t * z };
+          const inna = r.sciany.some((o) => o.id !== s.id && punktWWielokacie(koniec, obrysSciany(o)));
+          expect(inna, `${k} ${s.id} ${z < 0 ? 'a' : 'b'}`).toBe(true);
+        }
+      }
+    }
+  });
+});
