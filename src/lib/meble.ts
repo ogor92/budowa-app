@@ -30,12 +30,25 @@ export const MEBLE: Record<RodzajMebla, TypMebla> = {
   fotel: { nazwa: 'Fotel', rozmiary: [[0.8, 0.85]], domyslny: 0, wys: 0.9, opis: zwykly },
   stol: { nazwa: 'Stół', rozmiary: [[1.2, 0.8], [1.6, 0.9], [2, 1]], domyslny: 1, wys: 0.75, przod: 0.75, tyl: 0.75, opis: zwykly },
   rtv: { nazwa: 'Szafka RTV', rozmiary: [[1.6, 0.4], [1.8, 0.4], [2, 0.45]], domyslny: 1, wys: 0.5, opis: zwykly },
+  // Kuchnia: wysokość z blatem 90 cm, głębokość 60; przed zabudową min. 90 cm (dwie osoby się miną, otwarta zmywarka/piekarnik).
+  kSzafka: { nazwa: 'Szafka dolna', rozmiary: [[0.3, 0.6], [0.4, 0.6], [0.5, 0.6], [0.6, 0.6], [0.8, 0.6]], domyslny: 3, wys: 0.9, przod: 0.9, opis: zwykly },
+  kSzuflady: { nazwa: 'Szafka z szufladami', rozmiary: [[0.4, 0.6], [0.6, 0.6], [0.8, 0.6]], domyslny: 1, wys: 0.9, przod: 0.9, opis: zwykly },
+  kZlew: { nazwa: 'Zlew w szafce', rozmiary: [[0.6, 0.6], [0.8, 0.6], [1, 0.6]], domyslny: 1, wys: 0.9, przod: 0.9, opis: zwykly },
+  kPlyta: { nazwa: 'Płyta z piekarnikiem', rozmiary: [[0.6, 0.6], [0.9, 0.6]], domyslny: 0, wys: 0.9, przod: 0.9, opis: zwykly },
+  kLodowka: { nazwa: 'Lodówka', rozmiary: [[0.6, 0.65], [0.7, 0.7], [0.9, 0.7]], domyslny: 0, wys: 1.85, przod: 0.9, opis: zwykly },
+  krzeslo: { nazwa: 'Krzesło', rozmiary: [[0.45, 0.5]], domyslny: 0, wys: 0.9, opis: zwykly },
 };
+
+/** Krzesło może stać przy stole/biurku (wsunięte pod blat) – nie blokuje ich miejsca i na nie „nie nachodzi”. */
+const przyBlacie = (a: RodzajMebla, b: RodzajMebla) => (a === 'krzeslo' && (b === 'stol' || b === 'biurko')) || (b === 'krzeslo' && (a === 'stol' || a === 'biurko'));
+const KUCHNIA: ReadonlySet<RodzajMebla> = new Set(['kSzafka', 'kSzuflady', 'kZlew', 'kPlyta', 'kLodowka']);
 
 export const KATEGORIE_MEBLI: [string, RodzajMebla[]][] = [
   ['Sypialnia', ['lozko2', 'lozko1', 'szafa', 'nocna', 'komoda']],
   ['Salon', ['sofa', 'fotel', 'stol', 'rtv', 'regal']],
-  ['Biuro', ['biurko', 'regal', 'komoda']],
+  ['Kuchnia', ['kSzafka', 'kSzuflady', 'kZlew', 'kPlyta', 'kLodowka']],
+  ['Jadalnia', ['stol', 'krzeslo', 'komoda', 'regal']],
+  ['Biuro', ['biurko', 'krzeslo', 'regal', 'komoda']],
   ['Dziecięcy', ['lozko1', 'biurko', 'szafa', 'regal']],
 ];
 
@@ -87,7 +100,7 @@ export const pokojMebla = (m: Pick<Mebel, 'x' | 'y'>, rz: Pick<Rzut, 'pokoje'>):
 /** Wolne miejsce przed bokiem mebla (m): najkrótszy z 5 promieni do ściany pokoju albo innego mebla (max 5 m). */
 export function wolneMiejsce(m: Mebel, bok: Bok, rz: Pick<Rzut, 'pokoje' | 'meble'>): number {
   const pok = pokojMebla(m, rz);
-  const odc: Odcinek[] = [...(pok ? krawedzie(pok.punkty) : []), ...(rz.meble ?? []).filter((x) => x.id !== m.id).flatMap((x) => krawedzie(rogiMebla(x)))];
+  const odc: Odcinek[] = [...(pok ? krawedzie(pok.punkty) : []), ...(rz.meble ?? []).filter((x) => x.id !== m.id && !przyBlacie(m.rodzaj, x.rodzaj)).flatMap((x) => krawedzie(rogiMebla(x)))];
   const s = bokMebla(m, bok);
   let min = 5;
   for (const k of [0.04, 0.27, 0.5, 0.73, 0.96]) {
@@ -111,7 +124,7 @@ export function kontroleMebla(m: Mebel, rz: Rzut): Kontrola[] {
   const poza = rogi.some((q) => !punktWWielokacie(q, pok.punkty) && !krawedzie(pok.punkty).some(([a, b]) => rzutNaOdcinek(q, a, b).odl < 0.01));
   if (poza) wynik.push({ ok: false, tekst: `Wystaje poza pokój ${pok.nazwa} albo wchodzi w ścianę.` });
   for (const x of rz.meble ?? []) {
-    if (x.id === m.id) continue;
+    if (x.id === m.id || przyBlacie(m.rodzaj, x.rodzaj)) continue;
     if (wspolne(pud, pudelkoMebla(x)) > 1e-4) wynik.push({ ok: false, tekst: `Nachodzi na: ${MEBLE[x.rodzaj].nazwa.toLowerCase()}.` });
   }
   for (const o of rz.otwory) {
@@ -128,7 +141,7 @@ export function kontroleMebla(m: Mebel, rz: Rzut): Kontrola[] {
       wynik.push({ ok: d >= t.boki - 0.005, tekst: `Dojście z boku: ${cm(d)} cm (min. ${cm(t.boki)})`, bok, odl: d });
     } else { wymog('lewo', t.boki, 'Przejście z lewej'); wymog('prawo', t.boki, 'Przejście z prawej'); }
   }
-  if (t.przod) wymog('przod', t.przod, m.rodzaj.startsWith('lozko') ? 'Przejście w nogach' : m.rodzaj === 'biurko' ? 'Miejsce na krzesło' : 'Miejsce z przodu');
+  if (t.przod) wymog('przod', t.przod, m.rodzaj.startsWith('lozko') ? 'Przejście w nogach' : m.rodzaj === 'biurko' ? 'Miejsce na krzesło' : m.rodzaj === 'kLodowka' ? 'Miejsce na otwarcie drzwi' : KUCHNIA.has(m.rodzaj) ? 'Miejsce przed blatem' : 'Miejsce z przodu');
   if (t.tyl) wymog('tyl', t.tyl, 'Miejsce z tyłu');
   // Poddasze: wysokość pod skosem w narożnikach; łóżko – czy da się usiąść przy wezgłowiu.
   const ok = rz.kondygnacja === 'poddasze' ? okapy(rz) : null;
@@ -155,7 +168,7 @@ const OBROT_TYLU: [Punkt, Mebel['obrot']][] = [[{ x: 0, y: -1 }, 0], [{ x: 1, y:
  * `obracaj` – można obrócić mebel tyłem do ściany (wstawianie); bez tego tylko ściana za tyłem mebla.
  * Bez ściany w pobliżu – siatka 5 cm.
  */
-export function dosun(m: Mebel, rz: Pick<Rzut, 'pokoje'>, opcje: { obracaj: boolean; prog?: number }): Mebel {
+export function dosun(m: Mebel, rz: Pick<Rzut, 'pokoje' | 'meble'>, opcje: { obracaj: boolean; prog?: number }): Mebel {
   const prog = opcje.prog ?? 0.4, siatka = (v: number) => Math.round(v * 20) / 20;
   const pok = pokojMebla(m, rz);
   const naSiatce = { ...m, x: siatka(m.x), y: siatka(m.y) };
@@ -181,7 +194,36 @@ export function dosun(m: Mebel, rz: Pick<Rzut, 'pokoje'>, opcje: { obracaj: bool
     const nowy = pion ? { ...mm, x: a.x + n.x * pol, y: siatka(m.y) } : { ...mm, y: a.y + n.y * pol, x: siatka(m.x) };
     if (!best || d < best.d) best = { m: nowy, d };
   }
-  return best?.m ?? naSiatce;
+  return best ? dosunBokiem(best.m, pok, rz.meble ?? []) : naSiatce;
+}
+
+/**
+ * Mebel przy ścianie – bokiem do sąsiedniego mebla stojącego przy tej samej ścianie albo do ściany w narożniku, gdy jest bliżej niż 10 cm
+ * (szafki kuchenne stają równo jedna przy drugiej, bez szpar 1–4 cm z siatki).
+ */
+export function dosunBokiem(m: Mebel, pok: Pokoj, meble: Mebel[], prog = 0.1): Mebel {
+  const wzdX = m.obrot === 0 || m.obrot === 180; // mebel stoi przy ścianie poziomej – boki w osi x
+  const os: 'x' | 'y' = wzdX ? 'x' : 'y', pol = m.szer / 2, c = m[os];
+  const linie: number[] = pok.punkty.map((q) => q[os]);
+  const pud = pudelkoMebla(m);
+  for (const x of meble) {
+    if (x.id === m.id) continue;
+    const p = pudelkoMebla(x);
+    // sąsiad w tym samym pasie (zachodzi w osi prostopadłej)
+    const nak = wzdX ? Math.min(p.y1, pud.y1) - Math.max(p.y0, pud.y0) : Math.min(p.x1, pud.x1) - Math.max(p.x0, pud.x0);
+    if (nak > 0.05) linie.push(wzdX ? p.x0 : p.y0, wzdX ? p.x1 : p.y1);
+  }
+  let best: number | null = null;
+  for (const l of linie) for (const nowy of [l + pol, l - pol]) {
+    const d = Math.abs(nowy - c);
+    if (d > 1e-9 && d < prog && (best === null || d < Math.abs(best - c))) best = nowy;
+  }
+  if (best === null) return m;
+  const w = { ...m, [os]: Math.round(best * 1000) / 1000 };
+  // nie wjeżdżaj na sąsiada ani poza pokój
+  if (meble.some((x) => x.id !== m.id && !przyBlacie(m.rodzaj, x.rodzaj) && wspolne(pudelkoMebla(w), pudelkoMebla(x)) > 1e-4)) return m;
+  if (!rogiMebla(w).every((q) => punktWWielokacie(q, pok.punkty) || krawedzie(pok.punkty).some(([a, b]) => rzutNaOdcinek(q, a, b).odl < 0.005))) return m;
+  return w;
 }
 
 /* ── kosztorys ── */

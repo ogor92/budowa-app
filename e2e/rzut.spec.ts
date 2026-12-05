@@ -153,3 +153,27 @@ test('Meble: cena przy meblu → kosztorys (etap Wykończenie)', async ({ page }
   await page.screenshot({ path: 'test-results/zrzuty/kosztorys-meble.png' });
   expect(bledy, bledy.join('\n')).toEqual([]);
 });
+
+test('Meble: kuchnia – szafki w rzędzie przy ścianie, 3D kuchni', async ({ page }) => {
+  const bledy: string[] = [];
+  await otworzRzut(page, 'parter', bledy);
+  const kuch = (await page.locator('svg text', { hasText: 'Kuchnia' }).first().boundingBox())!;
+  await page.getByRole('tab', { name: 'Meble' }).click();
+  await page.getByRole('button', { name: 'Kuchnia', exact: true }).click();
+  const x = kuch.x + kuch.width / 2 - 66, y0 = kuch.y + kuch.height / 2; // ok. 25 cm od lewej ściany, z dala od górnej
+  for (const [n, dy] of [['Zlew w szafce', 0], ['Płyta z piekarnikiem', 30], ['Szafka z szufladami', 56], ['Lodówka', -34]] as [string, number][]) {
+    await page.getByRole('button', { name: new RegExp(n) }).click();
+    await page.mouse.click(x, y0 + dy);
+    await page.waitForTimeout(150);
+  }
+  const panel = page.getByRole('complementary', { name: 'Właściwości' });
+  await expect(panel.getByRole('heading', { name: 'Lodówka' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: '270°' })).toHaveAttribute('aria-pressed', 'true'); // tyłem do lewej ściany
+  await expect(panel.getByText(/Nachodzi/)).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/zrzuty/kuchnia-rzut.png' });
+  await panel.getByRole('button', { name: 'Podgląd 3D pokoju' }).click();
+  await expect(page.locator('.p3d-head')).toContainText('Kuchnia');
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: 'test-results/zrzuty/kuchnia-3d.png' });
+  expect(bledy, bledy.join('\n')).toEqual([]);
+});

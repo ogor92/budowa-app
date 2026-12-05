@@ -100,3 +100,26 @@ describe('meble w kosztorysie', () => {
     expect(pozycjeMebli([m('a', 'szafa', 2, 0.6, 0, '2026-12-05')], 'parter')[0].cenaGrosze).toBeNull();
   });
 });
+
+describe('kuchnia i krzesła', () => {
+  it('szafki dolne: pierwsza dosuwa się bokiem do narożnika, druga – do pierwszej (bez szpar z siatki)', () => {
+    const s1 = dosun(nowyMebel('kSzafka', { x: 0.82, y: 0.76 }, 's1'), { pokoje: [pokoj], meble: [] }, { obracaj: true });
+    expect(s1).toMatchObject({ obrot: 0 });
+    expect(s1.y).toBeCloseTo(0.74, 9); // tyłem do górnej ściany (gł. 60)
+    expect(s1.x).toBeCloseTo(0.74, 9); // lewy bok przy ścianie 0,44
+    const s2 = dosun(nowyMebel('kSzafka', { x: 1.37, y: 0.76 }, 's2'), { pokoje: [pokoj], meble: [s1] }, { obracaj: true });
+    expect(s2.x).toBeCloseTo(1.34, 9); // lewy bok przy prawym boku pierwszej (1,04)
+  });
+  it('krzesło wsunięte pod stół: bez kolizji i nie zabiera miejsca przed stołem', () => {
+    const stol: Mebel = { ...nowyMebel('stol', { x: 2.44, y: 2.15 }, 't'), obrot: 0 };
+    const krz: Mebel = { ...nowyMebel('krzeslo', { x: 2.44, y: 2.75 }, 'k'), obrot: 0 };
+    const r = rzut([stol, krz]);
+    expect(kontroleMebla(stol, r).every((k) => k.ok)).toBe(true);
+    expect(kontroleMebla(krz, r).some((k) => /Nachodzi/.test(k.tekst))).toBe(false);
+  });
+  it('przed zabudową kuchenną min. 90 cm, lodówka – miejsce na drzwi', () => {
+    const r = rzut([{ ...nowyMebel('kZlew', { x: 2, y: 0.74 }, 'z') }, { ...nowyMebel('kLodowka', { x: 3.5, y: 0.765 }, 'l') }]);
+    expect(kontroleMebla(r.meble![0], r).find((k) => k.bok === 'przod')!.tekst).toMatch(/^Miejsce przed blatem: \d+ cm \(min\. 90\)$/);
+    expect(kontroleMebla(r.meble![1], r).find((k) => k.bok === 'przod')!.tekst).toMatch(/^Miejsce na otwarcie drzwi/);
+  });
+});

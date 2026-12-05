@@ -1066,9 +1066,15 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
                   pod.forEach(([x0, x1], i) => szczegoly.push(<path key={`p${i}`} d={lok(m, x0, -b + 0.08, x1, -b + 0.4)} style={kres} />));
                   const l1 = ek(punktMebla(m, -a, -b + 0.52)), l2 = ek(punktMebla(m, a, -b + 0.52));
                   szczegoly.push(<line key="k" x1={l1.x} y1={l1.y} x2={l2.x} y2={l2.y} style={kres} />);
-                } else if (m.rodzaj === 'szafa' || m.rodzaj === 'komoda' || m.rodzaj === 'rtv' || m.rodzaj === 'regal') {
+                } else if (['szafa', 'komoda', 'rtv', 'regal', 'kSzafka', 'kSzuflady', 'kZlew', 'kPlyta', 'kLodowka'].includes(m.rodzaj)) {
                   const l1 = ek(punktMebla(m, -a, b - 0.06)), l2 = ek(punktMebla(m, a, b - 0.06));
                   szczegoly.push(<line key="f" x1={l1.x} y1={l1.y} x2={l2.x} y2={l2.y} style={kres} />);
+                  if (m.rodzaj === 'kSzuflady') for (const y of [-b / 3, b / 3]) { const p1 = ek(punktMebla(m, -a + 0.06, y)), p2 = ek(punktMebla(m, a - 0.06, y)); szczegoly.push(<line key={`s${y}`} x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} style={{ ...kres, strokeDasharray: '3 3' }} />); }
+                  if (m.rodzaj === 'kZlew') szczegoly.push(<path key="z" d={lok(m, -a + 0.08, -b + 0.1, a - 0.08, b - 0.14)} style={kres} />);
+                  if (m.rodzaj === 'kPlyta') for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const c = ek(punktMebla(m, (x * a) / 2, (y * (b - 0.03)) / 2 - 0.03)); szczegoly.push(<circle key={`p${x}${y}`} cx={c.x} cy={c.y} r={0.09 * widok.zoom} style={kres} />); }
+                  if (m.rodzaj === 'kLodowka') { const p1 = ek(punktMebla(m, -a, -b)), p2 = ek(punktMebla(m, a, b - 0.06)); szczegoly.push(<line key="x" x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} style={kres} />); }
+                } else if (m.rodzaj === 'krzeslo') {
+                  szczegoly.push(<path key="o" d={lok(m, -a, -b, a, -b + 0.08)} style={kres} />);
                 } else if (m.rodzaj === 'sofa' || m.rodzaj === 'fotel') {
                   szczegoly.push(<path key="o" d={lok(m, -a, -b, a, -b + 0.2)} style={kres} />);
                   szczegoly.push(<path key="l" d={lok(m, -a, -b + 0.2, -a + 0.16, b)} style={kres} />);
