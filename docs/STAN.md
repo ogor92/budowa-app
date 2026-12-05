@@ -1,6 +1,6 @@
 # Stan projektu
 
-Ostatnia aktualizacja: 05.12.2026, 13:55 (wersja 0.16.1)
+Ostatnia aktualizacja: 05.12.2026, 14:05 (wersja 0.17.0)
 
 ## Zrobione
 - Szkielet PWA (React + TS + Vite, vite-plugin-pwa, ikony, manifest).
@@ -71,7 +71,9 @@ Ostatnia aktualizacja: 05.12.2026, 13:55 (wersja 0.16.1)
   - (3) Porównanie z Archon: zamiast ostatniego uruchomienia – suma wyników kalkulatorów, których pozycje są w kosztorysie (`wynikiWKosztorysie` po `calcRunId`; parter + poddasze się sumują, usunięte się nie liczą). Mur i styropian porównywane w m² (bloczki ÷ szt./m² typu, paczki × 0,3 ÷ grubość), więc inny bloczek / grubość też działa (dopisek „u Ciebie: …”). `IlosciBiura.bloczkiNaM2` (6,4) i `epsGrubosc` (0,2) – domyślne dla projektu. Test e2e `e2e/porownanie.spec.ts`.
   - (4) Rozdzielacz wody: osobno zimna (obwód na grupę punktów – tak prowadzone są rury) i ciepła (tylko grupy z punktem ciepłej wody). Uwaga: obwody są na grupę (pomieszczenie), nie na punkt – to zamierzone (w grupie trójniki).
   - (5) Kopia: `odczytajKopie` sprawdza rzuty (ściany, otwory, pokoje, meble, wysokość) i liczby (NaN zapisany w JSON = null → odrzucony).
-- Potem do wyboru: 3D jednego pokoju ze skosem dachu, cena mebla do kosztorysu.
+- 0.17.0 (05.12): PODGLĄD 3D POKOJU (makieta zaakceptowana 05.12, drugi ekran: https://claude.ai/artifact/69Arjsi2WepSDB49y4oyqW). Warstwa Meble → zaznacz mebel → „Podgląd 3D pokoju” (główny przycisk; poza pokojem – „Pokaż w 3D” całej kondygnacji). `src/ui/Pokoj3D.tsx` + logika `src/lib/pokoj3d.ts` (5 testów): sufit = min(płaski `wysokosc`, skos od ścianki kolankowej) – ściany mają górną krawędź po skosie, sufit poddasza przezroczysty, załamanie skos/płaski linią przerywaną; okna (parapet 0,9 m, okno ≥ 2 m od podłogi) i drzwi w ścianach pokoju; meble jako modele, za wysokie pod skosem – czerwona ramka; bursztynowe miary (najniższa ściana, płaski sufit) jako etykiety HTML; ściana od strony kamery chowana; widoki Obróć / Z góry / Z wejścia (kamera w drzwiach na 1,6 m). Prawy panel `PanelPokoju3D`: W pokoju (meble zgrupowane, wysokie z wysokością), Wysokości (skos z karty, najniżej / płaski sufit, wysokie meble mieszczą się czy nie), „Wróć do rzutu”. Uwaga: w programie kalenica Dom w anyżku 7 (E) jest „pionowa” (wzdłuż 12 m) – okapy przy x = 0,44 / 8,56, okna 180/230 poddasza są w ścianach szczytowych.
+  - Nie zrobione: wejście do podglądu 3D z warstwy Ściany (klik w pokój), skosy w 3D całej kondygnacji (tam dalej prostokątne ściany).
+- Potem do wyboru: cena mebla do kosztorysu, kuchnia (szafki, lodówka, płyta) i krzesła przy stole.
 - 0.14.2 (05.12): testy w przeglądarce – Playwright (`npm run test:e2e`, `e2e/rzut.spec.ts`, `playwright.config.ts`; w CI po buildzie, zrzuty jako artefakt „zrzuty-rzutu”). Test otwiera rzut parteru i poddasza wbudowanego projektu: brak błędów w konsoli, wzór z karty wstawiony sam, napisy nie nachodzą na siebie, osobna historia cofania kondygnacji; zrzut do obejrzenia. Lokalnie w sesji Claude: `PW_CHROME=/usr/bin/google-chrome npm run test:e2e`.
   - Świeży projekt (brak rekordu rzutu) otwierał PUSTY rzut z „Wgraj zrzut” zamiast wzoru z karty – poprawione (`Rzut.tsx`).
   - Błędy z przeglądu Gemini (02.12): (1) zapas 3% liczony w wartości pozycji (`iloscZZapasem`, `wartoscPozycji`), sumach, Pulpicie, Excelu (formuła ×1,03) i wydruku, w tabeli dopisek „+3% zapasu = …”; (2) Rozpoznaj – przerwa dodana przy domykaniu ściany (4b, `Przerwa.domkniecie`) bez łuku skrzydła nie jest drzwiami; (6) `key` dla `RzutDomu` (historia cofania była już czyszczona – key resetuje resztę stanu).
