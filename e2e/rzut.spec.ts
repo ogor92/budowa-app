@@ -41,3 +41,30 @@ for (const k of ['parter', 'poddasze'] as const) {
     expect(n.wynik, n.wynik.join('\n')).toEqual([]);
   });
 }
+
+test('Parter i Poddasze mają osobną historię cofania', async ({ page }) => {
+  const bledy: string[] = [];
+  await otworzRzut(page, 'parter', bledy);
+  const zestawienie = () => page.locator('text=Zestawienie · parter').locator('xpath=..').innerText();
+  const przed = await zestawienie();
+  // Nowa ściana na parterze (narzędzie Ściana, przeciągnięcie w pustym miejscu obok rzutu).
+  await page.keyboard.press('w');
+  const plotno = page.locator('svg').filter({ has: page.locator('text') }).first();
+  const b = (await plotno.boundingBox())!;
+  await page.mouse.move(b.x + 60, b.y + b.height - 120);
+  await page.mouse.down();
+  await page.mouse.move(b.x + 160, b.y + b.height - 120, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(600);
+  const po = await zestawienie();
+  expect(po).not.toEqual(przed);
+  // Poddasze: Ctrl+Z nie może cofnąć ściany narysowanej na parterze.
+  await page.getByRole('tab', { name: 'Poddasze' }).click();
+  await page.waitForTimeout(800);
+  await page.keyboard.press('Control+z');
+  await page.waitForTimeout(800);
+  await page.getByRole('tab', { name: 'Parter' }).click();
+  await page.waitForTimeout(1200);
+  expect(await zestawienie()).toEqual(po);
+  expect(bledy, bledy.join('\n')).toEqual([]);
+});

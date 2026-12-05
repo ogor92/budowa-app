@@ -74,7 +74,7 @@ export function App() {
         {strona === 'pulpit' && <Pulpit idz={idz} />}
         {strona === 'kalkulatory' && <Kalkulator key={kalk ?? 'bloczki'} id={kalk} idzDo={(id) => idz('kalkulatory', id)} poZapisie={oznaczZapis} />}
         {strona === 'kosztorys' && <Kosztorys idz={idz} poZapisie={oznaczZapis} />}
-        {strona === 'rzut' && <RzutDomu kondygnacja={kalk === 'poddasze' ? 'poddasze' : 'parter'} idz={idz} poZapisie={oznaczZapis} />}
+        {strona === 'rzut' && <RzutDomu key={kalk === 'poddasze' ? 'poddasze' : 'parter'} kondygnacja={kalk === 'poddasze' ? 'poddasze' : 'parter'} idz={idz} poZapisie={oznaczZapis} />}
         {strona === 'budzet' && <Budzet widok={kalk === 'harmonogram' ? 'harmonogram' : 'budzet'} idz={idz} poZapisie={oznaczZapis} />}
         {strona === 'porownanie' && <Porownanie idz={idz} />}
         {strona === 'ustawienia' && <Ustawienia poZapisie={oznaczZapis} />}
