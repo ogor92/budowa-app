@@ -16,7 +16,8 @@ import { PanelElektryki } from '../ui/PanelElektryki';
 import { WidokSciany } from '../ui/WidokSciany';
 import { czynnikiWKZKarty, dlLamanej, kanalizacja as liczKan, kontrole as kontroleWK, najblizszeWyjscie, NAZWY_PRZ, punktPrz, punktWyjscia, punktZrodla, SKROT_PRZ, uzasadnienieWK, woda as liczWode, zaproponujWK, zestawienieWK, type CzynnikiWK, type InstalacjaWK, type RodzajPrz } from '../lib/wodkan';
 import { PanelWodKan } from '../ui/PanelWodKan';
-import { PanelMebli } from '../ui/PanelMebli';
+import { PanelMebli, PanelPokoju3D } from '../ui/PanelMebli';
+import { Pokoj3D } from '../ui/Pokoj3D';
 import { dosun, KATEGORIE_MEBLI, kontroleMebla, MEBLE, nowyMebel, pudelkoMebla, punktMebla, rogiMebla, bokMebla } from '../lib/meble';
 import { Kondygnacja3D } from '../ui/Kondygnacja3D';
 import { bezSierot } from '../lib/spojnosc';
@@ -65,6 +66,9 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   /** Które branże widać na rzucie (aktywna warstwa zawsze; pozostałe przygaszone jak kalka). */
   const [pokaz, setPokaz] = useState({ kon: true, el: true, woda: true, kan: true, meble: true });
   const [widok3d, setWidok3d] = useState(false);
+  /** Podgląd 3D jednego pokoju (id pokoju); null = 3D całej kondygnacji. */
+  const [pokoj3d, setPokoj3d] = useState<string | null>(null);
+  useEffect(() => { setPokoj3d(null); }, [kondygnacja]);
   /** Rysunek: linie dachu, osie; podkład (zrzut z karty) widoczny pod ścianami tylko na życzenie – rzut ma być czysty. */
   const [rys, setRys] = useState({ dach: false, osie: false, podklad: false });
   const [czynnikiWK, setCzynnikiWKStan] = useState<CzynnikiWK>(() => PROJEKT.wodkan ?? czynnikiWKZKarty(PROJEKT.konstrukcja));
@@ -759,6 +763,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   const pokazEl = warstwa === 'el' || (pokaz.el && instEl.urzadzenia.length > 0);
   const trasyEl = pokazEl ? liczTrasy(instEl, rz, czynniki) : [];
   const zestEl = warstwa === 'el' ? zestawienieEl(trasyEl, instEl, rz, czynniki) : [];
+  const pok3d = widok3d && pokoj3d ? rz.pokoje.find((p) => p.id === pokoj3d) : undefined;
   const trasyEl3d = widok3d && pokaz.el && !pokazEl ? liczTrasy(instEl, rz, czynniki) : trasyEl;
   const scianaWidoku = scianaEl ? rz.sciany.find((x) => x.id === scianaEl.id) : undefined;
   const kartaK = kartaPomieszczen(rz.kondygnacja);
@@ -848,8 +853,8 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
               {(['parter', 'poddasze'] as const).map((k) => <button key={k} type="button" role="tab" aria-selected={kondygnacja === k} aria-pressed={kondygnacja === k} onClick={() => idz('rzut', k)}>{k === 'parter' ? 'Parter' : 'Poddasze'}</button>)}
             </div>
             <div className="seg" role="tablist" aria-label="Widok">
-              <button type="button" role="tab" aria-selected={!widok3d} aria-pressed={!widok3d} onClick={() => setWidok3d(false)}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M2 2h12v12H2zM2 8h6V2" /></svg>Rzut</button>
-              <button type="button" role="tab" aria-selected={widok3d} aria-pressed={widok3d} disabled={!rz.sciany.length} onClick={() => { setWidok3d(true); setScianaEl(null); }}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M8 1.5l6 3.25v6.5L8 14.5l-6-3.25v-6.5zM8 8l6-3.25M8 8v6.5M8 8L2 4.75" /></svg>3D</button>
+              <button type="button" role="tab" aria-selected={!widok3d} aria-pressed={!widok3d} onClick={() => { setWidok3d(false); setPokoj3d(null); }}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M2 2h12v12H2zM2 8h6V2" /></svg>Rzut</button>
+              <button type="button" role="tab" aria-selected={widok3d} aria-pressed={widok3d} disabled={!rz.sciany.length} onClick={() => { setWidok3d(true); setPokoj3d(null); setScianaEl(null); }}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M8 1.5l6 3.25v6.5L8 14.5l-6-3.25v-6.5zM8 8l6-3.25M8 8v6.5M8 8L2 4.75" /></svg>3D</button>
             </div>
             <span className="ed-sep" aria-hidden="true" />
             <button type="button" className="btn small" disabled={!historia.current.length} title="Cofnij (Ctrl+Z)" onClick={cofnij}>
@@ -868,7 +873,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
         </div>
 
         <div className="ed-stage">
-        <div className="ed-float l" role="group" aria-label="Widoczne branże">
+        {!pok3d && <div className="ed-float l" role="group" aria-label="Widoczne branże">
           {([['kon', 'Konstrukcja', 'var(--wall-edge)'], ['el', 'Elektryka', 'var(--amber)'], ['woda', 'Woda', 'var(--woda-zimna)'], ['kan', 'Kanalizacja', 'var(--kanal)'], ['meble', 'Meble', 'var(--meble)']] as const).map(([k, n, c]) => (
             <button key={k} type="button" className="lpill" aria-pressed={pokaz[k]} style={{ '--c': c } as React.CSSProperties} title={pokaz[k] ? `Ukryj: ${n}` : `Pokaż: ${n}`} onClick={() => setPokaz((p) => ({ ...p, [k]: !p[k] }))}><i />{n}</button>
           ))}
@@ -876,7 +881,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
           {!widok3d && rz.sciany.length > 0 && ([['dach', 'Dach'], ['osie', 'Osie'], ...(rz.podklad ? [['podklad', 'Podkład']] : [])] as ['dach' | 'osie' | 'podklad', string][]).map(([k, n]) => (
             <button key={k} type="button" className="lpill" aria-pressed={rys[k]} style={{ '--c': 'var(--text-2)' } as React.CSSProperties} title={k === 'podklad' ? (rys.podklad ? 'Ukryj zrzut z karty pod rzutem' : 'Pokaż zrzut z karty pod rzutem (do porównania)') : rys[k] ? `Ukryj: ${n.toLowerCase()}` : `Pokaż: ${n.toLowerCase()}`} onClick={() => setRys((r) => ({ ...r, [k]: !r[k] }))}><i />{n}</button>
           ))}
-        </div>
+        </div>}
         {!widok3d && warstwa === 'sciany' && brakuje.length > 0 && (
           <div className="ed-float b" role="status"><b>Brakuje na rzucie:</b><span>{brakuje.map(([n, a]) => `${n} ${fz(a)} m²`).join(' · ')}</span><span className="muted">narysuj narzędziem <b className="acc">Pokój (P)</b></span></div>
         )}
@@ -886,7 +891,8 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
           <button type="button" aria-label="Powiększ" onClick={() => (reczny.current = true) && setWidok((w) => ({ ...w, zoom: Math.min(400, w.zoom * 1.25), x: rozmiar.w / 2 - (rozmiar.w / 2 - w.x) * 1.25, y: rozmiar.h / 2 - (rozmiar.h / 2 - w.y) * 1.25 }))}>+</button>
           <button type="button" onClick={() => { reczny.current = false; dopasuj(); }}>Dopasuj</button>
         </div>}
-        {widok3d && <Kondygnacja3D rz={rz} el={pokaz.el ? instEl : null} trasy={pokaz.el ? trasyEl3d : []} wk={instWK} kan={pokaz.kan ? kan : null} woda={pokaz.woda ? wod : null} kon={pokaz.kon} czynniki={czynniki} meble={pokaz.meble || warstwa === 'meble' ? rz.meble ?? [] : []} />}
+        {widok3d && pok3d && <Pokoj3D rz={rz} pok={pok3d} />}
+        {widok3d && !pok3d && <Kondygnacja3D rz={rz} el={pokaz.el ? instEl : null} trasy={pokaz.el ? trasyEl3d : []} wk={instWK} kan={pokaz.kan ? kan : null} woda={pokaz.woda ? wod : null} kon={pokaz.kon} czynniki={czynniki} meble={pokaz.meble || warstwa === 'meble' ? rz.meble ?? [] : []} />}
         <div ref={plotno} className="ed-canvas" style={{ display: widok3d ? 'none' : undefined, cursor: przec?.rodzaj === 'przesun' ? 'grabbing' : narz === 'zaznacz' ? 'default' : 'crosshair', '--gm': `${widok.zoom}px`, '--gs': `${widok.zoom / 10}px`, '--gx': `${widok.x}px`, '--gy': `${widok.y}px` } as React.CSSProperties}
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { zaznStart.current = null; setPrzec(null); }} onPointerLeave={() => setKursor(null)} onWheel={onWheel}
           onContextMenu={(e) => e.preventDefault()}>
@@ -1289,7 +1295,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
         {warstwa === 'el' && scianaWidoku && scianaEl && <WidokSciany rz={rz} inst={instEl} sciana={scianaWidoku} strona={scianaEl.strona} czynniki={czynniki} zamknij={() => setScianaEl(null)} />}
 
         <div className="ed-status">
-          {widok3d ? <span><strong>3D:</strong> widok całej kondygnacji – przyciski nad nim włączają i wyłączają branże.</span> : warstwa === 'meble' ? <span><strong>{narzMb === 'zaznacz' ? 'Meble' : MEBLE[narzMb].nazwa}:</strong> {narzMb === 'zaznacz' ? 'kliknij mebel, żeby go zaznaczyć i przeciągnąć; R obraca, Delete usuwa.' : 'kliknij w pokoju – przy ścianie mebel sam obróci się do niej tyłem.'}</span> : warstwa === 'wk' ? <span><strong>{NARZ_WK.find((n) => n[0] === narzWK)![1]}:</strong> {PODP_WK[narzWK]}</span> : warstwa === 'el' ? <span><strong>{NARZ_EL.find((n) => n[0] === narzEl)![1]}:</strong> {PODP_EL[narzEl]}</span> : <span>
+          {widok3d && pok3d ? <span><strong>3D pokoju:</strong> przeciągnij – obrót, kółko – przybliżenie; „Z góry” i „Z wejścia” na dole.</span> : widok3d ? <span><strong>3D:</strong> widok całej kondygnacji – przyciski nad nim włączają i wyłączają branże.</span> : warstwa === 'meble' ? <span><strong>{narzMb === 'zaznacz' ? 'Meble' : MEBLE[narzMb].nazwa}:</strong> {narzMb === 'zaznacz' ? 'kliknij mebel, żeby go zaznaczyć i przeciągnąć; R obraca, Delete usuwa.' : 'kliknij w pokoju – przy ścianie mebel sam obróci się do niej tyłem.'}</span> : warstwa === 'wk' ? <span><strong>{NARZ_WK.find((n) => n[0] === narzWK)![1]}:</strong> {PODP_WK[narzWK]}</span> : warstwa === 'el' ? <span><strong>{NARZ_EL.find((n) => n[0] === narzEl)![1]}:</strong> {PODP_EL[narzEl]}</span> : <span>
             <strong>{NARZEDZIA.find((n) => n[0] === narz)![1]}:</strong> {(narz === 'skala' || narz === 'rozpoznaj') && !rz.podklad ? 'najpierw wczytaj podkład.' : narz === 'skala' && skalaTryb === 'powierzchnia' ? 'obrysuj prostokątem pokój z podkładu (dwa narożniki), potem wpisz jego powierzchnię z tabeli.' : PODPOWIEDZI[narz]}
             {wpis && <> · długość: <span className="typed">{wpis} m</span></>}
           </span>}
@@ -1299,9 +1305,10 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
 
       <aside className="inspector" aria-label="Właściwości">
         {blad && <p className="field-error" style={{ fontSize: 14 }}>{blad}</p>}
+        {pok3d ? <PanelPokoju3D rz={rz} pok={pok3d} wroc={() => { setWidok3d(false); setPokoj3d(null); }} /> : <>
         <KosztorysNaZywo etap={warstwa === 'sciany' ? 'stan-surowy' : warstwa === 'meble' ? 'wykonczenie' : 'instalacje'} />
         {warstwa === 'meble' ? (
-          <PanelMebli rz={rz} wybrany={(rz.meble ?? []).find((m) => m.id === wybMb) ?? null} zmien={zmienMebel} usun={usunMebel} pokaz3d={() => { setWidok3d(true); setScianaEl(null); }} />
+          <PanelMebli rz={rz} wybrany={(rz.meble ?? []).find((m) => m.id === wybMb) ?? null} zmien={zmienMebel} usun={usunMebel} pokaz3d={() => { setWidok3d(true); setPokoj3d(null); setScianaEl(null); }} pokaz3dPokoju={(p) => { setPokoj3d(p.id); setWidok3d(true); setScianaEl(null); }} />
         ) : warstwa === 'wk' ? (
           <PanelWodKan rz={rz} inst={instWK} kan={kan} woda={wod} czynniki={czynnikiWK} setCzynniki={setCzynnikiWK}
             uzasadnienie={uzasadnienieWK(instWK, kan, wod, czynnikiWK, rz)} kontrole={kontroleWK(kan, instWK, rz)} zestawienie={zestWK}
@@ -1505,6 +1512,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
             idz('kalkulatory', 'bloczki');
           }}>Policz bloczki z rzutu</button>
         </section>
+        </>}
         </>}
       </aside>
     </main>

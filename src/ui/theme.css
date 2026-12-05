@@ -572,3 +572,14 @@ a.btn { text-decoration: none; }
 .mb-rot button { width: 100%; min-width: 0; padding: 0; height: 26px; font-size: 12px; display: flex; align-items: center; justify-content: center; }
 .mb-check { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: var(--r-card); background: var(--glass); border: 1px solid var(--border); }
 .mb-check-h { font-size: 13px; font-weight: 600; }
+
+/* Podgląd 3D pokoju (0.17) */
+.p3d { overflow: hidden; }
+.p3d-head { position: absolute; top: 16px; left: 16px; z-index: 5; display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-radius: 10px; background: var(--glass); backdrop-filter: blur(14px); border: 1px solid var(--border); pointer-events: none; }
+.p3d-head h2 { margin: 0; font-size: 16px; line-height: 24px; }
+.p3d-head span { font-size: 12px; line-height: 16px; color: var(--text-2); }
+.p3d-miara { position: absolute; left: 0; top: 0; z-index: 4; height: 20px; padding: 0 6px; border-radius: 4px; background: var(--glass); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); font-family: var(--mono); font-size: 12px; line-height: 18px; color: var(--amber); pointer-events: none; white-space: nowrap; }
+.p3d-tryb { position: absolute; left: 16px; bottom: 16px; z-index: 5; background: var(--glass); backdrop-filter: blur(14px); }
+.p3d-lista { display: flex; flex-direction: column; gap: 8px; }
+.p3d-wiersz { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 20px; }
+.p3d-wiersz .mono { color: var(--text-2); }

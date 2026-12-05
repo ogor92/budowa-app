@@ -87,13 +87,22 @@ test('Meble: łóżko wstawione przy ścianie, zmiana rozmiaru, kontrole przejś
   await expect(panel.getByRole('button', { name: '180×200' })).toHaveAttribute('aria-pressed', 'true');
   await expect(panel.getByText(/Przejście z lewej: \d+ cm/)).toBeVisible();
   await page.screenshot({ path: 'test-results/zrzuty/meble-poddasze.png' });
-  // 3D: łóżko jako prawdziwy model (GLB), potem powrót do rzutu
+  // Podgląd 3D pokoju: łóżko jako prawdziwy model (GLB), meble w pokoju, wysokości, widoki; potem powrót do rzutu
   const model = page.waitForResponse((r) => r.url().endsWith('/meble/lozko2.glb'));
-  await panel.getByRole('button', { name: 'Pokaż w 3D' }).click();
+  await panel.getByRole('button', { name: 'Podgląd 3D pokoju' }).click();
   expect((await model).status()).toBe(200);
-  await page.waitForTimeout(1500);
-  await page.screenshot({ path: 'test-results/zrzuty/meble-3d.png' });
-  await page.getByRole('tab', { name: 'Rzut', exact: true }).click();
+  await expect(panel.getByText('180×200')).toBeVisible();
+  await expect(panel.getByText('Ścianka kolankowa 1,41 m, dach 40° – skos z karty projektu.')).toBeVisible();
+  await expect(page.locator('.p3d-miara', { hasText: '1,41 m' })).toBeVisible();
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: 'test-results/zrzuty/pokoj-3d.png' });
+  await page.getByRole('button', { name: 'Z wejścia' }).click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'test-results/zrzuty/pokoj-3d-wejscie.png' });
+  await page.getByRole('button', { name: 'Z góry' }).click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'test-results/zrzuty/pokoj-3d-gora.png' });
+  await panel.getByRole('button', { name: 'Wróć do rzutu' }).click();
   await page.mouse.click(nr.x + nr.width / 2 - 75 + 40, nr.y + 40);
   await expect(panel.getByRole('heading', { name: 'Łóżko podwójne' })).toBeVisible();
   // R obraca, Ctrl+Z cofa, Delete usuwa

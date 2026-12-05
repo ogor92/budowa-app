@@ -1,10 +1,11 @@
-import type { Mebel, Rzut } from '../db/schema';
+import type { Mebel, Pokoj, Rzut } from '../db/schema';
+import { mebleWPokoju, opisWysokosci } from '../lib/pokoj3d';
 import { fmtPl, parsePl } from '../lib/num';
 import { kontroleMebla, MEBLE, pokojMebla } from '../lib/meble';
 
 /** Prawy panel warstwy „Meble”: zaznaczony mebel (rozmiar, wysokość, obrót, sprawdzenie) albo podsumowanie. */
-export function PanelMebli({ rz, wybrany, zmien, usun, pokaz3d }: {
-  rz: Rzut; wybrany: Mebel | null; zmien: (id: string, z: Partial<Mebel>) => void; usun: (id: string) => void; pokaz3d: () => void;
+export function PanelMebli({ rz, wybrany, zmien, usun, pokaz3d, pokaz3dPokoju }: {
+  rz: Rzut; wybrany: Mebel | null; zmien: (id: string, z: Partial<Mebel>) => void; usun: (id: string) => void; pokaz3d: () => void; pokaz3dPokoju: (p: Pokoj) => void;
 }) {
   const meble = rz.meble ?? [];
   if (!wybrany) {
@@ -63,9 +64,30 @@ export function PanelMebli({ rz, wybrany, zmien, usun, pokaz3d }: {
       </div>
       <span className="muted" style={{ fontSize: 12, lineHeight: '18px' }}>Przeciągnij mebel, żeby przesunąć (przy ścianie sam się dosuwa, Shift – swobodnie). R – obrót o 90°, Delete – usuń.</span>
       <div className="row" style={{ gap: 8 }}>
-        <button type="button" className="btn primary" onClick={pokaz3d}>Pokaż w 3D</button>
+        {pok ? <button type="button" className="btn primary" onClick={() => pokaz3dPokoju(pok)}>Podgląd 3D pokoju</button> : <button type="button" className="btn primary" onClick={pokaz3d}>Pokaż w 3D</button>}
         <button type="button" className="btn" onClick={() => usun(wybrany.id)}>Usuń</button>
       </div>
+    </section>
+  );
+}
+
+/** Prawy panel przy podglądzie 3D pokoju: meble w pokoju i wysokości (skos, płaski sufit, wysokie meble). */
+export function PanelPokoju3D({ rz, pok, wroc }: { rz: Rzut; pok: Pokoj; wroc: () => void }) {
+  const lista = mebleWPokoju(pok, rz), wys = opisWysokosci(pok, rz);
+  return (
+    <section className="sec">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><span className="eyebrow meble-c">Podgląd 3D · {rz.kondygnacja === 'poddasze' ? 'poddasze' : 'parter'}</span><h2>{pok.nazwa}</h2></div>
+      <div className="p3d-lista">
+        <span className="eyebrow meble-c">W pokoju</span>
+        {lista.length ? lista.map((m) => <div key={m.nazwa + m.wymiar} className="p3d-wiersz"><span>{m.nazwa}{m.ile > 1 ? ` ×${m.ile}` : ''}</span><span className="mono">{m.wymiar}</span></div>)
+          : <span className="muted" style={{ fontSize: 13, lineHeight: '20px' }}>Brak mebli – wstaw je na rzucie (zakładka Meble).</span>}
+      </div>
+      <div className="p3d-lista">
+        <span className="eyebrow" style={{ color: 'var(--amber)' }}>Wysokości</span>
+        {wys.map((w, i) => <div key={i} className="why-row"><span style={{ color: w.ok ? 'var(--ok)' : 'var(--err)' }}>{w.ok ? '✓' : '!'}</span><span>{w.tekst}</span></div>)}
+      </div>
+      <span className="muted" style={{ fontSize: 12, lineHeight: '18px' }}>Przeciągnij – obrót, kółko – przybliżenie. Ściana od Twojej strony jest schowana, żeby było widać wnętrze.</span>
+      <div className="row"><button type="button" className="btn" onClick={wroc}>Wróć do rzutu</button></div>
     </section>
   );
 }
