@@ -14,7 +14,8 @@ export interface KosztyBiura {
 }
 
 /** Ilości z zestawienia biura do porównania z kalkulatorami (brak = nie znamy). */
-export interface IlosciBiura { bloczki?: number; eps?: number; dachowka?: number; welna?: number; beton?: number }
+/** Ilości z zestawienia biura. `bloczkiNaM2` – bloczek z projektu (domyślnie H+H 24: 6,4 szt./m²), `epsGrubosc` – styropian elewacji z projektu w m (domyślnie 0,2). */
+export interface IlosciBiura { bloczki?: number; eps?: number; dachowka?: number; welna?: number; beton?: number; bloczkiNaM2?: number; epsGrubosc?: number }
 
 /** Dane projektu domu: karta projektu (z PDF, ze strony biura albo wpisane ręcznie). */
 export interface DaneProjektu {

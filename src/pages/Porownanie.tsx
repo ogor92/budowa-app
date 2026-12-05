@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type UruchomienieKalkulatora } from '../db/schema';
+import { db } from '../db/schema';
 import { PROJEKT } from '../projekt';
 import { fmtPl } from '../lib/num';
-import { kosztorysNaEtapyArchon, pokrycie, porownajIlosci, roznicaProc } from '../lib/porownanie';
+import { kosztorysNaEtapyArchon, pokrycie, porownajIlosci, roznicaProc, wynikiWKosztorysie } from '../lib/porownanie';
 import type { Idz } from '../App';
 
 const zl = (g: number) => fmtPl(Math.round(g / 100), 0);
@@ -28,9 +28,7 @@ export function Porownanie({ idz }: { idz: Idz }) {
   );
 
   const k = kosztorysNaEtapyArchon(pozycje);
-  const ostatnie: Record<string, UruchomienieKalkulatora> = {};
-  for (const r of kalk) if (!ostatnie[r.kalkulator] || r.data > ostatnie[r.kalkulator].data) ostatnie[r.kalkulator] = r;
-  const ilosci = porownajIlosci(ostatnie, PROJEKT.ilosciBiura);
+  const ilosci = porownajIlosci(wynikiWKosztorysie(kalk, pozycje), PROJEKT.ilosciBiura);
   const [matMin, matSr] = A.materialy ?? [0, 0];
   const ref = A.razem ?? [A.etapy[0]?.[3] ?? 0, A.etapy[0]?.[4] ?? 0];
   const tylkoSsz = !A.razem;
@@ -108,7 +106,7 @@ export function Porownanie({ idz }: { idz: Idz }) {
             <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <h2>Ilości: zestawienie {B} a program</h2>
-                <span className="muted" style={{ fontSize: 12 }}>Program bierze ostatni wynik kalkulatora dodany do kosztorysu. Różnica do 5% – zgodne.</span>
+                <span className="muted" style={{ fontSize: 12 }}>Program sumuje wyniki kalkulatorów, które są w kosztorysie (np. parter + poddasze). Różnica do 5% – zgodne.</span>
               </div>
               <button type="button" className="btn primary" onClick={() => idz('rzut', 'parter')}>Policz z rzutu</button>
             </div>
