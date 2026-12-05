@@ -4,6 +4,7 @@ import { pudelkoMebla } from '../lib/meble';
 import { ustawModel, wczytajModele } from './modeleMebli';
 import { droga, polozenie, type CzynnikiEl, type InstalacjaEl, type TrasaObwodu } from '../lib/instalacje';
 import { dlugoscSciany, TYPY_SCIAN } from '../lib/rzut';
+import { wysokoscSufitu } from '../lib/pokoj3d';
 import { punktPrz, SREDNICA, zw, type InstalacjaWK, type Kanalizacja, type Woda } from '../lib/wodkan';
 
 /** Cała kondygnacja w 3D: ściany prześwietlone (widać instalacje w środku), kable, rury wody i kanalizacji. */
@@ -51,9 +52,19 @@ export function Kondygnacja3D({ rz, el, trasy, wk, kan, woda, kon, czynniki, meb
 
       // ściany: półprzezroczyste bryły + świecące krawędzie
       const krawedz = kol('var(--wall-edge)');
+      // poddasze: górna krawędź ściany idzie po skosie dachu (jak w podglądzie pokoju); parter – prostopadłościan
+      const hSufitu = wysokoscSufitu(rz);
       for (const s of rz.sciany) {
         const l = dlugoscSciany(s); if (l < 0.05) continue;
-        const geo = new THREE.BoxGeometry(l, H, TYPY_SCIAN[s.typ].grubosc);
+        const gr = TYPY_SCIAN[s.typ].grubosc;
+        let geo: InstanceType<typeof THREE.BoxGeometry> | InstanceType<typeof THREE.ExtrudeGeometry>;
+        if (rz.kondygnacja === 'poddasze') {
+          // kształt w układzie ściany (x wzdłuż od środka, y w górę), wyciągnięty na grubość
+          const kroki = Math.max(1, Math.ceil(l / 0.1)), pts = [new THREE.Vector2(-l / 2, 0), new THREE.Vector2(l / 2, 0)];
+          for (let k = kroki; k >= 0; k--) { const t = k / kroki; pts.push(new THREE.Vector2(-l / 2 + l * t, hSufitu({ x: s.a.x + (s.b.x - s.a.x) * t, y: s.a.y + (s.b.y - s.a.y) * t }))); }
+          geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: gr, bevelEnabled: false });
+          geo.translate(0, -H / 2, -gr / 2);
+        } else geo = new THREE.BoxGeometry(l, H, gr);
         const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: krawedz, transparent: true, opacity: kon ? (ciemny ? 0.07 : 0.12) : 0.03, depthWrite: false }));
         m.position.set((s.a.x + s.b.x) / 2 - cx, H / 2, (s.a.y + s.b.y) / 2 - cy); m.rotation.y = -Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x); g.add(m);
         const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: krawedz, transparent: true, opacity: (kon ? 1 : 0.35) * (s.typ === 'zewn' ? 0.8 : 0.5) }));

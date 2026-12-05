@@ -177,3 +177,12 @@ test('Meble: kuchnia – szafki w rzędzie przy ścianie, 3D kuchni', async ({ p
   await page.screenshot({ path: 'test-results/zrzuty/kuchnia-3d.png' });
   expect(bledy, bledy.join('\n')).toEqual([]);
 });
+
+test('3D całego poddasza: ściany ze skosem dachu', async ({ page }) => {
+  const bledy: string[] = [];
+  await otworzRzut(page, 'poddasze', bledy);
+  await page.getByRole('tab', { name: '3D' }).click();
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: 'test-results/zrzuty/poddasze-3d.png' });
+  expect(bledy, bledy.join('\n')).toEqual([]);
+});
