@@ -91,7 +91,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   /* ── wczytanie i zapis ── */
   useEffect(() => {
     let ok = true;
-    db.rzuty.get(`${PROJEKT.id}:${kondygnacja}`).then((r) => { if (ok) { zapisany.current = null; setRz(r ? bezSierot(r) : nowyRzut(kondygnacja)); historia.current = []; przyszlosc.current = []; setWybor(null); setLancuch([]); if (r && !r.sciany.length && !r.pokoje.length && maRzutWzorcowy(PROJEKT, kondygnacja)) { setRz(rzutWzorcowy(PROJEKT, kondygnacja, bezSierot(r))); } else if (r?.podklad && !r.sciany.length && !r.pokoje.length) setNarz('rozpoznaj'); } });
+    db.rzuty.get(`${PROJEKT.id}:${kondygnacja}`).then((r) => { if (ok) { zapisany.current = null; const baza = r ? bezSierot(r) : nowyRzut(kondygnacja); setRz(baza); historia.current = []; przyszlosc.current = []; setWybor(null); setLancuch([]); if (!baza.sciany.length && !baza.pokoje.length && maRzutWzorcowy(PROJEKT, kondygnacja)) { setRz(rzutWzorcowy(PROJEKT, kondygnacja, baza)); } else if (r?.podklad && !r.sciany.length && !r.pokoje.length) setNarz('rozpoznaj'); } });
     setRaport(null);
     return () => { ok = false; };
   }, [kondygnacja]);

@@ -1,6 +1,6 @@
 # Stan projektu
 
-Ostatnia aktualizacja: 29.11.2026, 21:15 (wersja 0.13.3)
+Ostatnia aktualizacja: 05.12.2026, 12:50 (wersja 0.14.1 + zmiany niewydane)
 
 ## Zrobione
 - Szkielet PWA (React + TS + Vite, vite-plugin-pwa, ikony, manifest).
@@ -65,6 +65,10 @@ Ostatnia aktualizacja: 29.11.2026, 21:15 (wersja 0.13.3)
 - 0.13.3 (29.11): porządki – stałe, typy i funkcje pomocnicze edytora (narzędzia, skróty, podpowiedzi, kartaPomieszczen, nazwaWPokoju, nowyRzut) wydzielone do `src/pages/rzutStale.ts`; Rzut.tsx 1375 → 1268 linii. Bez zmian w działaniu.
 
 ## Następny krok
+- 05.12 (niewydane, czeka na dostęp do repo): testy w przeglądarce – Playwright (`npm run test:e2e`, `e2e/rzut.spec.ts`, `playwright.config.ts`; w CI po buildzie, zrzuty jako artefakt „zrzuty-rzutu”). Test otwiera rzut parteru i poddasza wbudowanego projektu: brak błędów w konsoli, wzór z karty wstawiony sam, napisy nie nachodzą na siebie, zrzut do obejrzenia. Lokalnie w sesji Claude: `PW_CHROME=/usr/bin/google-chrome npm run test:e2e`.
+  - Błąd wyłapany testem i poprawiony: świeży projekt (brak rekordu rzutu w bazie) otwierał PUSTY rzut z okienkiem „Wgraj zrzut” zamiast wzoru z karty (`Rzut.tsx`, warunek `r && …`).
+  - Zauważone na zrzutach (do decyzji): napisy pokoi nachodzą na linie schodów i łuki drzwi (Spiżarnia, Schody, Kor…, 2.6, Pralnia).
+  - Model danych: ściany/otwory/pokoje/schody w `Rzut` już są jednym źródłem dla rysunku, 3D, instalacji i kalkulatorów. Następny krok: warstwa Meble w tym modelu (typ, rozmiary, nanoszenie na rzut) – najpierw makieta.
 - 0.14.1 (04.12, Robert: „jak wczytam z linku, strasznie to wygląda”): import z linku tego samego projektu (kod Archon mb6d28f8ec3c93 w adresie albo nazwa „Dom w anyżku 7 (E)”) od razu wstawia dokładny rzut z karty zamiast „Rozpoznaj” (`kluczSzablonu`, `utworzProjekt`); pusty rzut takiego projektu przy otwarciu też dostaje wzór; „Rzut z karty” działa też w projekcie wczytanym z linku. Inne projekty z linku: podkład do odrysowania, „Rozpoznaj” opisane jako szkic. Docelowo: dokładny rzut dla kolejnych projektów dopisywany z wymiarów karty.
 - 0.14.0 (04.12): DOKŁADNY RZUT Z KARTY zamiast zgadywania z pikseli. `src/lib/rzutWzorcowy.ts` (+ testy): Dom w anyżku 7 (E) – parter i poddasze z wymiarów rzutów archon.pl (cm): parter 900 × 1200 (lewa część do 1200, prawa do 1120 + ścianka 80 przy wejściu), poddasze 900 × 1200; ściany zewn. 44, działowe 12, nośna 24 przy łazience parteru; wszystkie okna/drzwi z opisów karty (300/230, 180/230, 350/230, 100/140 + 260/140 narożne, 80/140, 105/210, 90/210, poddasze 180/230 ×4, 78/118 ×2). Przycisk „Rzut z karty” w pasku rzutu (zastępuje rzut kondygnacji, Cofnij przywraca). Drzwi wewnętrzne – położenie odczytane z rysunku (± kilka cm). Metraże w świetle konstrukcji (bez tynku) – o 2–4% większe niż na karcie. Komin w salonie nie jest rysowany.
   - Rysunek: drzwi ≥ 150 cm jako przesuwne (bez łuku), opisy otworów tylko w ścianach zewnętrznych od środka, napis pokoju w najdalszym od ścian miejscu (`punktEtykiety`, pokoje w kształcie L).
