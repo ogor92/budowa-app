@@ -96,6 +96,9 @@ export interface Podklad { obraz: string; szerPx: number; wysPx: number; /** met
 /** Schody (rysunek): obrys, linie stopni, linia biegu (od wejścia do wyjścia, ze strzałką). `ciecie` – na kondygnacji dolnej stopnie od tego indeksu są nad płaszczyzną cięcia (przerywane). */
 export interface Schody { id: string; obrys: Punkt[]; stopnie: [Punkt, Punkt][]; bieg: Punkt[]; balustrada?: [Punkt, Punkt][]; ciecie?: number; /** Widoczna część (otwór w stropie na kondygnacji górnej); brak = całe. */ widok?: Punkt[] }
 export type Kondygnacja = 'parter' | 'poddasze';
+export type RodzajMebla = 'lozko2' | 'lozko1' | 'szafa' | 'nocna' | 'komoda' | 'biurko' | 'regal' | 'sofa' | 'fotel' | 'stol' | 'rtv';
+/** Mebel na rzucie: środek (m), szerokość (oś lokalna x), głębokość (oś lokalna y, tył przy y = −gł/2), wysokość (m), obrót zgodnie z ruchem wskazówek. */
+export interface Mebel { id: string; rodzaj: RodzajMebla; x: number; y: number; szer: number; gl: number; wys: number; obrot: 0 | 90 | 180 | 270 }
 export interface Rzut {
   id: string; // `${projektId}:${kondygnacja}`
   projektId: string;
@@ -116,6 +119,8 @@ export interface Rzut {
   elektryka?: InstalacjaEl;
   /** Instalacja wodno-kanalizacyjna kondygnacji: przybory, pion, wyjście, źródło wody. */
   wodkan?: import('../lib/wodkan').InstalacjaWK;
+  /** Meble na tej kondygnacji (warstwa Meble, od 0.15). */
+  meble?: Mebel[];
 }
 
 export const db = new Dexie('budowa-app') as Dexie & {

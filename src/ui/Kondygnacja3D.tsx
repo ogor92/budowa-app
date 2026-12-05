@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Rzut } from '../db/schema';
+import type { Mebel, Rzut } from '../db/schema';
+import { pudelkoMebla } from '../lib/meble';
 import { droga, polozenie, type CzynnikiEl, type InstalacjaEl, type TrasaObwodu } from '../lib/instalacje';
 import { dlugoscSciany, TYPY_SCIAN } from '../lib/rzut';
 import { punktPrz, SREDNICA, zw, type InstalacjaWK, type Kanalizacja, type Woda } from '../lib/wodkan';
 
 /** Cała kondygnacja w 3D: ściany prześwietlone (widać instalacje w środku), kable, rury wody i kanalizacji. */
-export function Kondygnacja3D({ rz, el, trasy, wk, kan, woda, kon, czynniki }: {
-  rz: Rzut; el: InstalacjaEl | null; trasy: TrasaObwodu[]; wk: InstalacjaWK; kan: Kanalizacja | null; woda: Woda | null; kon: boolean; czynniki: CzynnikiEl;
+export function Kondygnacja3D({ rz, el, trasy, wk, kan, woda, kon, czynniki, meble = [] }: {
+  meble?: Mebel[]; rz: Rzut; el: InstalacjaEl | null; trasy: TrasaObwodu[]; wk: InstalacjaWK; kan: Kanalizacja | null; woda: Woda | null; kon: boolean; czynniki: CzynnikiEl;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const stan = useRef<{ yaw: number; pitch: number; dist: number; render?: () => void; dispose?: () => void }>({ yaw: 0.75, pitch: 0.62, dist: 20 });
   const [blad, setBlad] = useState('');
   // Trasy i rury są liczone przy każdym odświeżeniu rzutu – scenę budujemy od nowa tylko, gdy zmieniły się dane.
-  const klucz = JSON.stringify([rz.id, rz.sciany, rz.wysokosc, rz.elektryka, rz.wodkan, !!el, !!kan, !!woda, kon, czynniki]);
+  const klucz = JSON.stringify([rz.id, rz.sciany, rz.wysokosc, rz.elektryka, rz.wodkan, !!el, !!kan, !!woda, kon, czynniki, meble]);
 
   useEffect(() => {
     let anulowano = false;
@@ -54,6 +55,17 @@ export function Kondygnacja3D({ rz, el, trasy, wk, kan, woda, kon, czynniki }: {
         m.position.set((s.a.x + s.b.x) / 2 - cx, H / 2, (s.a.y + s.b.y) / 2 - cy); m.rotation.y = -Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x); g.add(m);
         const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: krawedz, transparent: true, opacity: (kon ? 1 : 0.35) * (s.typ === 'zewn' ? 0.8 : 0.5) }));
         e.position.copy(m.position); e.rotation.copy(m.rotation); g.add(e);
+      }
+
+      // meble: bryły w kolorze warstwy (obrót co 90° – wystarczy obrys osiowy)
+      const kolMebla = kol('var(--meble)');
+      for (const mb of meble) {
+        const b = pudelkoMebla(mb);
+        const geo = new THREE.BoxGeometry(b.x1 - b.x0, mb.wys, b.y1 - b.y0);
+        const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: kolMebla, transparent: true, opacity: ciemny ? 0.35 : 0.5 }));
+        m.position.set((b.x0 + b.x1) / 2 - cx, mb.wys / 2, (b.y0 + b.y1) / 2 - cy); g.add(m);
+        const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: kolMebla }));
+        e.position.copy(m.position); g.add(e);
       }
 
       const rura = (pts: InstanceType<typeof THREE.Vector3>[], c: InstanceType<typeof THREE.Color>, r: number) => {

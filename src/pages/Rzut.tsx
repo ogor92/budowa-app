@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { db, type Kondygnacja, type Otwor, type Podklad, type Punkt, type Rzut, type Sciana, type TypSciany } from '../db/schema';
+import { db, type Kondygnacja, type Mebel, type RodzajMebla, type Otwor, type Podklad, type Punkt, type Rzut, type Sciana, type TypSciany } from '../db/schema';
 import { PROJEKT } from '../projekt';
 import { fmtPl, parsePl } from '../lib/num';
 import {
@@ -16,6 +16,8 @@ import { PanelElektryki } from '../ui/PanelElektryki';
 import { WidokSciany } from '../ui/WidokSciany';
 import { czynnikiWKZKarty, dlLamanej, kanalizacja as liczKan, kontrole as kontroleWK, najblizszeWyjscie, NAZWY_PRZ, punktPrz, punktWyjscia, punktZrodla, SKROT_PRZ, uzasadnienieWK, woda as liczWode, zaproponujWK, zestawienieWK, type CzynnikiWK, type InstalacjaWK, type RodzajPrz } from '../lib/wodkan';
 import { PanelWodKan } from '../ui/PanelWodKan';
+import { PanelMebli } from '../ui/PanelMebli';
+import { dosun, KATEGORIE_MEBLI, kontroleMebla, MEBLE, nowyMebel, pudelkoMebla, punktMebla, rogiMebla, bokMebla } from '../lib/meble';
 import { Kondygnacja3D } from '../ui/Kondygnacja3D';
 import { bezSierot } from '../lib/spojnosc';
 import { BEZ_NAZWY, brakujaceZKarty, wierszeKarty } from '../lib/nazwyPokoi';
@@ -53,11 +55,15 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   const [zapisujeKopie, setZapisujeKopie] = useState(false);
   const [blad, setBlad] = useState('');
   const [pytajWyczysc, setPytajWyczysc] = useState(false);
-  const [warstwa, setWarstwa] = useState<'sciany' | 'el' | 'wk'>('sciany');
+  const [warstwa, setWarstwa] = useState<'sciany' | 'el' | 'wk' | 'meble'>('sciany');
+  /** Warstwa Meble: wybrany mebel z katalogu do wstawienia (albo zaznaczanie), zaznaczony mebel, kategoria katalogu. */
+  const [narzMb, setNarzMb] = useState<'zaznacz' | RodzajMebla>('zaznacz');
+  const [wybMb, setWybMb] = useState<string | null>(null);
+  const [katMb, setKatMb] = useState(0);
   const [narzWK, setNarzWK] = useState<NarzWK>('zaznacz');
   const [wybPrz, setWybPrz] = useState<string | null>(null);
   /** Które branże widać na rzucie (aktywna warstwa zawsze; pozostałe przygaszone jak kalka). */
-  const [pokaz, setPokaz] = useState({ kon: true, el: true, woda: true, kan: true });
+  const [pokaz, setPokaz] = useState({ kon: true, el: true, woda: true, kan: true, meble: true });
   const [widok3d, setWidok3d] = useState(false);
   /** Rysunek: linie dachu, osie; podkład (zrzut z karty) widoczny pod ścianami tylko na życzenie – rzut ma być czysty. */
   const [rys, setRys] = useState({ dach: false, osie: false, podklad: false });
@@ -275,6 +281,14 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
     if ((e.target as HTMLElement).closest('.ed-empty button, .ed-float')) return;
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     const q = swiat(e.clientX, e.clientY);
+    if (warstwa === 'meble' && e.button === 0) {
+      const t = trafMebel(q);
+      if (t) { setWybMb(t.id); historia.current.push(rz); przyszlosc.current = []; setPrzec({ rodzaj: 'mebel', id: t.id, dx: q.x - t.x, dy: q.y - t.y }); return; }
+      if (narzMb !== 'zaznacz') { wstawMebel(narzMb, q); return; }
+      setWybMb(null);
+      setPrzec({ rodzaj: 'przesun', x0: e.clientX, y0: e.clientY, pan0: { x: widok.x, y: widok.y } });
+      return;
+    }
     if (warstwa === 'wk' && e.button === 0) {
       const t = trafPrz(q);
       if (narzWK === 'zaznacz' || t) {
@@ -336,6 +350,17 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
       const inne = rz.sciany.flatMap((s) => (['a', 'b'] as const).filter((k) => !przec.ids.some((i) => i.id === s.id && i.koniec === k)).map((k) => s[k]));
       const p = przyciagnij(q, { orto: false, siatka: e.shiftKey ? 0 : SIATKA, konce: e.shiftKey ? [] : inne, prog: PROG_PX / widok.zoom });
       setRz((r) => r && ({ ...r, sciany: r.sciany.map((s) => { const m = przec.ids.filter((i) => i.id === s.id); return m.length ? m.reduce((acc, i) => ({ ...acc, [i.koniec]: p }), s) : s; }) }));
+      return;
+    }
+    if (przec?.rodzaj === 'mebel') {
+      setRz((r) => {
+        if (!r?.meble) return r;
+        return { ...r, meble: r.meble.map((m) => {
+          if (m.id !== przec.id) return m;
+          const nowy = { ...m, x: q.x - przec.dx, y: q.y - przec.dy };
+          return e.shiftKey ? nowy : dosun(nowy, r, { obracaj: false });
+        }) };
+      });
       return;
     }
     if (przec?.rodzaj === 'prz') {
@@ -412,6 +437,13 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
       }
       if (e.key === 'Escape') { if (lancuch.length) zakonczLancuch(); else { setWybor(null); setNarz('zaznacz'); } return; }
       // Tylko Delete – Backspace po wpisaniu nazwy pokoju usuwał pokój.
+      if (warstwa === 'meble') {
+        if (e.key === 'Delete' && wybMb) { usunMebel(wybMb); e.preventDefault(); }
+        if (e.key.toLowerCase() === 'r' && wybMb) { const m = rz?.meble?.find((x) => x.id === wybMb); if (m) zmienMebel(m.id, { obrot: ((m.obrot + 90) % 360) as Mebel['obrot'] }); }
+        if (e.key.toLowerCase() === 'v') setNarzMb('zaznacz');
+        if (e.key === 'Escape') { setWybMb(null); setNarzMb('zaznacz'); }
+        return;
+      }
       if (warstwa === 'wk') {
         const kw = (Object.keys(KLAW_WK) as NarzWK[]).find((k) => KLAW_WK[k].toLowerCase() === e.key.toLowerCase());
         if (kw && !e.ctrlKey && !e.metaKey && !e.altKey) { setNarzWK(kw); return; }
@@ -542,6 +574,21 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
     });
     setWybPrz(id);
   }
+  /* ── warstwa Meble: edycja ── */
+  function trafMebel(q: Punkt): Mebel | null {
+    const lista = rz?.meble ?? [];
+    for (let i = lista.length - 1; i >= 0; i--) { const b = pudelkoMebla(lista[i]); if (q.x >= b.x0 && q.x <= b.x1 && q.y >= b.y0 && q.y <= b.y1) return lista[i]; }
+    return null;
+  }
+  function wstawMebel(rodzaj: RodzajMebla, q: Punkt) {
+    if (!rz) return;
+    const m = dosun(nowyMebel(rodzaj, q, nowyId()), rz, { obracaj: true });
+    zmien((r) => ({ ...r, meble: [...(r.meble ?? []), m] }));
+    setWybMb(m.id); setNarzMb('zaznacz');
+  }
+  function zmienMebel(id: string, z: Partial<Mebel>) { zmien((r) => ({ ...r, meble: (r.meble ?? []).map((m) => (m.id === id ? { ...m, ...z } : m)) })); }
+  function usunMebel(id: string) { zmien((r) => ({ ...r, meble: (r.meble ?? []).filter((m) => m.id !== id) })); setWybMb(null); }
+
   function trafPrz(q: Punkt): string | null {
     if (!rz?.wodkan) return null;
     const prog = 12 / widok.zoom;
@@ -742,17 +789,38 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
       <div className="tool-rail" role="toolbar" aria-label="Narzędzia">
         <span className="rail-head eyebrow">Narzędzia</span>
         <div className="layer-sw" role="tablist" aria-label="Warstwa">
-          <button type="button" role="tab" className="tool" aria-selected={warstwa === 'sciany'} aria-pressed={warstwa === 'sciany'} title="Ściany, okna, pokoje" onClick={() => { setWarstwa('sciany'); setWybUrz(null); setWybPrz(null); setScianaEl(null); }}>
+          <button type="button" role="tab" className="tool" aria-selected={warstwa === 'sciany'} aria-pressed={warstwa === 'sciany'} title="Ściany, okna, pokoje" onClick={() => { setWarstwa('sciany'); setWybUrz(null); setWybPrz(null); setWybMb(null); setScianaEl(null); }}>
             <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M2 2h12v12H2zM2 8h6V2" /></svg>Ściany
           </button>
-          <button type="button" role="tab" className="tool" aria-selected={warstwa === 'el'} aria-pressed={warstwa === 'el'} title="Instalacja elektryczna" onClick={() => { setWarstwa('el'); setWybor(null); setWybPrz(null); setNarz('zaznacz'); zakonczLancuch(); }}>
-            <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z" /></svg>Elektryka
+          <button type="button" role="tab" className="tool" aria-selected={warstwa === 'el'} aria-pressed={warstwa === 'el'} title="Instalacja elektryczna" onClick={() => { setWarstwa('el'); setWybor(null); setWybPrz(null); setWybMb(null); setNarz('zaznacz'); zakonczLancuch(); }}>
+            <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z" /></svg>Elektr.
           </button>
-          <button type="button" role="tab" className="tool" aria-selected={warstwa === 'wk'} aria-pressed={warstwa === 'wk'} title="Woda i kanalizacja" onClick={() => { setWarstwa('wk'); setWybor(null); setWybUrz(null); setNarz('zaznacz'); zakonczLancuch(); }}>
+          <button type="button" role="tab" className="tool" aria-selected={warstwa === 'wk'} aria-pressed={warstwa === 'wk'} title="Woda i kanalizacja" onClick={() => { setWarstwa('wk'); setWybor(null); setWybUrz(null); setWybMb(null); setNarz('zaznacz'); zakonczLancuch(); }}>
             <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M8 2C8 2 3.5 7.5 3.5 10a4.5 4.5 0 009 0C12.5 7.5 8 2 8 2z" /></svg>Woda
+          </button>
+          <button type="button" role="tab" className="tool meble" aria-selected={warstwa === 'meble'} aria-pressed={warstwa === 'meble'} title="Meble" onClick={() => { setWarstwa('meble'); setWybor(null); setWybUrz(null); setWybPrz(null); setScianaEl(null); setNarz('zaznacz'); zakonczLancuch(); }}>
+            <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M2 13V5h12v8M2 9h12M4.5 5V3.5h7V5" /></svg>Meble
           </button>
         </div>
         <span className="rail-sep" aria-hidden="true" />
+        {warstwa === 'meble' && <>
+          <div className="mb-cats" role="group" aria-label="Kategoria mebli">
+            {KATEGORIE_MEBLI.map(([n], i) => <button key={n} type="button" aria-pressed={katMb === i} onClick={() => setKatMb(i)}>{n}</button>)}
+          </div>
+          <button type="button" className="tool" aria-pressed={narzMb === 'zaznacz'} title="Zaznacz (V)" onClick={() => setNarzMb('zaznacz')}>
+            <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d={IKONY.zaznacz} /></svg>
+            <span className="tool-n">Zaznacz</span><kbd>V</kbd>
+          </button>
+          {KATEGORIE_MEBLI[katMb][1].map((r) => {
+            const t = MEBLE[r], [sz, gl] = t.rozmiary[t.domyslny], k = 12 / Math.max(sz, gl);
+            return (
+              <button key={r} type="button" className="tool mb-item" aria-pressed={narzMb === r} title={`${t.nazwa} – kliknij w pokoju`} onClick={() => { setNarzMb(r); setWybMb(null); }}>
+                <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="var(--meble)" strokeWidth="1.4" aria-hidden="true"><rect x={8 - (sz * k) / 2} y={8 - (gl * k) / 2} width={sz * k} height={gl * k} rx="1.5" /></svg>
+                <span className="tool-n">{t.nazwa}<span className="mb-wym">{t.opis(sz, gl).replace('materac ', '')}</span></span>
+              </button>
+            );
+          })}
+        </>}
         {warstwa === 'wk' && NARZ_WK.map(([id, nazwa, ik]) => (
           <button key={id} type="button" className="tool" aria-pressed={narzWK === id} title={id in NAZWY_PRZ ? NAZWY_PRZ[id as RodzajPrz] : nazwa} onClick={() => { setNarzWK(id); setBlad(''); }}>
             <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d={ik} /></svg>
@@ -801,7 +869,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
 
         <div className="ed-stage">
         <div className="ed-float l" role="group" aria-label="Widoczne branże">
-          {([['kon', 'Konstrukcja', 'var(--wall-edge)'], ['el', 'Elektryka', 'var(--amber)'], ['woda', 'Woda', 'var(--woda-zimna)'], ['kan', 'Kanalizacja', 'var(--kanal)']] as const).map(([k, n, c]) => (
+          {([['kon', 'Konstrukcja', 'var(--wall-edge)'], ['el', 'Elektryka', 'var(--amber)'], ['woda', 'Woda', 'var(--woda-zimna)'], ['kan', 'Kanalizacja', 'var(--kanal)'], ['meble', 'Meble', 'var(--meble)']] as const).map(([k, n, c]) => (
             <button key={k} type="button" className="lpill" aria-pressed={pokaz[k]} style={{ '--c': c } as React.CSSProperties} title={pokaz[k] ? `Ukryj: ${n}` : `Pokaż: ${n}`} onClick={() => setPokaz((p) => ({ ...p, [k]: !p[k] }))}><i />{n}</button>
           ))}
           {!widok3d && rz.sciany.length > 0 && <span className="lsep" aria-hidden="true" />}
@@ -818,7 +886,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
           <button type="button" aria-label="Powiększ" onClick={() => (reczny.current = true) && setWidok((w) => ({ ...w, zoom: Math.min(400, w.zoom * 1.25), x: rozmiar.w / 2 - (rozmiar.w / 2 - w.x) * 1.25, y: rozmiar.h / 2 - (rozmiar.h / 2 - w.y) * 1.25 }))}>+</button>
           <button type="button" onClick={() => { reczny.current = false; dopasuj(); }}>Dopasuj</button>
         </div>}
-        {widok3d && <Kondygnacja3D rz={rz} el={pokaz.el ? instEl : null} trasy={pokaz.el ? trasyEl3d : []} wk={instWK} kan={pokaz.kan ? kan : null} woda={pokaz.woda ? wod : null} kon={pokaz.kon} czynniki={czynniki} />}
+        {widok3d && <Kondygnacja3D rz={rz} el={pokaz.el ? instEl : null} trasy={pokaz.el ? trasyEl3d : []} wk={instWK} kan={pokaz.kan ? kan : null} woda={pokaz.woda ? wod : null} kon={pokaz.kon} czynniki={czynniki} meble={pokaz.meble || warstwa === 'meble' ? rz.meble ?? [] : []} />}
         <div ref={plotno} className="ed-canvas" style={{ display: widok3d ? 'none' : undefined, cursor: przec?.rodzaj === 'przesun' ? 'grabbing' : narz === 'zaznacz' ? 'default' : 'crosshair', '--gm': `${widok.zoom}px`, '--gs': `${widok.zoom / 10}px`, '--gx': `${widok.x}px`, '--gy': `${widok.y}px` } as React.CSSProperties}
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { zaznStart.current = null; setPrzec(null); }} onPointerLeave={() => setKursor(null)} onWheel={onWheel}
           onContextMenu={(e) => e.preventDefault()}>
@@ -957,10 +1025,59 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
               return <g style={{ pointerEvents: 'none' }}>{out}</g>;
             })()}
             {wybranaSciana && (['a', 'b'] as const).map((k) => { const p = ek(wybranaSciana[k]); return <rect key={k} x={p.x - 5} y={p.y - 5} width={10} height={10} style={{ fill: 'var(--surface)', stroke: 'var(--accent)', strokeWidth: 2, cursor: 'move' }} />; })}
+            {(warstwa === 'meble' || pokaz.meble) && (rz.meble ?? []).length > 0 && (() => {
+              // Meble: obrys, szczegóły wg rodzaju, nazwa; zaznaczony – strefy przejść z odległościami.
+              const sc = (pts: Punkt[]) => sciezka(pts);
+              const lok = (m: Mebel, x0: number, y0: number, x1: number, y1: number) => sc([punktMebla(m, x0, y0), punktMebla(m, x1, y0), punktMebla(m, x1, y1), punktMebla(m, x0, y1)]);
+              const el: React.ReactNode[] = [];
+              for (const m of rz.meble ?? []) {
+                const wyb = warstwa === 'meble' && m.id === wybMb, a = m.szer / 2, b = m.gl / 2;
+                const blad = warstwa === 'meble' && kontroleMebla(m, rz).some((k) => !k.ok && !k.bok);
+                const kres = { fill: 'none', stroke: 'var(--meble)', strokeWidth: 1 };
+                const szczegoly: React.ReactNode[] = [];
+                if (m.rodzaj === 'lozko2' || m.rodzaj === 'lozko1') {
+                  const pod = m.rodzaj === 'lozko2' && m.szer >= 1.1 ? [[-a + 0.08, -0.04], [0.04, a - 0.08]] : [[-a + 0.08, a - 0.08]];
+                  pod.forEach(([x0, x1], i) => szczegoly.push(<path key={`p${i}`} d={lok(m, x0, -b + 0.08, x1, -b + 0.4)} style={kres} />));
+                  const l1 = ek(punktMebla(m, -a, -b + 0.52)), l2 = ek(punktMebla(m, a, -b + 0.52));
+                  szczegoly.push(<line key="k" x1={l1.x} y1={l1.y} x2={l2.x} y2={l2.y} style={kres} />);
+                } else if (m.rodzaj === 'szafa' || m.rodzaj === 'komoda' || m.rodzaj === 'rtv' || m.rodzaj === 'regal') {
+                  const l1 = ek(punktMebla(m, -a, b - 0.06)), l2 = ek(punktMebla(m, a, b - 0.06));
+                  szczegoly.push(<line key="f" x1={l1.x} y1={l1.y} x2={l2.x} y2={l2.y} style={kres} />);
+                } else if (m.rodzaj === 'sofa' || m.rodzaj === 'fotel') {
+                  szczegoly.push(<path key="o" d={lok(m, -a, -b, a, -b + 0.2)} style={kres} />);
+                  szczegoly.push(<path key="l" d={lok(m, -a, -b + 0.2, -a + 0.16, b)} style={kres} />);
+                  szczegoly.push(<path key="r" d={lok(m, a - 0.16, -b + 0.2, a, b)} style={kres} />);
+                } else if (m.rodzaj === 'stol') {
+                  szczegoly.push(<path key="w" d={lok(m, -a + 0.06, -b + 0.06, a - 0.06, b - 0.06)} style={{ ...kres, strokeDasharray: '3 3' }} />);
+                }
+                if (wyb) for (const k of kontroleMebla(m, rz)) {
+                  if (!k.bok || k.odl === undefined) continue;
+                  const sb = bokMebla(m, k.bok), d = Math.min(k.odl, 1.5);
+                  const pts = [sb.a, sb.b, { x: sb.b.x + sb.n.x * d, y: sb.b.y + sb.n.y * d }, { x: sb.a.x + sb.n.x * d, y: sb.a.y + sb.n.y * d }];
+                  const c = ek({ x: (sb.a.x + sb.b.x) / 2 + sb.n.x * d / 2, y: (sb.a.y + sb.b.y) / 2 + sb.n.y * d / 2 });
+                  el.push(<path key={`z${k.bok}`} d={sc(pts)} style={{ fill: k.ok ? 'color-mix(in srgb, var(--ok) 10%, transparent)' : 'color-mix(in srgb, var(--err) 18%, transparent)', stroke: 'none' }} />);
+                  el.push(<text key={`t${k.bok}`} x={c.x} y={c.y + 4} textAnchor="middle" style={{ fill: k.ok ? 'var(--ok)' : 'var(--err)', fontSize: 11, fontFamily: 'var(--mono)', paintOrder: 'stroke', stroke: 'var(--bg)', strokeWidth: 3 }}>{Math.round(k.odl * 100)} cm</text>);
+                }
+                const sr = ek({ x: m.x, y: m.y }), dl = Math.min(m.szer, m.gl) * widok.zoom, t = MEBLE[m.rodzaj];
+                const napis = wyb ? `${Math.round(m.szer * 100)} × ${Math.round(m.gl * 100)}` : t.nazwa;
+                el.push(
+                  <g key={m.id}>
+                    <title>{t.nazwa} {Math.round(m.szer * 100)} × {Math.round(m.gl * 100)} cm</title>
+                    <path d={sc(rogiMebla(m))} style={{ fill: wyb ? 'color-mix(in srgb, var(--meble) 28%, transparent)' : 'var(--meble-soft)', stroke: blad ? 'var(--err)' : wyb ? 'var(--meble-text)' : 'var(--meble)', strokeWidth: wyb ? 2.5 : 1.5 }} />
+                    {szczegoly}
+                    {Math.max(m.szer, m.gl) * widok.zoom > napis.length * 6.5 + 8 && dl > 14 && <text x={sr.x} y={sr.y + 4} textAnchor="middle" style={{ fill: wyb ? 'var(--text)' : 'var(--meble-text)', fontSize: wyb ? 12 : 11, fontWeight: wyb ? 600 : 500, fontFamily: wyb ? 'var(--mono)' : 'var(--font)', paintOrder: 'stroke', stroke: 'var(--bg)', strokeWidth: 3 }}>{napis}</text>}
+                  </g>,
+                );
+              }
+              return <g style={{ pointerEvents: 'none' }} className={warstwa === 'meble' ? undefined : 'przygaszone'}>{el}</g>;
+            })()}
             {(() => {
               // Przeszkody dla napisów pokoi: schody i skrzydła drzwi z łukiem (napis ich nie zasłania).
               const przeszkody: Pudelko[] = [
                 ...(rz.schody ?? []).map((q) => pudelkoPunktow(q.widok ?? q.obrys)),
+                ...(warstwa === 'meble' || pokaz.meble ? (rz.meble ?? []).map(pudelkoMebla) : []),
+                // strefy przejść zaznaczonego mebla (z napisami odległości)
+                ...(warstwa === 'meble' && wybMb ? (() => { const m = rz.meble?.find((x) => x.id === wybMb); return m ? kontroleMebla(m, rz).flatMap((k) => { if (!k.bok || k.odl === undefined) return []; const sb = bokMebla(m, k.bok), d = Math.min(k.odl, 1.5); return [pudelkoPunktow([sb.a, sb.b, { x: sb.a.x + sb.n.x * d, y: sb.a.y + sb.n.y * d }, { x: sb.b.x + sb.n.x * d, y: sb.b.y + sb.n.y * d }])]; }) : []; })() : []),
                 ...rz.otwory.flatMap((o) => {
                   const s = o.typ === 'drzwi' && o.szer < 1.5 ? rz.sciany.find((x) => x.id === o.scianaId) : undefined;
                   if (!s) return [];
@@ -1172,7 +1289,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
         {warstwa === 'el' && scianaWidoku && scianaEl && <WidokSciany rz={rz} inst={instEl} sciana={scianaWidoku} strona={scianaEl.strona} czynniki={czynniki} zamknij={() => setScianaEl(null)} />}
 
         <div className="ed-status">
-          {widok3d ? <span><strong>3D:</strong> widok całej kondygnacji – przyciski nad nim włączają i wyłączają branże.</span> : warstwa === 'wk' ? <span><strong>{NARZ_WK.find((n) => n[0] === narzWK)![1]}:</strong> {PODP_WK[narzWK]}</span> : warstwa === 'el' ? <span><strong>{NARZ_EL.find((n) => n[0] === narzEl)![1]}:</strong> {PODP_EL[narzEl]}</span> : <span>
+          {widok3d ? <span><strong>3D:</strong> widok całej kondygnacji – przyciski nad nim włączają i wyłączają branże.</span> : warstwa === 'meble' ? <span><strong>{narzMb === 'zaznacz' ? 'Meble' : MEBLE[narzMb].nazwa}:</strong> {narzMb === 'zaznacz' ? 'kliknij mebel, żeby go zaznaczyć i przeciągnąć; R obraca, Delete usuwa.' : 'kliknij w pokoju – przy ścianie mebel sam obróci się do niej tyłem.'}</span> : warstwa === 'wk' ? <span><strong>{NARZ_WK.find((n) => n[0] === narzWK)![1]}:</strong> {PODP_WK[narzWK]}</span> : warstwa === 'el' ? <span><strong>{NARZ_EL.find((n) => n[0] === narzEl)![1]}:</strong> {PODP_EL[narzEl]}</span> : <span>
             <strong>{NARZEDZIA.find((n) => n[0] === narz)![1]}:</strong> {(narz === 'skala' || narz === 'rozpoznaj') && !rz.podklad ? 'najpierw wczytaj podkład.' : narz === 'skala' && skalaTryb === 'powierzchnia' ? 'obrysuj prostokątem pokój z podkładu (dwa narożniki), potem wpisz jego powierzchnię z tabeli.' : PODPOWIEDZI[narz]}
             {wpis && <> · długość: <span className="typed">{wpis} m</span></>}
           </span>}
@@ -1182,8 +1299,10 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
 
       <aside className="inspector" aria-label="Właściwości">
         {blad && <p className="field-error" style={{ fontSize: 14 }}>{blad}</p>}
-        <KosztorysNaZywo etap={warstwa === 'sciany' ? 'stan-surowy' : 'instalacje'} />
-        {warstwa === 'wk' ? (
+        <KosztorysNaZywo etap={warstwa === 'sciany' ? 'stan-surowy' : warstwa === 'meble' ? 'wykonczenie' : 'instalacje'} />
+        {warstwa === 'meble' ? (
+          <PanelMebli rz={rz} wybrany={(rz.meble ?? []).find((m) => m.id === wybMb) ?? null} zmien={zmienMebel} usun={usunMebel} pokaz3d={() => { setWidok3d(true); setScianaEl(null); }} />
+        ) : warstwa === 'wk' ? (
           <PanelWodKan rz={rz} inst={instWK} kan={kan} woda={wod} czynniki={czynnikiWK} setCzynniki={setCzynnikiWK}
             uzasadnienie={uzasadnienieWK(instWK, kan, wod, czynnikiWK, rz)} kontrole={kontroleWK(kan, instWK, rz)} zestawienie={zestWK}
             wybrane={wybranyPrz} zmienPrz={(id, z) => zmienWK((w) => ({ ...w, przybory: w.przybory.map((p) => (p.id === id ? { ...p, ...z } : p)) }))} usunPrz={usunPrz}

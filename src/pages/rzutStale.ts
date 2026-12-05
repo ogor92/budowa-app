@@ -12,7 +12,8 @@ export type Przeciaganie =
   | { rodzaj: 'koniec'; z: Punkt; ids: { id: string; koniec: 'a' | 'b' }[] }
   | { rodzaj: 'otwor'; id: string }
   | { rodzaj: 'urz'; id: string }
-  | { rodzaj: 'prz'; id: string };
+  | { rodzaj: 'prz'; id: string }
+  | { rodzaj: 'mebel'; id: string; dx: number; dy: number };
 
 /* ── warstwa Elektryka ── */
 export type NarzEl = 'zaznacz' | RodzajUrz | 'rg';

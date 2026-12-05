@@ -68,3 +68,29 @@ test('Parter i Poddasze mają osobną historię cofania', async ({ page }) => {
   expect(await zestawienie()).toEqual(po);
   expect(bledy, bledy.join('\n')).toEqual([]);
 });
+
+test('Meble: łóżko wstawione przy ścianie, zmiana rozmiaru, kontrole przejść', async ({ page }) => {
+  const bledy: string[] = [];
+  await otworzRzut(page, 'poddasze', bledy);
+  // pokój 2.1 (lewy górny) – położenie numeru odczytane na warstwie Ściany (na warstwie Meble numerów nie ma)
+  const nr = (await page.locator('svg text', { hasText: /^2\.1$/ }).first().boundingBox())!;
+  await page.getByRole('tab', { name: 'Meble' }).click();
+  await page.getByRole('button', { name: /Łóżko podwójne/ }).click();
+  // klik ~0,4 m od lewej ściany – łóżko obraca się wezgłowiem do niej
+  await page.mouse.click(nr.x + nr.width / 2 - 75, nr.y + 40);
+  await page.waitForTimeout(400);
+  const panel = page.getByRole('complementary', { name: 'Właściwości' });
+  await expect(panel.getByRole('heading', { name: 'Łóżko podwójne' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: '160×200' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel.getByText(/Wezgłowie: 1,41 m – można usiąść/)).toBeVisible();
+  await panel.getByRole('button', { name: '180×200' }).click();
+  await expect(panel.getByRole('button', { name: '180×200' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel.getByText(/Przejście z lewej: \d+ cm/)).toBeVisible();
+  await page.screenshot({ path: 'test-results/zrzuty/meble-poddasze.png' });
+  // R obraca, Ctrl+Z cofa, Delete usuwa
+  await page.keyboard.press('r');
+  await expect(panel.getByRole('button', { name: '0°', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Delete');
+  await expect(panel.getByRole('heading', { name: 'Brak mebli' })).toBeVisible();
+  expect(bledy, bledy.join('\n')).toEqual([]);
+});
