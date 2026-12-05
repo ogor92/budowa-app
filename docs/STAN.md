@@ -1,6 +1,6 @@
 # Stan projektu
 
-Ostatnia aktualizacja: 05.12.2026, 14:15 (wersja 0.15.0)
+Ostatnia aktualizacja: 05.12.2026, 13:20 (wersja 0.15.0)
 
 ## Zrobione
 - Szkielet PWA (React + TS + Vite, vite-plugin-pwa, ikony, manifest).
@@ -65,6 +65,8 @@ Ostatnia aktualizacja: 05.12.2026, 14:15 (wersja 0.15.0)
 - 0.13.3 (29.11): porządki – stałe, typy i funkcje pomocnicze edytora (narzędzia, skróty, podpowiedzi, kartaPomieszczen, nazwaWPokoju, nowyRzut) wydzielone do `src/pages/rzutStale.ts`; Rzut.tsx 1375 → 1268 linii. Bez zmian w działaniu.
 
 ## Następny krok
+- **NASTĘPNE (decyzja Roberta 05.12, 13:18): prawdziwe modele mebli w 3D.** Źródła darmowe CC0 (wolno w programie, bez podawania autora): Kenney Furniture Kit (kenney.nl/assets/furniture-kit, 140 plików), KayKit Furniture Bits (kaylousberg.itch.io/furniture-bits), ewentualnie Quaternius / Poly Haven. Format GLB (three.js `GLTFLoader`, ładowane leniwie). Plan: dobrać model do każdego z 11 rodzajów (`MEBLE` w `src/lib/meble.ts`), pliki do `public/meble/*.glb` (+ plik z licencją/źródłem), w `Kondygnacja3D` model skalowany do `szer × gł × wys` mebla zamiast bryły; na rzucie bez zmian (symbol 2D). Bez modeli ze sklepów (IKEA itp.) i bez płatnych generatorów AI. Blender + Blender MCP tylko gdy model trzeba poprawić. Uwaga: sieć w sesji Claude ma listę dozwolonych adresów – jeśli pobranie paczki z kenney.nl / itch.io nie przejdzie, Robert pobiera ZIP i wrzuca do czatu.
+- Potem do wyboru: 3D jednego pokoju ze skosem dachu, cena mebla do kosztorysu, 3 błędy z przeglądu Gemini (porównanie z Archon, obwody rozdzielacza wody, sprawdzanie „rzuty” w kopii).
 - 0.14.2 (05.12): testy w przeglądarce – Playwright (`npm run test:e2e`, `e2e/rzut.spec.ts`, `playwright.config.ts`; w CI po buildzie, zrzuty jako artefakt „zrzuty-rzutu”). Test otwiera rzut parteru i poddasza wbudowanego projektu: brak błędów w konsoli, wzór z karty wstawiony sam, napisy nie nachodzą na siebie, osobna historia cofania kondygnacji; zrzut do obejrzenia. Lokalnie w sesji Claude: `PW_CHROME=/usr/bin/google-chrome npm run test:e2e`.
   - Świeży projekt (brak rekordu rzutu) otwierał PUSTY rzut z „Wgraj zrzut” zamiast wzoru z karty – poprawione (`Rzut.tsx`).
   - Błędy z przeglądu Gemini (02.12): (1) zapas 3% liczony w wartości pozycji (`iloscZZapasem`, `wartoscPozycji`), sumach, Pulpicie, Excelu (formuła ×1,03) i wydruku, w tabeli dopisek „+3% zapasu = …”; (2) Rozpoznaj – przerwa dodana przy domykaniu ściany (4b, `Przerwa.domkniecie`) bez łuku skrzydła nie jest drzwiami; (6) `key` dla `RzutDomu` (historia cofania była już czyszczona – key resetuje resztę stanu).
