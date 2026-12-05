@@ -1,6 +1,6 @@
 # Stan projektu
 
-Ostatnia aktualizacja: 05.12.2026, 13:20 (wersja 0.15.0)
+Ostatnia aktualizacja: 05.12.2026, 13:45 (wersja 0.16.0)
 
 ## Zrobione
 - Szkielet PWA (React + TS + Vite, vite-plugin-pwa, ikony, manifest).
@@ -65,7 +65,8 @@ Ostatnia aktualizacja: 05.12.2026, 13:20 (wersja 0.15.0)
 - 0.13.3 (29.11): porządki – stałe, typy i funkcje pomocnicze edytora (narzędzia, skróty, podpowiedzi, kartaPomieszczen, nazwaWPokoju, nowyRzut) wydzielone do `src/pages/rzutStale.ts`; Rzut.tsx 1375 → 1268 linii. Bez zmian w działaniu.
 
 ## Następny krok
-- **NASTĘPNE (decyzja Roberta 05.12, 13:18): prawdziwe modele mebli w 3D.** Źródła darmowe CC0 (wolno w programie, bez podawania autora): Kenney Furniture Kit (kenney.nl/assets/furniture-kit, 140 plików), KayKit Furniture Bits (kaylousberg.itch.io/furniture-bits), ewentualnie Quaternius / Poly Haven. Format GLB (three.js `GLTFLoader`, ładowane leniwie). Plan: dobrać model do każdego z 11 rodzajów (`MEBLE` w `src/lib/meble.ts`), pliki do `public/meble/*.glb` (+ plik z licencją/źródłem), w `Kondygnacja3D` model skalowany do `szer × gł × wys` mebla zamiast bryły; na rzucie bez zmian (symbol 2D). Bez modeli ze sklepów (IKEA itp.) i bez płatnych generatorów AI. Blender + Blender MCP tylko gdy model trzeba poprawić. Uwaga: sieć w sesji Claude ma listę dozwolonych adresów – jeśli pobranie paczki z kenney.nl / itch.io nie przejdzie, Robert pobiera ZIP i wrzuca do czatu.
+- 0.16.0 (05.12): PRAWDZIWE MODELE MEBLI W 3D. Kenney Furniture Kit (CC0, licencja w `public/meble/LICENCJA-Kenney.txt`; paczka pobrana z kopii na GitHubie – RetroDECK/RetroQUEST `assets/kenney_furniture-kit`, bo kenney.nl/itch.io nie przechodzą przez sieć sesji). Pliki `public/meble/<rodzaj>.glb` (11 szt., razem ok. 180 kB, w pamięci offline PWA): łóżka bedDouble/bedSingle, szafa bookcaseClosedDoors, nocna cabinetBedDrawerTable, komoda sideTableDrawers, biurko desk, regał bookcaseOpen, sofa loungeSofa, fotel loungeChair, stół table, RTV cabinetTelevision. `src/ui/modeleMebli.ts`: GLTFLoader ładowany leniwie, pamięć modeli, skala do szer × gł × wys mebla (łóżka – wysokość proporcjonalna, bo wys to materac, a model ma wezgłowie), obrót jak na rzucie (przód modelu +z). Brak pliku → dawna bryła. Test jednostkowy skali, e2e: „Pokaż w 3D” wczytuje lozko2.glb (zrzut meble-3d.png).
+  - Do rozważenia: modele są w kolorach Kenney (drewno/róż) – ew. przyciemnić pod motyw „Plan nocny”; kategoria Kuchnia (w paczce są szafki, lodówka, płyta), krzesła przy stole.
 - Potem do wyboru: 3D jednego pokoju ze skosem dachu, cena mebla do kosztorysu, 3 błędy z przeglądu Gemini (porównanie z Archon, obwody rozdzielacza wody, sprawdzanie „rzuty” w kopii).
 - 0.14.2 (05.12): testy w przeglądarce – Playwright (`npm run test:e2e`, `e2e/rzut.spec.ts`, `playwright.config.ts`; w CI po buildzie, zrzuty jako artefakt „zrzuty-rzutu”). Test otwiera rzut parteru i poddasza wbudowanego projektu: brak błędów w konsoli, wzór z karty wstawiony sam, napisy nie nachodzą na siebie, osobna historia cofania kondygnacji; zrzut do obejrzenia. Lokalnie w sesji Claude: `PW_CHROME=/usr/bin/google-chrome npm run test:e2e`.
   - Świeży projekt (brak rekordu rzutu) otwierał PUSTY rzut z „Wgraj zrzut” zamiast wzoru z karty – poprawione (`Rzut.tsx`).
