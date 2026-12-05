@@ -155,7 +155,7 @@ export function rozszerzOOcieplenie(lum: Uint8Array, w: number, h: number, r: Ra
 /* ───────────── Odcinki ścian ───────────── */
 
 interface Odcinek { c: number; t: number; a0: number; a1: number; n: number }
-interface Przerwa { g0: number; g1: number }
+interface Przerwa { g0: number; g1: number; /** Dodana przy domykaniu ściany (krok 4b), a nie widoczna na rysunku. */ domkniecie?: boolean }
 interface SurowaSciana { poziom: boolean; c: number; t: number; a0: number; a1: number; przerwy: Przerwa[] }
 
 /**
@@ -491,7 +491,7 @@ function rozpoznajZProgiem(obraz: ObrazSzary, opcje: OpcjeRozpoznania, prog: num
         // o ile to porządna ściana (≥ 50 cm), a nie kreska mebla.
         if (luka * G >= 0.6 || (luka >= 2 && (s.a1 - s.a0 + 1) * G >= 0.5)) {
           const g0 = kier > 0 ? start + k0 : a + 1, g1 = kier > 0 ? a - 1 : start - k0;
-          if (luka * G >= 0.6) s.przerwy.push({ g0, g1 });
+          if (luka * G >= 0.6) s.przerwy.push({ g0, g1, domkniecie: true });
           // koniec na trafionej ścianie; w 4c dociągnięcie do prostopadłej (albo dalej po czarnym, gdy to narożnik)
           const b = a, e = kier > 0 ? doM(b + 1) : doM(b);
           if (kier > 0) s.a1 = b; else s.a0 = b;
@@ -531,7 +531,11 @@ function rozpoznajZProgiem(obraz: ObrazSzary, opcje: OpcjeRozpoznania, prog: num
     for (const p of r.s.przerwy) {
       const p0 = doM(p.g0), p1 = doM(p.g1 + 1), szer = zaokr(p1 - p0, 2);
       // łuk drzwi bywa jaśniejszy (znak wodny) – na jaśniejszym progu trzeba pewniejszego trafienia
-      const drzwi = r.typ !== 'zewn' || maLukDrzwi(surowa, gw, gh, r.s, p) || maLukDrzwi(linieSurowe, gw, gh, r.s, p, 0.7);
+      const luk = maLukDrzwi(surowa, gw, gh, r.s, p) || maLukDrzwi(linieSurowe, gw, gh, r.s, p, 0.7);
+      // Przerwa dodana przy domykaniu ścian (4b) bez łuku skrzydła to nie drzwi – ściana zostaje pełna
+      // (wcześniej każda taka przerwa dawała fałszywe drzwi, np. 11 zamiast ~8 na poddaszu).
+      if (p.domkniecie && !luk) continue;
+      const drzwi = r.typ !== 'zewn' || luk;
       otwory.push({ id: nowyId(), scianaId: s.id, t: zaokr(((p0 + p1) / 2 - r.od) / dl, 4), typ: drzwi ? 'drzwi' : 'okno', szer, wys: drzwi ? (r.typ === 'zewn' ? 2.1 : 2.0) : 1.5 });
     }
   }

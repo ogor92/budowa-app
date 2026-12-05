@@ -5,7 +5,7 @@ import { dlugoscSciany, poleWielokata, punktWWielokacie } from './rzut';
 /* Sztuczny rzut 9 × 12 m (50 px/m, 1 m marginesu), rysowany jak na karcie projektu:
    czarne ściany, okna jako cienkie kreski w przerwie, drzwi z łukiem, linie wymiarowe i meble. */
 const PX = 50, OFF = 1;
-function rysunek(szare = false): ObrazSzary {
+function rysunek(szare = false, bezLukuDzialowej = false): ObrazSzary {
   const w = 11 * PX, h = 14 * PX, lum = new Uint8Array(w * h).fill(250);
   const kropka = (x: number, y: number, v = 20) => { const i = Math.round((x + OFF) * PX), j = Math.round((y + OFF) * PX); if (i >= 0 && j >= 0 && i < w && j < h) lum[j * w + i] = v; };
   const prost = (x0: number, y0: number, x1: number, y1: number, v = 20) => {
@@ -28,7 +28,9 @@ function rysunek(szare = false): ObrazSzary {
   // Drzwi wejściowe w ścianie dolnej (6,00–7,00) z łukiem do środka.
   wyczysc(6, 11.56, 7, 12); luk(6, 11.56, 1, -Math.PI / 2);
   // Drzwi wewnętrzne: w działowej y = 6 (2,00–2,90) i w nośnej x = 4,5 (y 9,00–9,90).
-  wyczysc(2, 5.94, 2.9, 6.06); luk(2, 6.06, 0.9, 0);
+  wyczysc(2, 5.94, 2.9, 6.06); if (!bezLukuDzialowej) luk(2, 6.06, 0.9, 0);
+  // Wariant: działowa kończy się 90 cm przed nośną, bez skrzydła i łuku (dawniej dawało fałszywe drzwi).
+  if (bezLukuDzialowej) { prost(2, 5.94, 2.9, 6.06, SC); wyczysc(3.48, 5.94, 4.38, 6.06); }
   wyczysc(4.38, 9, 4.62, 9.9); luk(4.62, 9, 0.9, 0);
   // Linie wymiarowe na zewnątrz, napisy i meble (cienkie kontury) w środku.
   kreskaX(0, 9, -0.5); kreskaY(0, 12, -0.5); for (const x of [0, 4.5, 9]) kreskaY(-0.6, -0.4, x);
@@ -180,5 +182,15 @@ describe('wnęka wejścia w obrysie', () => {
     expect(r.otwory.filter((o) => o.scianaId === wneka.id).map((o) => o.typ)).toEqual(['drzwi']);
     expect(r.pokoje.every((p) => !punktWWielokacie({ x: 7, y: 11.5 }, p.punkty))).toBe(true);
     expect(r.pokoje).toHaveLength(2);
+  });
+});
+
+describe('przerwa bez łuku drzwi', () => {
+  it('wolny koniec działowej 90 cm przed ścianą, bez łuku – ściana domknięta, bez fałszywych drzwi', () => {
+    const w = rozpoznajRzut(rysunek(false, true), { wymiary: [12, 9], pokojeKarta: karta });
+    const dz = w.sciany.find((s) => s.typ === 'dzialowa' && Math.abs(s.a.y - 6) < 0.1)!;
+    expect(dz).toBeTruthy();
+    expect(w.otwory.filter((o) => o.scianaId === dz.id)).toEqual([]);
+    expect(w.otwory.filter((o) => o.typ === 'drzwi')).toHaveLength(2);
   });
 });
