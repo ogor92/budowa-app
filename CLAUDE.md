@@ -13,5 +13,5 @@ Właściciel: Robert (nie jest programistą, ma ADHD – odpowiedzi krótkie, pu
 - Interfejs: tylko zmienne kolorów z `src/ui/theme.css` (motyw „Plan nocny” od 0.12: ciemny domyślny + jasny; kolor = branża: ściany cyjan, elektryka bursztyn, woda błękit/róż, kanalizacja piasek). Siatka 4 px, pola 32 px, jeden główny przycisk na ekranie. Robert oczekuje perfekcyjnej symetrii i równych odstępów – sprawdzaj zrzutem ekranu przed oddaniem.
 - Nowy wygląd ekranu: najpierw makieta do akceptacji, potem kod.
 - Przed commitem: `npm run typecheck && npm test && npm run build`.
-- Jedna zmiana = jeden commit z opisem po polsku.
+- Jedna zmiana = jeden commit z opisem po polsku. Wersję (`version` w package.json = nowy instalator) podbijaj tylko na koniec sesji albo na „wgraj” Roberta (DECYZJE.md, 05.12).
 - Bez scrapingu sklepów. Ceny: oferty hurtowni, wpisane ręcznie, indeksy PSB/GUS.

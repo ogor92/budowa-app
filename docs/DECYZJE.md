@@ -20,3 +20,6 @@
 
 ## 29.11.2026 – wygląd
 - Robert: dotychczasowy wygląd „do dupy”, przysłał inspirację (ArchVolt BIM / obraz z Qwen). Decyzja: własna wersja „Plan nocny” – ciemny granat z siatką kreślarską, szklane panele, kolor = branża, warstwy instalacji jako przełączniki, kosztorys na żywo, 3D z prześwietlonymi ścianami. Bez ozdobników z inspiracji (FPS, VRAM, konsola, eksport IFC, wymyślone ceny). Ciemny motyw domyślny, jasny zostaje.
+
+## 05.12.2026 – wydania
+- **Wydania rzadziej, zmiany małymi krokami (decyzja Roberta):** w trakcie sesji każda poprawka to osobny commit na main (testy przed każdym), ale BEZ podbijania `version`. Nowa wersja (instalator + aktualizacja) – jedna na koniec sesji albo gdy Robert napisze „wgraj”. Wyjątek: pilna poprawka błędu, który przeszkadza w pracy z programem.
