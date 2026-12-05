@@ -148,18 +148,44 @@ export function numeryPomieszczen(pokoje: Pokoj[], kondygnacja: 'parter' | 'podd
 }
 
 /** Punkt na napis pokoju: najdalej od krawędzi (dla pokoi w kształcie L środek ciężkości bywa przy ścianie albo poza pokojem). */
-export function punktEtykiety(p: Punkt[]): Punkt {
+/** Prostokąt osiowy (metry). */
+export interface Pudelko { x0: number; y0: number; x1: number; y1: number }
+export const pudelkoPunktow = (pts: Punkt[]): Pudelko => ({ x0: Math.min(...pts.map((q) => q.x)), y0: Math.min(...pts.map((q) => q.y)), x1: Math.max(...pts.map((q) => q.x)), y1: Math.max(...pts.map((q) => q.y)) });
+const wspolne = (a: Pudelko, b: Pudelko) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+
+/**
+ * Miejsce na napis pokoju. Bez opcji: punkt najdalej od ścian (pokoje w kształcie L).
+ * Z opcjami: napis (prostokąt `napis` wokół punktu, w metrach) mieści się w pokoju i nie nachodzi
+ * na `przeszkody` (schody, skrzydła i łuki drzwi); gdy się nie da – najmniejsze nachodzenie.
+ */
+export function punktEtykiety(p: Punkt[], opcje?: { przeszkody: Pudelko[]; napis: { lewo: number; prawo: number; gora: number; dol: number } }): Punkt {
   const xs = p.map((q) => q.x), ys = p.map((q) => q.y);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const odl = (q: Punkt) => Math.min(...p.map((a, i) => { const b = p[(i + 1) % p.length]; const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy; const t = l2 ? Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / l2)) : 0; return Math.hypot(q.x - a.x - t * dx, q.y - a.y - t * dy); }));
-  let best = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 }, bd = punktWWielokacie(best, p) ? odl(best) : -1;
   const N = 24;
-  for (let i = 1; i < N; i++) for (let j = 1; j < N; j++) {
-    const q = { x: x0 + ((x1 - x0) * i) / N, y: y0 + ((y1 - y0) * j) / N };
-    if (!punktWWielokacie(q, p)) continue;
-    const d = odl(q);
-    if (d > bd + 1e-9) { bd = d; best = q; }
+  const kandydaci: Punkt[] = [{ x: (x0 + x1) / 2, y: (y0 + y1) / 2 }];
+  for (let i = 1; i < N; i++) for (let j = 1; j < N; j++) kandydaci.push({ x: x0 + ((x1 - x0) * i) / N, y: y0 + ((y1 - y0) * j) / N });
+  const wPokoju = kandydaci.filter((q) => punktWWielokacie(q, p));
+  if (!wPokoju.length) return kandydaci[0];
+  if (!opcje) {
+    let best = wPokoju[0], bd = odl(best);
+    for (const q of wPokoju) { const d = odl(q); if (d > bd + 1e-9) { bd = d; best = q; } }
+    return best;
   }
+  const { napis: n, przeszkody } = opcje;
+  // Ocena (po kolei): ile narożników napisu wypada poza pokój albo na ścianę (pokoje są w osiach ścian – 8 cm zapasu),
+  // potem nachodzenie na przeszkody, na końcu odległość od ścian (dalej = lepiej).
+  let best = wPokoju[0], bPoza = Infinity, bKara = Infinity, bd = -1;
+  for (const q of wPokoju) {
+    const r: Pudelko = { x0: q.x - n.lewo, x1: q.x + n.prawo, y0: q.y - n.gora, y1: q.y + n.dol };
+    const naroza = [{ x: r.x0, y: r.y0 }, { x: r.x1, y: r.y0 }, { x: r.x0, y: r.y1 }, { x: r.x1, y: r.y1 }, { x: q.x, y: r.y0 }, { x: q.x, y: r.y1 }, { x: r.x0, y: q.y }, { x: r.x1, y: q.y }];
+    const poza = naroza.filter((c) => !punktWWielokacie(c, p) || odl(c) < 0.08).length;
+    const kara = Math.round(przeszkody.reduce((s, b) => s + wspolne(r, b), 0) * 1e4);
+    const d = odl(q);
+    if (poza < bPoza || (poza === bPoza && (kara < bKara || (kara === bKara && d > bd + 1e-9)))) { bPoza = poza; bKara = kara; bd = d; best = q; }
+  }
+  // Napis nie mieści się w pokoju w żadnym miejscu – zostaje tam, gdzie najdalej od ścian.
+  if (bPoza > 0) return punktEtykiety(p);
   return best;
 }
 

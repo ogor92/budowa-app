@@ -21,7 +21,7 @@ import { bezSierot } from '../lib/spojnosc';
 import { BEZ_NAZWY, brakujaceZKarty, wierszeKarty } from '../lib/nazwyPokoi';
 import { KosztorysNaZywo } from '../ui/KosztorysNaZywo';
 import { maRzutWzorcowy, rzutWzorcowy } from '../lib/rzutWzorcowy';
-import { warstwyScianyZewn, lancuchyWymiarow, punktEtykiety, linieDachu, numeryPomieszczen, obrysBudynku, osieKonstrukcyjne, skrzydloDrzwi, stronaDrzwi } from '../lib/rysunek';
+import { warstwyScianyZewn, lancuchyWymiarow, punktEtykiety, pudelkoPunktow, type Pudelko, linieDachu, numeryPomieszczen, obrysBudynku, osieKonstrukcyjne, skrzydloDrzwi, stronaDrzwi } from '../lib/rysunek';
 
 import { NARZ_EL, KLAW_EL, PODP_EL, PUSTA_EL, NARZ_WK, KLAW_WK, PODP_WK, PUSTA_WK, IKONY, NARZEDZIA, PODPOWIEDZI, SIATKA, kartaPomieszczen, nazwaWPokoju, KOLEJNOSC, PROG_PX, nowyRzut, type Narzedzie, type Wybor, type Przeciaganie, type NarzEl, type NarzWK } from './rzutStale';
 
@@ -957,10 +957,37 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
               return <g style={{ pointerEvents: 'none' }}>{out}</g>;
             })()}
             {wybranaSciana && (['a', 'b'] as const).map((k) => { const p = ek(wybranaSciana[k]); return <rect key={k} x={p.x - 5} y={p.y - 5} width={10} height={10} style={{ fill: 'var(--surface)', stroke: 'var(--accent)', strokeWidth: 2, cursor: 'move' }} />; })}
-            {rz.pokoje.map((p) => {
-              const c = ek(punktEtykiety(p.punkty)); const z = zest.pokoje.find((x) => x.pokoj.id === p.id)!;
+            {(() => {
+              // Przeszkody dla napisów pokoi: schody i skrzydła drzwi z łukiem (napis ich nie zasłania).
+              const przeszkody: Pudelko[] = [
+                ...(rz.schody ?? []).map((q) => pudelkoPunktow(q.widok ?? q.obrys)),
+                ...rz.otwory.flatMap((o) => {
+                  const s = o.typ === 'drzwi' && o.szer < 1.5 ? rz.sciany.find((x) => x.id === o.scianaId) : undefined;
+                  if (!s) return [];
+                  const k = skrzydloDrzwi(o, s, rz.pokoje);
+                  return [pudelkoPunktow([k.zawias, k.skrzydlo, k.luk, { x: k.skrzydlo.x + k.luk.x - k.zawias.x, y: k.skrzydlo.y + k.luk.y - k.zawias.y }])];
+                }),
+              ];
+              // Opisy otworów (np. 180/230) przy ścianach zewnętrznych, od środka – to samo położenie co przy rysowaniu otworu.
+              const ob = obrysBudynku(rz.sciany);
+              if (ob && pokaz.kon && warstwa === 'sciany' && widok.zoom >= 30) for (const o of rz.otwory) {
+                const s = rz.sciany.find((x) => x.id === o.scianaId); if (!s || s.typ !== 'zewn') continue;
+                const l2 = dlugoscSciany(s) || 1, ux = (s.b.x - s.a.x) / l2, uy = (s.b.y - s.a.y) / l2;
+                const c0 = { x: s.a.x + (s.b.x - s.a.x) * o.t, y: s.a.y + (s.b.y - s.a.y) * o.t };
+                const st = (-uy * ((ob.x0 + ob.x1) / 2 - c0.x) + ux * ((ob.y0 + ob.y1) / 2 - c0.y)) > 0 ? 1 : -1;
+                const d = TYPY_SCIAN[s.typ].grubosc / 2 + 14 / widok.zoom, p = { x: c0.x - uy * d * st, y: c0.y + ux * d * st };
+                const wz = 28 / widok.zoom, wp = 9 / widok.zoom; // pół długości napisu wzdłuż ściany, pół wysokości
+                przeszkody.push(Math.abs(ux) < 0.5 ? { x0: p.x - wp, x1: p.x + wp, y0: p.y - wz, y1: p.y + wz } : { x0: p.x - wz, x1: p.x + wz, y0: p.y - wp, y1: p.y + wp });
+              }
+              return rz.pokoje.map((p) => {
               const nr = numery.get(p.id);
               const maly = widok.zoom < 30;
+              const pol = (Math.max(p.nazwa.length * 7.5, 72) / 2 + 4) / widok.zoom;
+              const napis = { lewo: pol, prawo: pol, gora: ((warstwa === 'sciany' && nr && !maly) ? (poddasze ? 40 : 34) : 16) / widok.zoom, dol: (poddasze ? 34 : 18) / widok.zoom };
+              const cm0 = punktEtykiety(p.punkty, { przeszkody, napis });
+              przeszkody.push({ x0: cm0.x - napis.lewo, x1: cm0.x + napis.prawo, y0: cm0.y - napis.gora, y1: cm0.y + napis.dol }); // napisy kolejnych pokoi omijają ten
+              const c = ek(cm0);
+              const z = zest.pokoje.find((x) => x.pokoj.id === p.id)!;
               return (
                 <g key={`l${p.id}`} style={{ pointerEvents: 'none', paintOrder: 'stroke', stroke: 'var(--bg)', strokeWidth: 4, strokeLinejoin: 'round' }}>
                   {warstwa === 'sciany' && BEZ_NAZWY.test(p.nazwa) ? <>
@@ -976,7 +1003,8 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
                   </>}
                 </g>
               );
-            })}
+            });
+            })()}
             {wybranaSciana && (() => {
               const a = ek(wybranaSciana.a), b = ek(wybranaSciana.b);
               return <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 - TYPY_SCIAN[wybranaSciana.typ].grubosc * widok.zoom / 2 - 10} textAnchor="middle" style={{ fill: 'var(--accent)', fontSize: 12, fontFamily: 'var(--mono)', paintOrder: 'stroke', stroke: 'var(--bg)', strokeWidth: 4 }}>{fz(dlugoscSciany(wybranaSciana))} m</text>;
