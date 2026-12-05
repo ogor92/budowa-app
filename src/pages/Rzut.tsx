@@ -1465,7 +1465,10 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
                 <dt>Powierzchnia podłogi</dt><dd>{fz(z.pole)} m²</dd>
                 {poddasze && <><dt>Powierzchnia użytkowa</dt><dd>{fz(z.pu)} m²</dd></>}
               </dl>
-              <div className="row"><button type="button" className="btn" onClick={usunWybor}>Usuń pokój</button></div>
+              <div className="row" style={{ gap: 8 }}>
+                <button type="button" className="btn" onClick={() => { setPokoj3d(p.id); setWidok3d(true); setScianaEl(null); }}>Podgląd 3D pokoju</button>
+                <button type="button" className="btn" onClick={usunWybor}>Usuń pokój</button>
+              </div>
             </section>
           );
         })()}

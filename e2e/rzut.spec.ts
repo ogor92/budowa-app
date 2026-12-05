@@ -112,3 +112,18 @@ test('Meble: łóżko wstawione przy ścianie, zmiana rozmiaru, kontrole przejś
   await expect(panel.getByRole('heading', { name: 'Brak mebli' })).toBeVisible();
   expect(bledy, bledy.join('\n')).toEqual([]);
 });
+
+test('Ściany: zaznaczony pokój → podgląd 3D pokoju i powrót', async ({ page }) => {
+  const bledy: string[] = [];
+  await otworzRzut(page, 'poddasze', bledy);
+  const nr = (await page.locator('svg text', { hasText: /^2\.1$/ }).first().boundingBox())!;
+  await page.mouse.click(nr.x + nr.width / 2, nr.y + 60);
+  const panel = page.getByRole('complementary', { name: 'Właściwości' });
+  await panel.getByRole('button', { name: 'Podgląd 3D pokoju' }).click();
+  await expect(page.locator('.p3d-head')).toBeVisible();
+  await expect(panel.getByText('Ścianka kolankowa 1,41 m, dach 40° – skos z karty projektu.')).toBeVisible();
+  await page.screenshot({ path: 'test-results/zrzuty/pokoj-3d-ze-scian.png' });
+  await panel.getByRole('button', { name: 'Wróć do rzutu' }).click();
+  await expect(page.locator('.p3d-head')).toHaveCount(0);
+  expect(bledy, bledy.join('\n')).toEqual([]);
+});
