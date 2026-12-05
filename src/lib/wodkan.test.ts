@@ -123,4 +123,11 @@ describe('propozycja, uzasadnienie, zestawienie', () => {
     expect(ile(/Ø40/)).toBe(4); // 2,34 + 0,55 + 0,35 = 3,24 × 1,1 = 3,56
     expect(z.every((x) => x.nazwa.endsWith('– instalacja wod-kan'))).toBe(true);
   });
+  it('rozdzielacz: zimna – obwód na każdą grupę, ciepła – tylko grupy z ciepłą wodą (pralka w kotłowni: sama zimna)', () => {
+    const z3 = { ...inst, przybory: [...inst.przybory, { id: 'pk', rodzaj: 'pk' as const, scianaId: 'n', t: 1 / 6, strona: 1 as const }] };
+    const w = woda(z3, rz, { ...c, system: 'rozdzielacz' });
+    expect(w.grupy).toHaveLength(3);
+    const z = zestawienieWK(z3, kanalizacja(z3, rz), w, rz).filter((x) => /Rozdzielacz/.test(x.nazwa)).map((x) => [x.nazwa.replace(' – instalacja wod-kan', ''), x.ilosc]);
+    expect(z).toEqual([['Rozdzielacz wody zimnej 3-obwodowy z zaworami', 1], ['Rozdzielacz wody ciepłej 2-obwodowy z zaworami', 1]]);
+  });
 });

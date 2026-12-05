@@ -392,7 +392,12 @@ export function zestawienieWK(inst: InstalacjaWK, k: Kanalizacja, w: Woda, rz: P
   if (w.dlCiepla) z.push({ nazwa: 'Rura PE-X/Al/PE-X 16 – woda ciepła', ilosc: m(w.dlCiepla), jednostka: 'm' });
   if (w.dlCyrkulacja) z.push({ nazwa: 'Rura PE-X/Al/PE-X 16 – cyrkulacja', ilosc: m(w.dlCyrkulacja), jednostka: 'm' });
   if (w.dlCiepla + w.dlCyrkulacja) z.push({ nazwa: 'Otulina na rury ciepłej wody i cyrkulacji', ilosc: m(w.dlCiepla + w.dlCyrkulacja), jednostka: 'm' });
-  if (w.system === 'rozdzielacz' && w.grupy.length) z.push({ nazwa: `Rozdzielacz wody ${w.grupy.length}-obwodowy z zaworami (zimna + ciepła)`, ilosc: 2, jednostka: 'szt.' });
+  // rozdzielacz: jeden obwód na grupę punktów (tak prowadzone są rury); ciepła tylko do grup z punktem ciepłej wody (np. WC i pralka – sama zimna)
+  if (w.system === 'rozdzielacz' && w.grupy.length) {
+    const cieple = w.grupy.filter((g) => g.przybory.some((p) => CIEPLA[p.rodzaj])).length;
+    z.push({ nazwa: `Rozdzielacz wody zimnej ${w.grupy.length}-obwodowy z zaworami`, ilosc: 1, jednostka: 'szt.' });
+    if (cieple) z.push({ nazwa: `Rozdzielacz wody ciepłej ${cieple}-obwodowy z zaworami`, ilosc: 1, jednostka: 'szt.' });
+  }
   const wc = inst.przybory.filter((p) => p.rodzaj === 'wc').length;
   if (wc) z.push({ nazwa: 'Stelaż podtynkowy WC ze spłuczką', ilosc: wc, jednostka: 'szt.' });
   const liniowe = inst.przybory.filter((p) => p.rodzaj === 'pr').length;
