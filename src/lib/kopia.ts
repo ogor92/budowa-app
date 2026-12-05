@@ -1,4 +1,4 @@
-import { db, type PlanEtapu, type PozycjaKosztorysu, type Projekt, type PunktCeny, type Rzut, type Transza, type UruchomienieKalkulatora, type Wydatek } from '../db/schema';
+import { db, type Mebel, type Otwor, type PlanEtapu, type Pokoj, type Punkt, type Sciana, type PozycjaKosztorysu, type Projekt, type PunktCeny, type Rzut, type Transza, type UruchomienieKalkulatora, type Wydatek } from '../db/schema';
 
 export interface Kopia {
   wersja: 1 | 2;
@@ -28,6 +28,22 @@ export async function utworzKopie(): Promise<Kopia> {
   };
 }
 
+const liczba = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const punkt = (p: unknown) => !!p && typeof p === 'object' && liczba((p as Punkt).x) && liczba((p as Punkt).y);
+const tablica = (v: unknown, ok: (e: never) => boolean) => Array.isArray(v) && v.every((e) => !!e && typeof e === 'object' && ok(e as never));
+
+/** Rzut z kopii: to, czego potrzebuje edytor i obliczenia (ściany, otwory, pokoje, meble) – bez tego przywrócenie zepsułoby rzut. */
+function poprawnyRzut(r: unknown): boolean {
+  if (!r || typeof r !== 'object') return false;
+  const z = r as Partial<Rzut>;
+  return typeof z.id === 'string' && typeof z.projektId === 'string' && (z.kondygnacja === 'parter' || z.kondygnacja === 'poddasze')
+    && liczba(z.wysokosc) && z.wysokosc > 0
+    && tablica(z.sciany, (s: Sciana) => typeof s.id === 'string' && punkt(s.a) && punkt(s.b) && typeof s.typ === 'string')
+    && tablica(z.otwory, (o: Otwor) => typeof o.scianaId === 'string' && liczba(o.t) && liczba(o.szer) && liczba(o.wys))
+    && tablica(z.pokoje, (p: Pokoj) => typeof p.nazwa === 'string' && Array.isArray(p.punkty) && p.punkty.every(punkt))
+    && (z.meble === undefined || tablica(z.meble, (m: Mebel) => typeof m.rodzaj === 'string' && liczba(m.x) && liczba(m.y) && liczba(m.szer) && liczba(m.gl) && liczba(m.wys) && liczba(m.obrot)));
+}
+
 /** Sprawdza plik kopii. Zwraca kopię albo opis błędu po polsku. */
 export function odczytajKopie(tekst: string): Kopia | string {
   let d: unknown;
@@ -43,9 +59,14 @@ export function odczytajKopie(tekst: string): Kopia | string {
     }
   }
   for (const p of k.pozycje!) {
-    if (typeof p.nazwa !== 'string' || typeof p.ilosc !== 'number' || typeof p.cenaJednGrosze !== 'number' || typeof p.projektId !== 'string') {
+    // NaN / Infinity zapisane w JSON wracają jako null – liczba musi być skończona
+    if (typeof p.nazwa !== 'string' || !liczba(p.ilosc) || !liczba(p.cenaJednGrosze) || typeof p.projektId !== 'string') {
       return 'Plik kopii jest uszkodzony (błędna pozycja kosztorysu).';
     }
+  }
+  if (k.rzuty !== undefined) {
+    if (!Array.isArray(k.rzuty)) return 'W pliku brakuje części „rzuty”.';
+    for (const r of k.rzuty) if (!poprawnyRzut(r)) return 'Plik kopii jest uszkodzony (błędny rzut domu).';
   }
   return k as Kopia;
 }
