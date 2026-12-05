@@ -98,7 +98,11 @@ export interface Schody { id: string; obrys: Punkt[]; stopnie: [Punkt, Punkt][];
 export type Kondygnacja = 'parter' | 'poddasze';
 export type RodzajMebla = 'lozko2' | 'lozko1' | 'szafa' | 'nocna' | 'komoda' | 'biurko' | 'regal' | 'sofa' | 'fotel' | 'stol' | 'rtv';
 /** Mebel na rzucie: środek (m), szerokość (oś lokalna x), głębokość (oś lokalna y, tył przy y = −gł/2), wysokość (m), obrót zgodnie z ruchem wskazówek. */
-export interface Mebel { id: string; rodzaj: RodzajMebla; x: number; y: number; szer: number; gl: number; wys: number; obrot: 0 | 90 | 180 | 270 }
+export interface Mebel {
+  id: string; rodzaj: RodzajMebla; x: number; y: number; szer: number; gl: number; wys: number; obrot: 0 | 90 | 180 | 270;
+  /** Cena za sztukę do kosztorysu (grosze, brutto 23%) i data jej wpisania (yyyy-mm-dd); brak = bez ceny (od 0.18). */
+  cenaGrosze?: number; dataCeny?: string;
+}
 export interface Rzut {
   id: string; // `${projektId}:${kondygnacja}`
   projektId: string;

@@ -1,11 +1,12 @@
 import type { Mebel, Pokoj, Rzut } from '../db/schema';
 import { mebleWPokoju, opisWysokosci } from '../lib/pokoj3d';
 import { fmtPl, parsePl } from '../lib/num';
-import { kontroleMebla, MEBLE, pokojMebla } from '../lib/meble';
+import { kontroleMebla, MEBLE, pokojMebla, pozycjeMebli } from '../lib/meble';
 
 /** Prawy panel warstwy „Meble”: zaznaczony mebel (rozmiar, wysokość, obrót, sprawdzenie) albo podsumowanie. */
-export function PanelMebli({ rz, wybrany, zmien, usun, pokaz3d, pokaz3dPokoju }: {
+export function PanelMebli({ rz, wybrany, zmien, usun, pokaz3d, pokaz3dPokoju, doKosztorysu, dodano }: {
   rz: Rzut; wybrany: Mebel | null; zmien: (id: string, z: Partial<Mebel>) => void; usun: (id: string) => void; pokaz3d: () => void; pokaz3dPokoju: (p: Pokoj) => void;
+  doKosztorysu: () => void; dodano: boolean;
 }) {
   const meble = rz.meble ?? [];
   if (!wybrany) {
@@ -22,6 +23,22 @@ export function PanelMebli({ rz, wybrany, zmien, usun, pokaz3d, pokaz3dPokoju }:
           </div>
         )}
         {meble.length > 0 && <div className="row"><button type="button" className="btn primary" onClick={pokaz3d}>Pokaż w 3D</button></div>}
+        {meble.length > 0 && (() => {
+          const poz = pozycjeMebli(meble, rz.kondygnacja), zCena = poz.filter((p) => p.cenaGrosze != null).length;
+          const suma = poz.reduce((s, p) => s + (p.cenaGrosze ?? 0) * p.ilosc, 0);
+          return (
+            <div className="mb-check">
+              <span className="mb-check-h">Kosztorys · etap Wykończenie</span>
+              <div className="p3d-wiersz"><span>Pozycje z ceną</span><span className="mono">{zCena} z {poz.length}</span></div>
+              <div className="p3d-wiersz"><span>Razem z ceną</span><span className="mono">{fmtPl(suma / 100, 2)} zł</span></div>
+              <span className="muted" style={{ fontSize: 12, lineHeight: '18px' }}>Cenę wpisz przy meblu (kliknij go na rzucie) albo później w kosztorysie – przy aktualizacji zostaje.</span>
+              <div className="row" style={{ gap: 8 }}>
+                <button type="button" className="btn" style={{ whiteSpace: 'nowrap' }} onClick={doKosztorysu}>{dodano ? 'Zaktualizuj' : 'Dodaj do kosztorysu'}</button>
+                {dodano && <span style={{ color: 'var(--ok)', fontSize: 13, whiteSpace: 'nowrap' }}>✓ dodano</span>}
+              </div>
+            </div>
+          );
+        })()}
       </section>
     );
   }
@@ -61,6 +78,22 @@ export function PanelMebli({ rz, wybrany, zmien, usun, pokaz3d, pokaz3dPokoju }:
         <span className="mb-check-h">Sprawdzenie</span>
         {kontrole.length ? kontrole.map((k, i) => <div key={i} className="why-row"><span style={{ color: k.ok ? 'var(--ok)' : 'var(--err)' }}>{k.ok ? '✓' : '!'}</span><span>{k.tekst}</span></div>)
           : <div className="why-row"><span style={{ color: 'var(--ok)' }}>✓</span><span>Stoi w pokoju, na nic nie nachodzi.</span></div>}
+      </div>
+      <div className="field">
+        <span className="field-label">Do kosztorysu (opcjonalnie)</span>
+        <div className="row" style={{ justifyContent: 'space-between', gap: 12 }}>
+          <span style={{ fontSize: 13 }}>Etap: Wykończenie</span>
+          <span className="input" style={{ width: 144 }}>
+            <input key={`${wybrany.id}c${wybrany.cenaGrosze ?? ''}`} defaultValue={wybrany.cenaGrosze ? fmtPl(wybrany.cenaGrosze / 100, 2) : ''} placeholder="cena" inputMode="decimal" aria-label="Cena za sztukę brutto"
+              onBlur={(e) => {
+                const t = e.target.value.trim();
+                if (!t) { if (wybrany.cenaGrosze != null) zmien(wybrany.id, { cenaGrosze: undefined, dataCeny: undefined }); return; }
+                const v = Math.round(parsePl(t) * 100);
+                if (v > 0 && v <= 100_000_00) { if (v !== wybrany.cenaGrosze) zmien(wybrany.id, { cenaGrosze: v, dataCeny: new Date().toISOString().slice(0, 10) }); }
+                else e.target.value = wybrany.cenaGrosze ? fmtPl(wybrany.cenaGrosze / 100, 2) : '';
+              }}
+              onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /><span className="unit">zł/szt.</span></span>
+        </div>
       </div>
       <span className="muted" style={{ fontSize: 12, lineHeight: '18px' }}>Przeciągnij mebel, żeby przesunąć (przy ścianie sam się dosuwa, Shift – swobodnie). R – obrót o 90°, Delete – usuń.</span>
       <div className="row" style={{ gap: 8 }}>

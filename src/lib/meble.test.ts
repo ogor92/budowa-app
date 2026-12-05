@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Mebel, Rzut } from '../db/schema';
-import { dosun, kontroleMebla, nowyMebel, pudelkoMebla, rogiMebla, wolneMiejsce } from './meble';
+import { dosun, kontroleMebla, nowyMebel, pozycjeMebli, pudelkoMebla, rogiMebla, wolneMiejsce } from './meble';
 import { pustyRzut } from './rzut';
 
 // Pokój 4,00 × 3,42 m w świetle ścian (jak 2.1 na poddaszu): x 0,44–4,44, y 0,44–3,86.
@@ -80,5 +80,23 @@ describe('meble – kontrole', () => {
     expect(kontroleMebla(przyKol, rzut([przyKol], true)).some((k) => !k.ok && k.tekst.startsWith('Za wysoki pod skosem'))).toBe(true);
     const daleko: Mebel = { ...nowyMebel('szafa', { x: 4.14, y: 2.15 }, 's'), obrot: 90 };
     expect(kontroleMebla(daleko, rzut([daleko], true)).every((k) => k.ok)).toBe(true);
+  });
+});
+
+describe('meble w kosztorysie', () => {
+  const m = (id: string, rodzaj: Mebel['rodzaj'], szer: number, gl: number, cena?: number, data?: string): Mebel => ({ id, rodzaj, x: 0, y: 0, szer, gl, wys: 0.5, obrot: 0, ...(cena != null ? { cenaGrosze: cena, dataCeny: data } : {}) });
+  it('grupuje po rodzaju i rozmiarze; cena – ostatnio wpisana', () => {
+    const p = pozycjeMebli([
+      m('a', 'nocna', 0.45, 0.4, 29900, '2026-12-05'), m('b', 'nocna', 0.45, 0.4, 25000, '2026-12-04'),
+      m('c', 'lozko2', 1.6, 2), m('d', 'nocna', 0.45, 0.4), m('e', 'lozko2', 1.8, 2),
+    ], 'poddasze');
+    expect(p).toEqual([
+      { nazwa: 'Szafka nocna 45 × 40 – meble, poddasze', ilosc: 3, cenaGrosze: 29900, dataCeny: '2026-12-05' },
+      { nazwa: 'Łóżko podwójne 160 × 200 – meble, poddasze', ilosc: 1, cenaGrosze: null, dataCeny: '' },
+      { nazwa: 'Łóżko podwójne 180 × 200 – meble, poddasze', ilosc: 1, cenaGrosze: null, dataCeny: '' },
+    ]);
+  });
+  it('cena 0 = bez ceny', () => {
+    expect(pozycjeMebli([m('a', 'szafa', 2, 0.6, 0, '2026-12-05')], 'parter')[0].cenaGrosze).toBeNull();
   });
 });

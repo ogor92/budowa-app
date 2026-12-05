@@ -183,3 +183,25 @@ export function dosun(m: Mebel, rz: Pick<Rzut, 'pokoje'>, opcje: { obracaj: bool
   }
   return best?.m ?? naSiatce;
 }
+
+/* ── kosztorys ── */
+export interface PozycjaMebli { nazwa: string; ilosc: number; cenaGrosze: number | null; dataCeny: string }
+/** Dopisek pozycji mebli w kosztorysie – po nim pozycje są rozpoznawane i zastępowane przy aktualizacji. */
+export const dopisekMebli = (k: Rzut['kondygnacja']) => ` – meble, ${k}`;
+
+/**
+ * Meble kondygnacji jako pozycje kosztorysu (etap Wykończenie): ten sam rodzaj i rozmiar = jedna pozycja z liczbą sztuk.
+ * Cena pozycji = ostatnio wpisana cena któregoś z tych mebli (ten sam mebel w tym samym rozmiarze kosztuje tyle samo).
+ * Nazwa z rozmiarem (łóżko – materac), np. „Łóżko podwójne 160 × 200 – meble, poddasze”.
+ */
+export function pozycjeMebli(meble: Mebel[], k: Rzut['kondygnacja']): PozycjaMebli[] {
+  const mapa = new Map<string, PozycjaMebli>();
+  for (const m of meble) {
+    const nazwa = `${MEBLE[m.rodzaj].nazwa} ${cm(m.szer)} × ${cm(m.gl)}${dopisekMebli(k)}`;
+    const e = mapa.get(nazwa) ?? { nazwa, ilosc: 0, cenaGrosze: null, dataCeny: '' };
+    e.ilosc++;
+    if (m.cenaGrosze != null && m.cenaGrosze > 0 && (e.cenaGrosze == null || (m.dataCeny ?? '') > e.dataCeny)) { e.cenaGrosze = m.cenaGrosze; e.dataCeny = m.dataCeny ?? ''; }
+    mapa.set(nazwa, e);
+  }
+  return [...mapa.values()];
+}

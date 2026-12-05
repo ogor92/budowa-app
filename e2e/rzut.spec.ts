@@ -127,3 +127,29 @@ test('Ściany: zaznaczony pokój → podgląd 3D pokoju i powrót', async ({ pag
   await expect(page.locator('.p3d-head')).toHaveCount(0);
   expect(bledy, bledy.join('\n')).toEqual([]);
 });
+
+test('Meble: cena przy meblu → kosztorys (etap Wykończenie)', async ({ page }) => {
+  const bledy: string[] = [];
+  await otworzRzut(page, 'poddasze', bledy);
+  const nr = (await page.locator('svg text', { hasText: /^2\.1$/ }).first().boundingBox())!;
+  await page.getByRole('tab', { name: 'Meble' }).click();
+  await page.getByRole('button', { name: /Łóżko podwójne/ }).click();
+  await page.mouse.click(nr.x + nr.width / 2 - 75, nr.y + 40);
+  const panel = page.getByRole('complementary', { name: 'Właściwości' });
+  const cena = panel.getByLabel('Cena za sztukę brutto');
+  await cena.fill('1999,50');
+  await cena.press('Enter');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'test-results/zrzuty/meble-cena.png' });
+  await page.mouse.click(400, 640); // puste miejsce obok budynku – odznacza mebel
+  await expect(panel.getByText('1 z 1')).toBeVisible();
+  await panel.getByRole('button', { name: 'Dodaj do kosztorysu' }).click();
+  await expect(panel.getByText('✓ dodano')).toBeVisible();
+  await page.screenshot({ path: 'test-results/zrzuty/meble-kosztorys.png' });
+  await page.goto('./#/kosztorys');
+  const wiersz = page.getByRole('row', { name: /Łóżko podwójne 160 × 200 – meble, poddasze/ });
+  await expect(wiersz).toHaveCount(1); // jedna pozycja (drugi napis to ukryty wydruk)
+  await expect(wiersz).toContainText('1 999,50');
+  await page.screenshot({ path: 'test-results/zrzuty/kosztorys-meble.png' });
+  expect(bledy, bledy.join('\n')).toEqual([]);
+});

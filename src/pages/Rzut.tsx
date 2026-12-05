@@ -18,7 +18,7 @@ import { czynnikiWKZKarty, dlLamanej, kanalizacja as liczKan, kontrole as kontro
 import { PanelWodKan } from '../ui/PanelWodKan';
 import { PanelMebli, PanelPokoju3D } from '../ui/PanelMebli';
 import { Pokoj3D } from '../ui/Pokoj3D';
-import { dosun, KATEGORIE_MEBLI, kontroleMebla, MEBLE, nowyMebel, pudelkoMebla, punktMebla, rogiMebla, bokMebla } from '../lib/meble';
+import { dosun, KATEGORIE_MEBLI, kontroleMebla, MEBLE, dopisekMebli, nowyMebel, pozycjeMebli, pudelkoMebla, punktMebla, rogiMebla, bokMebla } from '../lib/meble';
 import { Kondygnacja3D } from '../ui/Kondygnacja3D';
 import { bezSierot } from '../lib/spojnosc';
 import { BEZ_NAZWY, brakujaceZKarty, wierszeKarty } from '../lib/nazwyPokoi';
@@ -69,10 +69,13 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
   /** Podgląd 3D jednego pokoju (id pokoju); null = 3D całej kondygnacji. */
   const [pokoj3d, setPokoj3d] = useState<string | null>(null);
   useEffect(() => { setPokoj3d(null); }, [kondygnacja]);
+  const kluczMebli = JSON.stringify(rz?.meble ?? []);
+  useEffect(() => { setDodanoMb(false); }, [kluczMebli, kondygnacja]);
   /** Rysunek: linie dachu, osie; podkład (zrzut z karty) widoczny pod ścianami tylko na życzenie – rzut ma być czysty. */
   const [rys, setRys] = useState({ dach: false, osie: false, podklad: false });
   const [czynnikiWK, setCzynnikiWKStan] = useState<CzynnikiWK>(() => PROJEKT.wodkan ?? czynnikiWKZKarty(PROJEKT.konstrukcja));
   const [dodanoWK, setDodanoWK] = useState(false);
+  const [dodanoMb, setDodanoMb] = useState(false);
   async function setCzynnikiWK(c: CzynnikiWK) {
     setCzynnikiWKStan(c); setDodanoWK(false);
     PROJEKT.wodkan = c;
@@ -589,6 +592,23 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
     const m = dosun(nowyMebel(rodzaj, q, nowyId()), rz, { obracaj: true });
     zmien((r) => ({ ...r, meble: [...(r.meble ?? []), m] }));
     setWybMb(m.id); setNarzMb('zaznacz');
+  }
+  /** Meble kondygnacji → kosztorys (etap Wykończenie): pozycje „… – meble, <kondygnacja>” zastępowane; cena z mebla, a bez niej – zostaje ta z kosztorysu. */
+  async function mebleDoKosztorysu() {
+    if (!rz) return;
+    const dopisek = dopisekMebli(rz.kondygnacja);
+    const stare = await db.pozycje.where('projektId').equals(PROJEKT.id).filter((p) => p.zrodloIlosci === 'kalkulator' && p.nazwa.endsWith(dopisek)).toArray();
+    const teraz = new Date().toISOString();
+    await db.transaction('rw', db.pozycje, async () => {
+      const stara = new Map(stare.map((p) => [p.nazwa, p]));
+      await db.pozycje.bulkDelete(stare.map((p) => p.id!));
+      await db.pozycje.bulkAdd(pozycjeMebli(rz.meble ?? [], rz.kondygnacja).map((z) => {
+        const st = stara.get(z.nazwa);
+        const cena = z.cenaGrosze != null ? { cenaJednGrosze: z.cenaGrosze, zrodloCeny: 'cena własna (przy meblu na rzucie)', dataCeny: z.dataCeny } : { cenaJednGrosze: st?.cenaJednGrosze ?? 0, zrodloCeny: st?.zrodloCeny ?? 'brak ceny', dataCeny: st?.dataCeny ?? '' };
+        return { projektId: PROJEKT.id, nazwa: z.nazwa, ilosc: z.ilosc, jednostka: 'szt.', ...cena, zapas: 0, etap: 'wykonczenie' as const, zrodloIlosci: 'kalkulator' as const, dodano: teraz };
+      }));
+    });
+    setDodanoMb(true); poZapisie();
   }
   function zmienMebel(id: string, z: Partial<Mebel>) { zmien((r) => ({ ...r, meble: (r.meble ?? []).map((m) => (m.id === id ? { ...m, ...z } : m)) })); }
   function usunMebel(id: string) { zmien((r) => ({ ...r, meble: (r.meble ?? []).filter((m) => m.id !== id) })); setWybMb(null); }
@@ -1308,7 +1328,7 @@ export function RzutDomu({ kondygnacja, idz, poZapisie }: { kondygnacja: Kondygn
         {pok3d ? <PanelPokoju3D rz={rz} pok={pok3d} wroc={() => { setWidok3d(false); setPokoj3d(null); }} /> : <>
         <KosztorysNaZywo etap={warstwa === 'sciany' ? 'stan-surowy' : warstwa === 'meble' ? 'wykonczenie' : 'instalacje'} />
         {warstwa === 'meble' ? (
-          <PanelMebli rz={rz} wybrany={(rz.meble ?? []).find((m) => m.id === wybMb) ?? null} zmien={zmienMebel} usun={usunMebel} pokaz3d={() => { setWidok3d(true); setPokoj3d(null); setScianaEl(null); }} pokaz3dPokoju={(p) => { setPokoj3d(p.id); setWidok3d(true); setScianaEl(null); }} />
+          <PanelMebli rz={rz} wybrany={(rz.meble ?? []).find((m) => m.id === wybMb) ?? null} zmien={zmienMebel} usun={usunMebel} pokaz3d={() => { setWidok3d(true); setPokoj3d(null); setScianaEl(null); }} pokaz3dPokoju={(p) => { setPokoj3d(p.id); setWidok3d(true); setScianaEl(null); }} doKosztorysu={mebleDoKosztorysu} dodano={dodanoMb} />
         ) : warstwa === 'wk' ? (
           <PanelWodKan rz={rz} inst={instWK} kan={kan} woda={wod} czynniki={czynnikiWK} setCzynniki={setCzynnikiWK}
             uzasadnienie={uzasadnienieWK(instWK, kan, wod, czynnikiWK, rz)} kontrole={kontroleWK(kan, instWK, rz)} zestawienie={zestWK}
