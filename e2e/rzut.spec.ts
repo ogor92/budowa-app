@@ -87,6 +87,15 @@ test('Meble: łóżko wstawione przy ścianie, zmiana rozmiaru, kontrole przejś
   await expect(panel.getByRole('button', { name: '180×200' })).toHaveAttribute('aria-pressed', 'true');
   await expect(panel.getByText(/Przejście z lewej: \d+ cm/)).toBeVisible();
   await page.screenshot({ path: 'test-results/zrzuty/meble-poddasze.png' });
+  // 3D: łóżko jako prawdziwy model (GLB), potem powrót do rzutu
+  const model = page.waitForResponse((r) => r.url().endsWith('/meble/lozko2.glb'));
+  await panel.getByRole('button', { name: 'Pokaż w 3D' }).click();
+  expect((await model).status()).toBe(200);
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: 'test-results/zrzuty/meble-3d.png' });
+  await page.getByRole('tab', { name: 'Rzut', exact: true }).click();
+  await page.mouse.click(nr.x + nr.width / 2 - 75 + 40, nr.y + 40);
+  await expect(panel.getByRole('heading', { name: 'Łóżko podwójne' })).toBeVisible();
   // R obraca, Ctrl+Z cofa, Delete usuwa
   await page.keyboard.press('r');
   await expect(panel.getByRole('button', { name: '0°', exact: true })).toHaveAttribute('aria-pressed', 'true');

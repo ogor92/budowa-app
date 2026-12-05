@@ -15,8 +15,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: null,
       includeAssets: ['icon.svg'],
-      // .mjs = pdf.worker (wczytywanie PDF bez internetu); domyślnie Workbox go pomija.
-      workbox: { globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2}'], maximumFileSizeToCacheInBytes: 3 * 1024 * 1024 },
+      // .mjs = pdf.worker (wczytywanie PDF bez internetu); domyślnie Workbox go pomija. .glb = modele mebli 3D.
+      workbox: { globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2,glb}'], maximumFileSizeToCacheInBytes: 3 * 1024 * 1024 },
       manifest: {
         name: 'Budowa – planer budowy domu',
         short_name: 'Budowa',

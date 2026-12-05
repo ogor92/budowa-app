@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Mebel, Rzut } from '../db/schema';
 import { pudelkoMebla } from '../lib/meble';
+import { ustawModel, wczytajModele } from './modeleMebli';
 import { droga, polozenie, type CzynnikiEl, type InstalacjaEl, type TrasaObwodu } from '../lib/instalacje';
 import { dlugoscSciany, TYPY_SCIAN } from '../lib/rzut';
 import { punktPrz, SREDNICA, zw, type InstalacjaWK, type Kanalizacja, type Woda } from '../lib/wodkan';
@@ -19,6 +20,8 @@ export function Kondygnacja3D({ rz, el, trasy, wk, kan, woda, kon, czynniki, meb
     let anulowano = false;
     (async () => {
       const THREE = await import('three');
+      // modele mebli (GLB, małe pliki) – przed budową sceny; gdy brak modelu, mebel zostaje bryłą
+      const modele = meble.length ? await wczytajModele(THREE, meble.map((m) => m.rodzaj)) : new Map();
       if (anulowano || !ref.current) return;
       const host = ref.current;
       const css = getComputedStyle(document.documentElement);
@@ -57,9 +60,11 @@ export function Kondygnacja3D({ rz, el, trasy, wk, kan, woda, kon, czynniki, meb
         e.position.copy(m.position); e.rotation.copy(m.rotation); g.add(e);
       }
 
-      // meble: bryły w kolorze warstwy (obrót co 90° – wystarczy obrys osiowy)
+      // meble: modele 3D (Kenney, CC0) przeskalowane do wymiarów z rzutu; bez modelu – bryła w kolorze warstwy
       const kolMebla = kol('var(--meble)');
       for (const mb of meble) {
+        const w = modele.get(mb.rodzaj);
+        if (w) { g.add(ustawModel(THREE, w, mb, mb.x - cx, mb.y - cy)); continue; }
         const b = pudelkoMebla(mb);
         const geo = new THREE.BoxGeometry(b.x1 - b.x0, mb.wys, b.y1 - b.y0);
         const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: kolMebla, transparent: true, opacity: ciemny ? 0.35 : 0.5 }));
@@ -125,7 +130,7 @@ export function Kondygnacja3D({ rz, el, trasy, wk, kan, woda, kon, czynniki, meb
       };
       st.render = render; render();
       const ro = new ResizeObserver(render); ro.observe(host);
-      st.dispose = () => { ro.disconnect(); renderer.dispose(); renderer.domElement.remove(); scene.traverse((o) => { const m = o as unknown as { geometry?: { dispose(): void } }; m.geometry?.dispose(); }); };
+      st.dispose = () => { ro.disconnect(); renderer.dispose(); renderer.domElement.remove(); scene.traverse((o) => { if (o.userData.wspolny) return; const m = o as unknown as { geometry?: { dispose(): void } }; m.geometry?.dispose(); }); };
     })().catch((e) => setBlad(`Nie udało się pokazać 3D: ${String(e)}`));
     return () => { anulowano = true; stan.current.dispose?.(); stan.current.dispose = undefined; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
