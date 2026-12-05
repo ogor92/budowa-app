@@ -1,6 +1,6 @@
 # Stan projektu
 
-Ostatnia aktualizacja: 05.12.2026, 14:25 (wersja 0.18.0) – koniec sesji
+Ostatnia aktualizacja: 05.12.2026, 14:35 (wersja 0.19.0) – koniec sesji
 
 ## Zrobione
 - Szkielet PWA (React + TS + Vite, vite-plugin-pwa, ikony, manifest).
@@ -75,7 +75,14 @@ Ostatnia aktualizacja: 05.12.2026, 14:25 (wersja 0.18.0) – koniec sesji
   - Nie zrobione: skosy w 3D całej kondygnacji (tam dalej prostokątne ściany).
 - 0.17.1 (05.12): podgląd 3D pokoju także z warstwy Ściany – zaznacz pokój → „Podgląd 3D pokoju” w panelu (test e2e).
 - 0.18.0 (05.12): CENA MEBLA DO KOSZTORYSU (pole z makiety warstwy Meble). `Mebel.cenaGrosze` + `dataCeny` (opcjonalne, bez nowej db.version). Panel mebla: „Do kosztorysu (opcjonalnie) · Etap: Wykończenie · [cena] zł/szt.” (pusta = bez ceny). Panel bez zaznaczenia: karta „Kosztorys · etap Wykończenie” (pozycje z ceną X z Y, razem), przycisk „Dodaj do kosztorysu” / „Zaktualizuj”. `pozycjeMebli` (`src/lib/meble.ts`, 2 testy): ten sam rodzaj i rozmiar = jedna pozycja „Łóżko podwójne 160 × 200 – meble, poddasze”, ilość = sztuki, cena = ostatnio wpisana; przy aktualizacji pozycje z dopiskiem są zastępowane, a bez ceny przy meblu zostaje cena wpisana w kosztorysie. Test e2e „cena przy meblu → kosztorys”.
-- **NASTĘPNA SESJA – do wyboru Roberta:** kuchnia (szafki, lodówka, płyta – modele są w paczce Kenney) i krzesła przy stole; skosy w 3D całej kondygnacji. Ciągle czeka u Roberta: repo → Settings → Pages → Source: GitHub Actions (wersja w przeglądarce).
+- 0.19.0 (05.12): KUCHNIA, KRZESŁO, SKOSY W 3D KONDYGNACJI. Od tej wersji obowiązuje zasada: commity małymi krokami, wydanie raz na koniec sesji (DECYZJE.md 05.12).
+  - Nowe rodzaje mebli: `kSzafka` (szafka dolna 30–80 × 60), `kSzuflady`, `kZlew` (60–100), `kPlyta` (60/90), `kLodowka` (60×65 / 70×70 / 90×70, wys. 185) – wys. z blatem 90 cm, przed zabudową min. 90 cm („Miejsce przed blatem”, lodówka „Miejsce na otwarcie drzwi”); `krzeslo` 45 × 50. Modele Kenney: kitchenCabinet, kitchenCabinetDrawer, kitchenSink, kitchenStove, kitchenFridgeLarge, chairCushion. Kategorie 2 × 3: Sypialnia, Salon, Kuchnia, Jadalnia, Biuro, Dziecięcy. Symbole 2D: front, szuflady (przerywane), komora zlewu, 4 palniki, przekątna lodówki, oparcie krzesła.
+  - Krzesło przy stole/biurku (`przyBlacie`): bez kolizji i nie zabiera miejsca przed stołem.
+  - `dosunBokiem`: mebel dosunięty do ściany staje bokiem do sąsiada w tym samym pasie albo do ściany w narożniku, gdy < 10 cm (szafki w rzędzie bez szpar z siatki 5 cm).
+  - 3D kondygnacji: na poddaszu ściany jako kształt z górą po skosie (`wysokoscSufitu`, ExtrudeGeometry), parter bez zmian.
+  - Testy: 3 jednostkowe (kuchnia, krzesło), e2e „kuchnia” i „3D całego poddasza” (zrzuty kuchnia-rzut.png, kuchnia-3d.png, poddasze-3d.png).
+  - Nie zrobione: szafki górne (potrzebna wysokość montażu – mebel nad meblem), zmywarka (brak modelu), dach w 3D.
+- **NASTĘPNA SESJA – do wyboru Roberta:** szafki górne w kuchni; dach w 3D; albo inny moduł z planu (zakupy, prowadzenie budowy, asystent AI). Ciągle czeka u Roberta: repo → Settings → Pages → Source: GitHub Actions (wersja w przeglądarce).
 - 0.14.2 (05.12): testy w przeglądarce – Playwright (`npm run test:e2e`, `e2e/rzut.spec.ts`, `playwright.config.ts`; w CI po buildzie, zrzuty jako artefakt „zrzuty-rzutu”). Test otwiera rzut parteru i poddasza wbudowanego projektu: brak błędów w konsoli, wzór z karty wstawiony sam, napisy nie nachodzą na siebie, osobna historia cofania kondygnacji; zrzut do obejrzenia. Lokalnie w sesji Claude: `PW_CHROME=/usr/bin/google-chrome npm run test:e2e`.
   - Świeży projekt (brak rekordu rzutu) otwierał PUSTY rzut z „Wgraj zrzut” zamiast wzoru z karty – poprawione (`Rzut.tsx`).
   - Błędy z przeglądu Gemini (02.12): (1) zapas 3% liczony w wartości pozycji (`iloscZZapasem`, `wartoscPozycji`), sumach, Pulpicie, Excelu (formuła ×1,03) i wydruku, w tabeli dopisek „+3% zapasu = …”; (2) Rozpoznaj – przerwa dodana przy domykaniu ściany (4b, `Przerwa.domkniecie`) bez łuku skrzydła nie jest drzwiami; (6) `key` dla `RzutDomu` (historia cofania była już czyszczona – key resetuje resztę stanu).
