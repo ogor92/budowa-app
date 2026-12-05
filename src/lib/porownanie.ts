@@ -68,11 +68,11 @@ export function porownajIlosci(wyniki: Record<string, UruchomienieKalkulatora[] 
   const welna = wszystkie('poddasze', 'welna1').concat(wszystkie('poddasze', 'welna2'));
   return [
     { nazwa: 'Ściany z bloczków (powierzchnia)', archon: ref.bloczki != null ? r2(ref.bloczki / naM2) : null, jedn: 'm²', program: mur, kalkulator: 'bloczki', nazwaKalk: 'Bloczki (z rzutu)',
-      uwaga: `zestawienie: ${fmt(ref.bloczki)} szt. H+H 24 (${fmt(naM2)} szt./m²), parter i poddasze ze szczytami${inneBloczki.length ? `; u Ciebie: ${inneBloczki.join(', ')}` : ''}` },
+      uwaga: `zestawienie: ${fmt(ref.bloczki)} szt. H+H 24 ÷ ${fmt(naM2)} szt./m²${inneBloczki.length ? `; u Ciebie: ${inneBloczki.join(', ')}` : ''}` },
     { nazwa: 'Styropian elewacji (powierzchnia)', archon: ref.eps != null ? r2(ref.eps / grub) : null, jedn: 'm²', program: styropian, kalkulator: 'elewacja', nazwaKalk: 'Docieplenie elewacji',
       uwaga: `zestawienie: ${fmt(ref.eps)} m³ przy ${Math.round(grub * 100)} cm${inneGrubosci.length ? `; u Ciebie: ${inneGrubosci.join(', ')} cm` : ''}` },
     { nazwa: 'Dachówka ceramiczna', archon: ref.dachowka ?? null, jedn: 'm²', program: suma(wszystkie('dach', 'pokrycie').map((x) => x.ilosc)), kalkulator: 'dach', nazwaKalk: 'Powierzchnia dachu', uwaga: 'zestawienie: sztuki ÷ 12,5 szt./m²' },
-    { nazwa: 'Wełna mineralna (obie warstwy)', archon: ref.welna ?? null, jedn: 'm²', program: suma(welna.map((x) => x.ilosc * rolkaM2(x.nazwa))), kalkulator: 'poddasze', nazwaKalk: 'Ocieplenie poddasza' },
+    { nazwa: 'Wełna mineralna (obie warstwy)', archon: ref.welna ?? null, jedn: 'm²', program: suma(welna.map((x) => x.ilosc * rolkaM2(x.nazwa))), kalkulator: 'poddasze', nazwaKalk: 'Ocieplenie poddasza', uwaga: 'program: rolki przeliczone na m²' },
     { nazwa: 'Beton C20/25', archon: ref.beton ?? null, jedn: 'm³', program: suma(wszystkie('beton', 'beton').map((x) => x.ilosc)), kalkulator: 'beton', nazwaKalk: 'Beton na fundamenty', uwaga: 'zestawienie liczy też strop, wieńce i schody' },
   ];
 }
