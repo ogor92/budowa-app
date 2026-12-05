@@ -15,7 +15,12 @@ export const nazwaEtapu = (e: Etap) => ETAPY.find((x) => x.id === e)?.nazwa ?? e
 
 export const JEDNOSTKI = ['szt.', 'm', 'm²', 'm³', 'kg', 't', 'worek', 'paczka', 'rolka', 'karton', 'wiadro', 'kpl.', 'l'];
 
-export const wartoscPozycji = (p: Pick<PozycjaKosztorysu, 'ilosc' | 'cenaJednGrosze'>) => Math.round(p.ilosc * p.cenaJednGrosze);
+/** Ilość z zapasem na docinki (pole `zapas`, np. 0.03 = 3%) – tyle trzeba kupić. */
+export const iloscZZapasem = (p: Pick<PozycjaKosztorysu, 'ilosc'> & { zapas?: number }) => p.ilosc * (1 + (p.zapas || 0));
+/** Wartość pozycji w groszach: ilość z zapasem × cena. */
+export const wartoscPozycji = (p: Pick<PozycjaKosztorysu, 'ilosc' | 'cenaJednGrosze'> & { zapas?: number }) => Math.round(iloscZZapasem(p) * p.cenaJednGrosze);
+/** Dopisek do ilości, np. „+3% zapasu = 103,00”. Pusty, gdy bez zapasu. */
+export const opisZapasu = (p: Pick<PozycjaKosztorysu, 'ilosc'> & { zapas?: number }, fmt: (v: number, m?: number) => string) => (p.zapas ? `+${Math.round(p.zapas * 100)}% zapasu = ${fmt(iloscZZapasem(p), 2)}` : '');
 export const brakCeny = (p: Pick<PozycjaKosztorysu, 'cenaJednGrosze' | 'zrodloCeny'>) => p.cenaJednGrosze === 0 && p.zrodloCeny === 'brak ceny';
 
 export interface GrupaEtapu { etap: Etap; nazwa: string; pozycje: PozycjaKosztorysu[]; suma: number }

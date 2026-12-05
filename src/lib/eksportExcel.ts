@@ -1,5 +1,5 @@
 import type { PozycjaKosztorysu } from '../db/schema';
-import { grupuj, sumy } from './kosztorys';
+import { grupuj, sumy, wartoscPozycji } from './kosztorys';
 
 /** Kosztorys do Excela: grupy etapów, wartości jako formuły (ilość × cena), sumy na dole. */
 export async function kosztorysXlsx(projekt: string, pozycje: PozycjaKosztorysu[]): Promise<Uint8Array> {
@@ -36,7 +36,7 @@ export async function kosztorysXlsx(projekt: string, pozycje: PozycjaKosztorysu[
       const r = ws.getRow(wiersz);
       r.values = [lp++, p.nazwa, p.ilosc, p.jednostka, p.cenaJednGrosze / 100, null, p.zrodloCeny, p.dataCeny ? new Date(`${p.dataCeny}T00:00:00Z`) : ''];
       r.getCell(8).numFmt = 'mm.yyyy';
-      r.getCell(6).value = { formula: `ROUND(C${wiersz}*E${wiersz},2)`, result: Math.round(p.ilosc * p.cenaJednGrosze) / 100 };
+      r.getCell(6).value = { formula: p.zapas ? `ROUND(C${wiersz}*${1 + p.zapas}*E${wiersz},2)` : `ROUND(C${wiersz}*E${wiersz},2)`, result: wartoscPozycji(p) / 100 };
       r.getCell(5).numFmt = zl;
       r.getCell(6).numFmt = zl;
       wiersz++;

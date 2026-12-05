@@ -1,7 +1,7 @@
 import type { PozycjaKosztorysu } from '../db/schema';
 import { PROJEKT } from '../projekt';
 import { fmtPl, fmtZl } from '../lib/num';
-import { brakCeny, grupuj, miesiacRok, sumy, wartoscPozycji } from '../lib/kosztorys';
+import { brakCeny, grupuj, miesiacRok, opisZapasu, sumy, wartoscPozycji } from '../lib/kosztorys';
 import { WERSJA } from '../lib/aktualizacje';
 
 /** Układ wydruku kosztorysu (A4) – widoczny tylko przy drukowaniu, wg zaakceptowanej makiety. */
@@ -38,7 +38,7 @@ export function Wydruk({ pozycje }: { pozycje: PozycjaKosztorysu[] }) {
                   <td>{lp}</td>
                   <td>
                     <div>{p.nazwa}</div>
-                    <div className="pr-sub">{p.zrodloIlosci === 'kalkulator' ? 'kalkulator' : p.zrodloIlosci === 'projekt' ? 'z projektu' : 'wpisane ręcznie'} · {bez ? 'brak ceny' : `${p.zrodloCeny}${p.dataCeny ? `, ${miesiacRok(p.dataCeny)}` : ''}`}</div>
+                    <div className="pr-sub">{p.zrodloIlosci === 'kalkulator' ? 'kalkulator' : p.zrodloIlosci === 'projekt' ? 'z projektu' : 'wpisane ręcznie'} · {bez ? 'brak ceny' : `${p.zrodloCeny}${p.dataCeny ? `, ${miesiacRok(p.dataCeny)}` : ''}`}{p.zapas ? ` · ${opisZapasu(p, fmtPl)} ${p.jednostka}` : ''}</div>
                   </td>
                   <td className="r mono">{fmtPl(p.ilosc, p.ilosc % 1 ? 2 : 0)}</td>
                   <td>{p.jednostka}</td>

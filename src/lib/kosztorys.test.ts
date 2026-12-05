@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PozycjaKosztorysu } from '../db/schema';
-import { grupuj, sumy } from './kosztorys';
+import { grupuj, iloscZZapasem, sumy, wartoscPozycji } from './kosztorys';
 import { kosztorysXlsx } from './eksportExcel';
 
 const poz = (id: number, etap: PozycjaKosztorysu['etap'], ilosc: number, cena: number): PozycjaKosztorysu => ({
@@ -32,5 +32,20 @@ describe('kosztorys', () => {
     const ws = wb.getWorksheet('Kosztorys')!;
     const wartosci = ws.getColumn(6).values.filter((v) => v && typeof v === 'object') as { formula: string; result: number }[];
     expect(wartosci.at(-1)!.result).toBeCloseTo(17780.4, 2);
+  });
+});
+
+describe('zapas w wartości pozycji', () => {
+  it('3% zapasu zwiększa wartość (100 m² × 50,00 zł → 5150,00 zł)', () => {
+    expect(iloscZZapasem({ ilosc: 100, zapas: 0.03 })).toBeCloseTo(103, 9);
+    expect(wartoscPozycji({ ilosc: 100, cenaJednGrosze: 5000, zapas: 0.03 })).toBe(515000);
+  });
+  it('bez zapasu – ilość × cena jak dotąd', () => {
+    expect(wartoscPozycji({ ilosc: 12.5, cenaJednGrosze: 1999 })).toBe(24988);
+    expect(wartoscPozycji({ ilosc: 12.5, cenaJednGrosze: 1999, zapas: 0 })).toBe(24988);
+  });
+  it('sumy kosztorysu liczą zapas', () => {
+    const p = { ilosc: 10, cenaJednGrosze: 1000, zapas: 0.1 } as PozycjaKosztorysu;
+    expect(sumy([p]).brutto).toBe(11000);
   });
 });

@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { PROJEKT } from '../projekt';
 import { fmtPl, fmtZl } from '../lib/num';
+import { wartoscPozycji } from '../lib/kosztorys';
 import { mmRRRR, nadchodzaceTransze } from '../lib/budzet';
 import type { Idz } from '../App';
 
@@ -14,7 +15,7 @@ export function Pulpit({ idz }: { idz: Idz }) {
   const transze = useLiveQuery(() => db.transze.where('projektId').equals(PROJEKT.id).toArray(), []) ?? [];
   const przypomnienie = nadchodzaceTransze(transze, new Date())[0];
   const budzet = projekt?.budzetGrosze ?? 0;
-  const suma = pozycje.reduce((s, p) => s + Math.round(p.ilosc * p.cenaJednGrosze), 0);
+  const suma = pozycje.reduce((s, p) => s + wartoscPozycji(p), 0);
   const p = PROJEKT.powierzchnie;
   const ka = PROJEKT.kosztyArchon;
   const kosztBiura = ka ? (ka.razem ?? (ka.etapy[0] ? [ka.etapy[0][3], ka.etapy[0][4]] : null)) : null;

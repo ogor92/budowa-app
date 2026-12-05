@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Etap, type PozycjaKosztorysu } from '../db/schema';
 import { PROJEKT } from '../projekt';
 import { fmtPl, fmtZl, parsePl, toGrosze } from '../lib/num';
-import { brakCeny, ETAPY, grupuj, JEDNOSTKI, miesiacRok, pozycjeZProjektu, sumy, wartoscPozycji } from '../lib/kosztorys';
+import { brakCeny, ETAPY, grupuj, JEDNOSTKI, miesiacRok, opisZapasu, pozycjeZProjektu, sumy, wartoscPozycji } from '../lib/kosztorys';
 import { kosztorysXlsx } from '../lib/eksportExcel';
 import { zapiszPlik } from '../lib/zapisz';
 import { Wydruk } from '../ui/Wydruk';
@@ -125,6 +125,7 @@ export function Kosztorys({ idz, poZapisie }: { idz: Idz; poZapisie: () => void 
                           <div className="cell-sub">
                             {p.zrodloIlosci === 'kalkulator' ? 'kalkulator' : p.zrodloIlosci === 'projekt' ? 'z projektu' : 'wpisane ręcznie'} · {bez ? <span className="warn-text">brak ceny – wpisz</span> : `${p.zrodloCeny}${p.dataCeny ? `, ${miesiacRok(p.dataCeny)}` : ''}`}
                             {stara && !bez && <span className="warn-text"> · stara cena</span>}
+                            {!!p.zapas && <span> · {opisZapasu(p, fmtPl)} {p.jednostka}</span>}
                           </div>
                         </td>
                         <td className="num"><input key={`i${p.id}-${p.ilosc}-${reset}`} className="cell-input num" defaultValue={fmtPl(p.ilosc, p.ilosc % 1 ? 2 : 0)} aria-label={`Ilość: ${p.nazwa}`} onBlur={(e) => zmien(p, 'ilosc', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></td>
